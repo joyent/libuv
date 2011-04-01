@@ -6,8 +6,11 @@ test/echo-demo: test/echo-demo.c test/echo.o ol.a
 test/test-ping-pong: test/test-ping-pong.c test/echo.o ol.a
 	$(CC) -ansi -g -o test/test-ping-pong test/test-ping-pong.c test/echo.o ol.a -lm
 
-ol.a: ol-unix.o ev/ev.o
-	$(AR) rcs ol.a ol-unix.o ev/ev.o
+ol.a: ol.o ol-unix.o ev/ev.o
+	$(AR) rcs ol.a ol.o ol-unix.o ev/ev.o
+
+ol.o: ol.c ol.h
+	$(CC) -ansi -g -c ol.c -o ol.o
 
 ol-unix.o: ol-unix.c ol.h ol-unix.h
 	$(CC) -ansi -g -c ol-unix.c -o ol-unix.o
