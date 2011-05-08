@@ -9,6 +9,7 @@
 *.suo
 *.vcxproj.filters
 *.vcxproj.user
+*.exe
 ev/.deps/
 ev/.libs/
 ev/Makefile
