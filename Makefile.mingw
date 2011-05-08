@@ -1,0 +1,48 @@
+# Use make -f Makefile.gcc PREFIX=i686-w64-mingw32-
+# for cross compilation
+
+CC = $(PREFIX)gcc
+AR = $(PREFIX)ar
+EXE = .exe
+
+CFLAGS = --std=gnu89 -g
+ARFLAGS = rcs
+
+STATICLIB = liboio.a
+
+OBJS = oio-win.o
+HEADERS = oio.h oio-win.h tree.h
+TESTS=test/echo-server.c test/test-*.c
+BENCHMARKS=test/echo-server.c test/benchmark-*.c
+
+RUNNER=test/runner-win.c
+RUNNER_CFLAGS = $(CFLAGS)
+RUNNER_LINKFLAGS = -lws2_32
+
+.c.o: $(HEADERS)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+liboio.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)
+
+clean:
+	-$(RM) $(OBJS) $(STATICLIB) test/run-tests$(EXE) test/run-benchmarks$(EXE)
+
+distclean:
+	-$(RM) $(OBJS) $(STATICLIB)
+
+.PHONY: clean distclean test benchmark
+
+test/run-tests$(EXE): test/*.h test/run-tests.c test/runner.c $(RUNNER) $(TESTS) $(STATICLIB)
+	$(CC) $(RUNNER_CFLAGS) -o $@ test/run-tests.c \
+		test/runner.c $(RUNNER) $(TESTS) $(STATICLIB) $(RUNNER_LINKFLAGS)
+
+test/run-benchmarks$(EXE): test/*.h test/run-benchmarks.c test/runner.c $(RUNNER) $(BENCHMARKS) $(STATICLIB)
+	$(CC) $(RUNNER_CFLAGS) -o $@ test/run-benchmarks.c \
+		test/runner.c $(RUNNER) $(BENCHMARKS) $(STATICLIB) $(RUNNER_LINKFLAGS)
+
+test: test/run-tests$(EXE)
+	$<
+
+bench: test/run-benchmarks$(EXE)
+	$<
