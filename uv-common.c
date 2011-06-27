@@ -25,6 +25,10 @@
 #include <stddef.h> /* NULL */
 #include <string.h> /* memset */
 
+/* use inet_pton from c-ares if necessary */
+#include "ares_config.h"
+#include "c-ares/inet_net_pton.h"
+
 
 static uv_counters_t counters;
 
@@ -98,7 +102,7 @@ struct sockaddr_in6 uv_ip6_addr(const char* ip, int port) {
 
   addr.sin6_family = AF_INET6;
   addr.sin6_port = htons(port);
-  inet_pton(AF_INET6, ip, &addr.sin6_addr);
+  ares_inet_pton(AF_INET6, ip, &addr.sin6_addr);
 
   return addr;
 }
