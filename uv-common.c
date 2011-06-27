@@ -89,3 +89,16 @@ struct sockaddr_in uv_ip4_addr(const char* ip, int port) {
 
   return addr;
 }
+
+
+struct sockaddr_in6 uv_ip6_addr(const char* ip, int port) {
+  struct sockaddr_in6 addr;
+
+  memset(&addr, 0, sizeof(struct sockaddr_in6));
+
+  addr.sin6_family = AF_INET6;
+  addr.sin6_port = htons(port);
+  inet_pton(AF_INET6, ip, &addr.sin6_addr);
+
+  return addr;
+}
