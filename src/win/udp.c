@@ -140,7 +140,9 @@ static int uv__bind(uv_udp_t* handle, int domain, struct sockaddr* addr,
       return -1;
     }
   }
-
+  
+#ifdef IPV6_V6ONLY
+  /* MINGW does not have IPV6ONLY */  
   if (domain == AF_INET6 && !(flags & UV_UDP_IPV6ONLY)) {
     DWORD off = 0;
     /* On windows IPV6ONLY is on by default. */
@@ -161,7 +163,10 @@ static int uv__bind(uv_udp_t* handle, int domain, struct sockaddr* addr,
   }
 
   handle->flags |= UV_HANDLE_BOUND;
-
+#else
+  uv_set_sys_error(ERROR_NOT_SUPPORTED);
+  return -1;
+#endif
   return 0;
 }
 
