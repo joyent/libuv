@@ -609,22 +609,18 @@ static void getaddrinfo_thread_proc(eio_req *req) {
 
 
 /* stub implementation of uv_getaddrinfo */
-int uv_getaddrinfo(uv_loop_t* loop, 
-                   uv_getaddrinfo_t* handle,
+int uv_getaddrinfo(uv_getaddrinfo_t* handle,
                    uv_getaddrinfo_cb cb,
                    const char* hostname,
                    const char* service,
                    const struct addrinfo* hints) {
   eio_req* req;
-  uv_eio_init(loop);
+  uv_eio_init(handle->loop);
 
-  if (handle == NULL || cb == NULL ||
-      (hostname == NULL && service == NULL)) {
-    uv_err_new_artificial(loop, UV_EINVAL);
+  if (cb == NULL || (hostname == NULL && service == NULL)) {
+    uv_err_new_artificial(handle->loop, UV_EINVAL);
     return -1;
   }
-
-  memset(handle, 0, sizeof(uv_getaddrinfo_t));
 
   /* TODO don't alloc so much. */
 
@@ -635,7 +631,6 @@ int uv_getaddrinfo(uv_loop_t* loop,
 
   /* TODO security! check lengths, check return values. */
 
-  handle->loop = loop;
   handle->cb = cb;
   handle->hostname = hostname ? strdup(hostname) : NULL;
   handle->service = service ? strdup(service) : NULL;
@@ -643,7 +638,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
   /* TODO check handle->hostname == NULL */
   /* TODO check handle->service == NULL */
 
-  uv_ref(loop);
+  uv_ref(handle->loop);
 
   req = eio_custom(getaddrinfo_thread_proc, EIO_PRI_DEFAULT,
       uv_getaddrinfo_done, handle);

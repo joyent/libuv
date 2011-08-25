@@ -60,7 +60,9 @@ static void getaddrinfo_initiate(uv_getaddrinfo_t* handle) {
 
   calls_initiated++;
 
-  r = uv_getaddrinfo(loop, handle, &getaddrinfo_cb, name, NULL, NULL);
+  uv_getaddrinfo_init(loop, handle);
+
+  r = uv_getaddrinfo(handle, &getaddrinfo_cb, name, NULL, NULL);
   ASSERT(r == 0);
 }
 
