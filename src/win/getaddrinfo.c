@@ -29,7 +29,7 @@
 /*
  * MinGW is missing this
  */
-#ifndef _MSC_VER
+#if !defined(_MSC_VER) && !defined(__MINGW64_VERSION_MAJOR)
   typedef struct addrinfoW {
     int ai_flags;
     int ai_family;
@@ -238,8 +238,7 @@ complete:
  * and copy all structs and referenced strings into the one block.
  * Each size calculation is adjusted to avoid unaligned pointers.
  */
-int uv_getaddrinfo(uv_loop_t* loop,
-                   uv_getaddrinfo_t* handle,
+int uv_getaddrinfo(uv_getaddrinfo_t* handle,
                    uv_getaddrinfo_cb getaddrinfo_cb,
                    const char* node,
                    const char* service,
@@ -251,20 +250,17 @@ int uv_getaddrinfo(uv_loop_t* loop,
 
   if (handle == NULL || getaddrinfo_cb == NULL ||
      (node == NULL && service == NULL)) {
-    uv_set_sys_error(loop, WSAEINVAL);
+    uv_set_sys_error(handle->loop, WSAEINVAL);
     goto error;
   }
 
   handle->getaddrinfo_cb = getaddrinfo_cb;
-  handle->res = NULL;
-  handle->type = UV_GETADDRINFO;
-  handle->loop = loop;
 
   /* calculate required memory size for all input values */
   if (node != NULL) {
     nodesize = ALIGNED_SIZE(uv_utf8_to_utf16(node, NULL, 0) * sizeof(wchar_t));
     if (nodesize == 0) {
-      uv_set_sys_error(loop, GetLastError());
+      uv_set_sys_error(handle->loop, GetLastError());
       goto error;
     }
   }
@@ -273,7 +269,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
     servicesize = ALIGNED_SIZE(uv_utf8_to_utf16(service, NULL, 0) *
                                sizeof(wchar_t));
     if (servicesize == 0) {
-      uv_set_sys_error(loop, GetLastError());
+      uv_set_sys_error(handle->loop, GetLastError());
       goto error;
     }
   }
@@ -284,7 +280,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
   /* allocate memory for inputs, and partition it as needed */
   alloc_ptr = (char*)malloc(nodesize + servicesize + hintssize);
   if (!alloc_ptr) {
-    uv_set_sys_error(loop, WSAENOBUFS);
+    uv_set_sys_error(handle->loop, WSAENOBUFS);
     goto error;
   }
 
@@ -298,12 +294,10 @@ int uv_getaddrinfo(uv_loop_t* loop,
     if (uv_utf8_to_utf16(node,
                          (wchar_t*) alloc_ptr,
                          nodesize / sizeof(wchar_t)) == 0) {
-      uv_set_sys_error(loop, GetLastError());
+      uv_set_sys_error(handle->loop, GetLastError());
       goto error;
     }
     alloc_ptr += nodesize;
-  } else {
-    handle->node = NULL;
   }
 
   /* convert service string to UTF16 into allocated memory and save pointer */
@@ -313,12 +307,10 @@ int uv_getaddrinfo(uv_loop_t* loop,
     if (uv_utf8_to_utf16(service,
                          (wchar_t*) alloc_ptr,
                          servicesize / sizeof(wchar_t)) == 0) {
-      uv_set_sys_error(loop, GetLastError());
+      uv_set_sys_error(handle->loop, GetLastError());
       goto error;
     }
     alloc_ptr += servicesize;
-  } else {
-    handle->service = NULL;
   }
 
   /* copy hints to allocated memory and save pointer in handle */
@@ -332,12 +324,10 @@ int uv_getaddrinfo(uv_loop_t* loop,
     handle->hints->ai_canonname = NULL;
     handle->hints->ai_addr = NULL;
     handle->hints->ai_next = NULL;
-  } else {
-    handle->hints = NULL;
   }
 
   /* init request for Post handling */
-  uv_req_init(loop, &handle->getadddrinfo_req);
+  uv_req_init(handle->loop, &handle->getadddrinfo_req);
   handle->getadddrinfo_req.data = handle;
   handle->getadddrinfo_req.type = UV_GETADDRINFO_REQ;
 
@@ -345,11 +335,11 @@ int uv_getaddrinfo(uv_loop_t* loop,
   if (QueueUserWorkItem(&getaddrinfo_thread_proc,
                         handle,
                         WT_EXECUTELONGFUNCTION) == 0) {
-    uv_set_sys_error(loop, GetLastError());
+    uv_set_sys_error(handle->loop, GetLastError());
     goto error;
   }
 
-  uv_ref(loop);
+  uv_ref(handle->loop);
 
   return 0;
 

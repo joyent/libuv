@@ -182,3 +182,11 @@ void uv_remove_ares_handle(uv_ares_task_t* handle) {
 int uv_ares_handles_empty(uv_loop_t* loop) {
   return loop->uv_ares_handles_ ? 0 : 1;
 }
+
+int uv_getaddrinfo_init(uv_loop_t* loop, uv_getaddrinfo_t* handle) {
+  memset(handle, 0, sizeof(uv_getaddrinfo_t));
+  handle->type = UV_GETADDRINFO;
+  handle->loop = loop;
+
+  return 0;
+}
