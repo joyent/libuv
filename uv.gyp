@@ -126,7 +126,7 @@
           ],
           'link_settings': {
             'libraries': [
-              '-lws2_32.lib',
+              '-lws2_32',
             ],
           },
         }, { # Not Windows i.e. POSIX
@@ -275,7 +275,7 @@
             'test/runner-win.c',
             'test/runner-win.h'
           ],
-          'libraries': [ 'ws2_32.lib' ]
+          'libraries': [ '-lws2_32' ]
         }, { # POSIX
           'defines': [ '_GNU_SOURCE' ],
           'ldflags': [ '-pthread' ],
@@ -319,7 +319,7 @@
             'test/runner-win.c',
             'test/runner-win.h',
           ],
-          'libraries': [ 'ws2_32.lib' ]
+          'libraries': [ '-lws2_32' ]
         }, { # POSIX
           'defines': [ '_GNU_SOURCE' ],
           'ldflags': [ '-pthread' ],
