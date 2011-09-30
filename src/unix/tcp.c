@@ -227,7 +227,7 @@ int uv_tcp_connect(uv_connect_t* req,
   status = -1;
 
   if (handle->type != UV_TCP || address.sin_family != AF_INET) {
-    uv__set_sys_error(handle->loop, EINVAL);
+    uv__set_sys_error(handle->loop, EFAULT);
     goto out;
   }
 
@@ -254,7 +254,7 @@ int uv_tcp_connect6(uv_connect_t* req,
   status = -1;
 
   if (handle->type != UV_TCP || address.sin6_family != AF_INET6) {
-    uv__set_sys_error(handle->loop, EINVAL);
+    uv__set_sys_error(handle->loop, EFAULT);
     goto out;
   }
 
