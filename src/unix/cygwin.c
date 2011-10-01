@@ -53,6 +53,11 @@ int uv_exepath(char* buffer, size_t* size) {
   return 0;
 }
 
+double* uv_loadavg(void) {
+  /* Unsupported as of cygwin 1.7.7 */
+  return NULL;
+}
+
 
 int uv_fs_event_init(uv_loop_t* loop,
                      uv_fs_event_t* handle,

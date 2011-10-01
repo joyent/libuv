@@ -28,6 +28,7 @@
 #include <errno.h>
 
 #include <sys/inotify.h>
+#include <sys/sysinfo.h>
 #include <unistd.h>
 #include <time.h>
 
@@ -62,6 +63,21 @@ int uv_exepath(char* buffer, size_t* size) {
   if (*size <= 0) return -1;
   buffer[*size] = '\0';
   return 0;
+}
+
+double* uv_loadavg(void) {
+  struct sysinfo info;
+  double* loads = malloc(sizeof(double) * 3);
+
+  if (loads == NULL) return NULL;
+
+  if (sysinfo(&info) < 0) return NULL;
+
+  loads[0] = (double) info.loads[0] / 65536.0;
+  loads[1] = (double) info.loads[1] / 65536.0;
+  loads[2] = (double) info.loads[2] / 65536.0;
+
+  return loads;
 }
 
 

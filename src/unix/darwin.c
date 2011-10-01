@@ -30,6 +30,9 @@
 #include <mach/mach_time.h>
 #include <mach-o/dyld.h> /* _NSGetExecutablePath */
 
+#include <sys/resource.h>
+#include <sys/sysctl.h>
+
 
 uint64_t uv_hrtime() {
   uint64_t time;
@@ -68,6 +71,22 @@ int uv_exepath(char* buffer, size_t* size) {
   return 0;
 }
 
+double* uv_loadavg(void) {
+  double* avg = malloc(sizeof(double) * 3);
+  struct loadavg info;
+  size_t size = sizeof(info);
+  static int which[] = {CTL_VM, VM_LOADAVG};
+
+  if (avg == NULL) return NULL;
+
+  if (sysctl(which, 2, &info, &size, NULL, 0) < 0) return NULL;
+
+  avg[0] = (double) info.ldavg[0] / info.fscale;
+  avg[1] = (double) info.ldavg[1] / info.fscale;
+  avg[1] = (double) info.ldavg[2] / info.fscale;
+
+  return avg;
+}
 
 int uv_fs_event_init(uv_loop_t* loop,
                      uv_fs_event_t* handle,

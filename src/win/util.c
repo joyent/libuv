@@ -94,3 +94,8 @@ done:
 
   return retVal;
 }
+
+double* uv_loadavg(void) {
+  /* Can't be implemented */
+  return NULL;
+}
