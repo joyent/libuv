@@ -27,6 +27,7 @@
 
 #include <sys/time.h>
 #include <unistd.h>
+#include <kstat.h>
 
 
 uint64_t uv_hrtime() {
@@ -69,13 +70,12 @@ double uv_get_free_memory(void) {
 
   ulong_t freemem;
 
-  if((kc = kstat_open()) == NULL)
-    throw "could not open kstat";
+  if ((kc = kstat_open()) == NULL) return -1;
 
   ksp = kstat_lookup(kc, (char *)"unix", 0, (char *)"system_pages");
 
   if(kstat_read(kc, ksp, NULL) == -1){
-    throw "could not read kstat";
+    return -1;
   }
   else {
     knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"freemem");

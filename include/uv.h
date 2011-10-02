@@ -1060,6 +1060,7 @@ int uv_ip6_name(struct sockaddr_in6* src, char* dst, size_t size);
 int uv_exepath(char* buffer, size_t* size);
 
 /* Memory info */
+double uv_get_free_memory(void);
 double uv_get_total_memory(void);
 
 /*
