@@ -78,7 +78,7 @@ double uv_get_total_memory(void) {
  */
 #define MAX_TITLE_LENGTH 8192
 
-void uv_set_process_title(char *title) {
+void uv_set_process_title(const char *title) {
   /*
    * We need to convert _title_ to UTF-16 first, because that's what windows uses internally.
    * It would be more efficient to use the UTF-16 value that we can obtain from v8,

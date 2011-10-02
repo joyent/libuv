@@ -102,9 +102,10 @@ char* uv_get_process_title(void) {
   return process_title;
 }
 
-void uv_set_process_title(char* title) {
+void uv_set_process_title(const char* title) {
   if (process_title) free(process_title);
-  setproctitle(process_title = strdup(title));
+  process_title = strdup(title);
+  setproctitle(process_title);
 }
 
 void uv_loadavg(double avg[3]) {

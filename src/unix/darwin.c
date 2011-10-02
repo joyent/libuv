@@ -103,7 +103,7 @@ char* uv_get_process_title(void) {
   return process_title;
 }
 
-void uv_set_process_title(char* title) {
+void uv_set_process_title(const char* title) {
   static int symbol_lookup_status = 0; /* 1=ok, 2=unavailable */
   if (symbol_lookup_status == 2) {
     /* feature is unavailable */

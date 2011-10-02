@@ -101,7 +101,7 @@ char* uv_get_process_title(void) {
 }
 
 static char* uv__process_title;
-void uv_set_process_title(char* title) {
+void uv_set_process_title(const char* title) {
   if (title == NULL) return;
 
   if (uv__process_title) free(uv__process_title);

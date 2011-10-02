@@ -1130,7 +1130,7 @@ double uv_get_total_memory(void);
 
 /* Set/Get process title */
 char* uv_get_process_title(void);
-void uv_set_process_title(char* title);
+void uv_set_process_title(const char* title);
 
 /*
  * Returns the current high-resolution real time. This is expressed in
