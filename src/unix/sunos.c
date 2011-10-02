@@ -27,6 +27,7 @@
 #include <errno.h>
 
 #include <sys/time.h>
+#include <sys/loadavg.h>
 #include <unistd.h>
 
 
@@ -61,6 +62,10 @@ int uv_exepath(char* buffer, size_t* size) {
   buffer[res] = '\0';
   *size = res;
   return (0);
+}
+
+void uv_loadavg(double avg[3]) {
+  (void) getloadavg(avg, 3);
 }
 
 
