@@ -68,21 +68,16 @@ int uv_exepath(char* buffer, size_t* size) {
   return 0;
 }
 
-double* uv_loadavg(void) {
-  double* avg = malloc(sizeof(double) * 3);
+void uv_loadavg(double avg[3]) {
   struct loadavg info;
   size_t size = sizeof(info);
-  static int which[] = {CTL_VM, VM_LOADAVG};
+  int which[] = {CTL_VM, VM_LOADAVG};
 
-  if (avg == NULL) return NULL;
-
-  if (sysctl(which, 2, &info, &size, NULL, 0) < 0) return NULL;
+  if (sysctl(which, 2, &info, &size, NULL, 0) < 0) return;
 
   avg[0] = (double) info.ldavg[0] / info.fscale;
   avg[1] = (double) info.ldavg[1] / info.fscale;
-  avg[1] = (double) info.ldavg[2] / info.fscale;
-
-  return avg;
+  avg[2] = (double) info.ldavg[2] / info.fscale;
 }
 
 int uv_fs_event_init(uv_loop_t* loop,

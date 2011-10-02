@@ -65,19 +65,14 @@ int uv_exepath(char* buffer, size_t* size) {
   return 0;
 }
 
-double* uv_loadavg(void) {
+void uv_loadavg(double avg[3]) {
   struct sysinfo info;
-  double* loads = malloc(sizeof(double) * 3);
 
-  if (loads == NULL) return NULL;
+  if (sysinfo(&info) < 0) return;
 
-  if (sysinfo(&info) < 0) return NULL;
-
-  loads[0] = (double) info.loads[0] / 65536.0;
-  loads[1] = (double) info.loads[1] / 65536.0;
-  loads[2] = (double) info.loads[2] / 65536.0;
-
-  return loads;
+  avg[0] = (double) info.loads[0] / 65536.0;
+  avg[1] = (double) info.loads[1] / 65536.0;
+  avg[2] = (double) info.loads[2] / 65536.0;
 }
 
 

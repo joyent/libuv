@@ -95,7 +95,7 @@ done:
   return retVal;
 }
 
-double* uv_loadavg(void) {
+void uv_loadavg(double avg[3]) {
   /* Can't be implemented */
-  return NULL;
+  avg[0] = avg[1] = avg[2] = 0;
 }

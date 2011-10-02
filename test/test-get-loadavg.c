@@ -24,12 +24,13 @@
 
 TEST_IMPL(get_loadavg) {
 
-  double* loadavg = uv_loadavg();
+  double avg[3];
+  uv_loadavg(avg);
 
-  ASSERT(loadavg != NULL);
-  ASSERT(loadavg[0] >= 0);
-  ASSERT(loadavg[1] >= 0);
-  ASSERT(loadavg[2] >= 0);
+  ASSERT(avg != NULL);
+  ASSERT(avg[0] >= 0);
+  ASSERT(avg[1] >= 0);
+  ASSERT(avg[2] >= 0);
 
   return 0;
 }

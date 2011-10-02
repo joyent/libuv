@@ -53,9 +53,9 @@ int uv_exepath(char* buffer, size_t* size) {
   return 0;
 }
 
-double* uv_loadavg(void) {
+void uv_loadavg(double avg[3]) {
   /* Unsupported as of cygwin 1.7.7 */
-  return NULL;
+  avg[0] = avg[1] = avg[2] = 0;
 }
 
 

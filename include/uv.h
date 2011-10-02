@@ -1060,7 +1060,7 @@ int uv_ip6_name(struct sockaddr_in6* src, char* dst, size_t size);
 int uv_exepath(char* buffer, size_t* size);
 
 /* Gets load avg */
-double* uv_loadavg(void);
+void uv_loadavg(double avg[3]);
 
 /*
  * Returns the current high-resolution real time. This is expressed in

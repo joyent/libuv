@@ -63,14 +63,8 @@ int uv_exepath(char* buffer, size_t* size) {
   return (0);
 }
 
-double* uv_loadavg(void) {
-  double* loadavg = malloc(sizeof(double) * 3);
-
-  if (loadavg == NULL) return NULL;
-
-  (void) getloadavg(loadavg, 3);
-
-  return loadavg;
+void uv_loadavg(double avg[3]) {
+  (void) getloadavg(avg, 3);
 }
 
 
