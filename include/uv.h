@@ -1063,7 +1063,11 @@ struct uv_fs_event_s {
 };
 
 
-/* Gets load avg (in same format as in /proc/loadavg) */
+/*
+ * Gets load avg
+ * See: http://en.wikipedia.org/wiki/Load_(computing)
+ * (Returns [0,0,0] for windows and cygwin)
+ */
 void uv_loadavg(double avg[3]);
 
 /*
