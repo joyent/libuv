@@ -244,6 +244,11 @@ typedef enum {
   UV_JOIN_GROUP
 } uv_membership;
 
+typedef enum {
+  UV_LEAVE_GROUP = 0,
+  UV_JOIN_GROUP
+} uv_membership;
+
 
 struct uv_err_s {
   /* read-only */
