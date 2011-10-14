@@ -199,13 +199,11 @@ TASK_LIST_START
 
   TEST_ENTRY  (get_currentexe)
 
-<<<<<<< HEAD
   TEST_ENTRY  (get_memory)
 
   TEST_ENTRY  (get_loadavg)
-=======
+
   TEST_ENTRY  (process_title)
->>>>>>> eea9858... os: process title
 
   TEST_ENTRY  (hrtime)
 

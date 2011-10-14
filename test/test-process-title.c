@@ -25,14 +25,15 @@
 #include <string.h>
 
 TEST_IMPL(process_title) {
+  char title[32];
+
   fprintf(stderr, "set!\n");
   uv_set_process_title("hello world!");
+
   fprintf(stderr, "get!\n");
-  char* title = (char*) malloc(32);
-  uv_get_process_title(title, 32);
+  uv_get_process_title(title, sizeof(title));
 
   fprintf(stderr, "title: %s\n", title);
 
-  free(title);
   return 0;
 }
