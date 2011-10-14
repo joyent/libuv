@@ -31,6 +31,8 @@
 #include <time.h>
 #include <unistd.h> /* sysconf */
 
+#include <unistd.h>
+
 #undef NANOSEC
 #define NANOSEC 1000000000
 
@@ -93,6 +95,16 @@ double uv_get_total_memory(void) {
   }
 
   return (double) info;
+}
+
+static char* process_title;
+char* uv_get_process_title(void) {
+  return process_title;
+}
+
+void uv_set_process_title(char* title) {
+  if (process_title) free(process_title);
+  setproctitle(process_title = strdup(title));
 }
 
 void uv_loadavg(double avg[3]) {

@@ -96,7 +96,6 @@ done:
   return retVal;
 }
 
-
 void uv_loadavg(double avg[3]) {
   /* Can't be implemented */
   avg[0] = avg[1] = avg[2] = 0;
@@ -150,3 +149,72 @@ int uv_parent_pid() {
   CloseHandle(handle);
   return parent_pid;
 }
+
+// Max title length; the only thing MSDN tells us about the maximum length
+// of the console title is that it is smaller than 64K. However in practice
+// it is much smaller, and there is no way to figure out what the exact length
+// of the title is or can be, at least not on XP. To make it even more
+// annoying, GetConsoleTitle failes when the buffer to be read into is bigger
+// than the actual maximum length. So we make a conservative guess here;
+// just don't put the novel you're writing in the title, unless the plot
+// survives truncation.
+#define MAX_TITLE_LENGTH 8192
+
+void uv_set_process_title(char *title) {
+  // We need to convert _title_ to UTF-16 first, because that's what windows uses internally.
+  // It would be more efficient to use the UTF-16 value that we can obtain from v8,
+  // but it's not accessible from here.
+
+  int length;
+  WCHAR *title_w;
+
+  // Find out how big the buffer for the wide-char title must be
+  length = MultiByteToWideChar(CP_UTF8, 0, title, -1, NULL, 0);
+  if (!length) return;
+
+  // Convert to wide-char string
+  title_w = malloc(sizeof(WCHAR) * length);
+  if (title_w == NULL) return;
+
+  length = MultiByteToWideChar(CP_UTF8, 0, title, -1, title_w, length);
+  if (!length) {
+    free(title_w);
+    return;
+  };
+
+  // If the title must be truncated insert a \0 terminator there
+  if (length > MAX_TITLE_LENGTH) {
+    title_w[MAX_TITLE_LENGTH - 1] = *L"\0";
+  }
+
+  SetConsoleTitleW(title_w);
+
+  free(title_w);
+}
+
+
+char* uv_get_process_title(void) {
+  WCHAR title_w[MAX_TITLE_LENGTH];
+  char *title;
+  int result, length;
+
+  result = GetConsoleTitleW(title_w, sizeof(title_w) / sizeof(WCHAR));
+
+  if (result == 0) return NULL;
+
+  // Find out what the size of the buffer is that we need
+  length = WideCharToMultiByte(CP_UTF8, 0, title_w, -1, NULL, 0, NULL, NULL);
+  if (!length) return NULL;
+
+  title = (char *) malloc(length);
+  if (!title) return NULL;
+
+  // Do utf16 -> utf8 conversion here
+  if (!WideCharToMultiByte(CP_UTF8, 0, title_w, -1, title, length, NULL, NULL)) {
+    free(title);
+    return NULL;
+  }
+
+  return title;
+}
+#undef MAX_TITLE_LENGTH

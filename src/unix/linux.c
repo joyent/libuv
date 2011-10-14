@@ -29,6 +29,9 @@
 
 #include <sys/inotify.h>
 #include <sys/sysinfo.h>
+#include <sys/prctl.h>
+#include <linux/prctl.h>
+
 #include <unistd.h>
 #include <time.h>
 
@@ -82,6 +85,38 @@ double uv_get_free_memory(void) {
 double uv_get_total_memory(void) {
   return (double) sysconf(_SC_PAGESIZE) * sysconf(_SC_PHYS_PAGES);
 }
+
+#ifdef PR_SET_NAME
+char* uv_get_process_title(void) {
+  /* 16 chars string + NULL */
+  char* process_title = (char*) malloc(16 + 1);
+
+  if (process_title == NULL) return NULL;
+  if (prctl(PR_GET_NAME, process_title) != 0) {
+    free(process_title);
+    return NULL;
+  }
+
+  return process_title;
+}
+
+static char* uv__process_title;
+void uv_set_process_title(char* title) {
+  if (title == NULL) return;
+
+  if (uv__process_title) free(uv__process_title);
+  uv__process_title = strdup(title);
+
+  prctl(PR_SET_NAME, uv__process_title);
+}
+#else
+char* uv_get_process_title(void) {
+  return NULL;
+}
+void uv_set_process_title(char* title) {
+}
+#endif
+
 
 static int new_inotify_fd(void) {
 #if defined(IN_NONBLOCK) && defined(IN_CLOEXEC)

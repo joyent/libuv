@@ -65,6 +65,21 @@ int uv_exepath(char* buffer, size_t* size) {
   return (0);
 }
 
+/*
+ * XXX Is it working on SunOS?
+ * I see unistd.h include, so I think yes.
+ * But it needs to be tested
+ */
+static char* process_title;
+char* uv_get_process_title(void) {
+  return process_title;
+}
+
+void uv_set_process_title(char* title) {
+  if (process_title) free(process_title);
+  setproctitle(process_title = strdup(title));
+}
+
 
 double uv_get_free_memory(void) {
   return (double) sysconf(_SC_PAGESIZE) * sysconf(_SC_AVPHYS_PAGES);
