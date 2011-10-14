@@ -1129,7 +1129,7 @@ double uv_get_free_memory(void);
 double uv_get_total_memory(void);
 
 /* Set/Get process title */
-void uv_get_process_title(char** title);
+size_t uv_get_process_title(char* buffer, size_t size);
 void uv_set_process_title(const char* title);
 
 /*

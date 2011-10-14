@@ -91,10 +91,15 @@ double uv_get_total_memory(void) {
 static char* process_title;
 static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
 
-void uv_get_process_title(char** title) {
+size_t uv_get_process_title(char* buffer, size_t size) {
   pthread_mutex_lock(&process_title_mutex_);
-  *title = process_title;
+
+  size_t result = 0;
+  if (process_title != NULL) uv__strlcpy(buffer, process_title, size);
+
   pthread_mutex_unlock(&process_title_mutex_);
+
+  return result;
 }
 
 void uv_set_process_title(const char* title) {
@@ -111,8 +116,8 @@ void uv_set_process_title(const char* title) {
   pthread_mutex_unlock(&process_title_mutex_);
 }
 #else
-void uv_get_process_title(char* title) {
-  &title = NULL;
+size_t uv_get_process_title(char* buffer, size_t size) {
+  return 0;
 }
 void uv_set_process_title(char* title) {
 }
