@@ -103,10 +103,11 @@ double uv_get_total_memory(void) {
 static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
 static char* process_title;
 size_t uv_get_process_title(char* buffer, size_t size) {
+  size_t result = 0;
+
   pthread_mutex_lock(&process_title_mutex_);
 
-  size_t result = 0;
-  if (process_title != NULL) uv__strlcpy(buffer, process_title, size);
+  if (process_title != NULL) result = uv__strlcpy(buffer, process_title, size);
 
   pthread_mutex_unlock(&process_title_mutex_);
 
