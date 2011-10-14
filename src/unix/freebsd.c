@@ -110,7 +110,7 @@ size_t uv_get_process_title(char* buffer, size_t size) {
 
   pthread_mutex_unlock(&process_title_mutex_);
 
-  return result
+  return result;
 }
 
 void uv_set_process_title(const char* title) {
