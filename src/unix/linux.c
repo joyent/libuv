@@ -106,13 +106,10 @@ size_t uv_get_process_title(char* buffer, size_t size) {
 void uv_set_process_title(const char* title) {
   pthread_mutex_lock(&process_title_mutex_);
 
-  if (title != NULL) {
+  if (process_title) free(process_title);
+  process_title = strdup(title);
 
-    if (process_title) free(process_title);
-    process_title = strdup(title);
-
-    prctl(PR_SET_NAME, process_title);
-  }
+  prctl(PR_SET_NAME, process_title);
 
   pthread_mutex_unlock(&process_title_mutex_);
 }
