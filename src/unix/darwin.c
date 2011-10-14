@@ -25,6 +25,8 @@
 #include <stdint.h>
 #include <errno.h>
 
+#include <pthread.h> /* Process title */
+
 #include <CoreServices/CoreServices.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <Carbon/Carbon.h> /* Oh noes! See discussion blow at GetCurrentProcess */
@@ -98,15 +100,21 @@ double uv_get_total_memory(void) {
   return (double) info;
 }
 
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
 static char* process_title;
-char* uv_get_process_title(void) {
-  return process_title;
+void uv_get_process_title(char** title) {
+  pthread_mutex_lock(&process_title_mutex_);
+  *title = process_title;
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
   static int symbol_lookup_status = 0; /* 1=ok, 2=unavailable */
   if (symbol_lookup_status == 2) {
     /* feature is unavailable */
+    pthread_mutex_unlock(&process_title_mutex_);
     return;
   }
 
@@ -139,6 +147,7 @@ void uv_set_process_title(const char* title) {
         CFBundleGetBundleWithIdentifier(CFSTR("com.apple.LaunchServices"));
     if (!launch_services_bundle) {
       symbol_lookup_status = 2;
+      pthread_mutex_unlock(&process_title_mutex_);
       return;
     }
 
@@ -148,6 +157,7 @@ void uv_set_process_title(const char* title) {
                 launch_services_bundle, CFSTR("_LSGetCurrentApplicationASN")));
     if (!ls_get_current_application_asn_func) {
       symbol_lookup_status = 2;
+      pthread_mutex_unlock(&process_title_mutex_);
       return;
     }
 
@@ -158,6 +168,7 @@ void uv_set_process_title(const char* title) {
                 CFSTR("_LSSetApplicationInformationItem")));
     if (!ls_set_application_information_item_func) {
       symbol_lookup_status = 2;
+      pthread_mutex_unlock(&process_title_mutex_);
       return;
     }
 
@@ -167,6 +178,7 @@ void uv_set_process_title(const char* title) {
     ls_display_name_key = key_pointer ? *key_pointer : NULL;
     if (!ls_display_name_key) {
       symbol_lookup_status = 2;
+      pthread_mutex_unlock(&process_title_mutex_);
       return;
     }
 
@@ -193,6 +205,8 @@ void uv_set_process_title(const char* title) {
                                                ls_display_name_key,
                                                process_name,
                                                NULL /* optional out param */);
+
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_loadavg(double avg[3]) {

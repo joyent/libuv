@@ -31,6 +31,7 @@
 #include <sys/sysinfo.h>
 #include <sys/prctl.h>
 #include <linux/prctl.h>
+#include <pthread.h>
 
 #include <unistd.h>
 #include <time.h>
@@ -87,31 +88,31 @@ double uv_get_total_memory(void) {
 }
 
 #ifdef PR_SET_NAME
-char* uv_get_process_title(void) {
-  /* 16 chars string + NULL */
-  char* process_title = (char*) malloc(16 + 1);
+static char* process_title;
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
 
-  if (process_title == NULL) return NULL;
-  if (prctl(PR_GET_NAME, process_title) != 0) {
-    free(process_title);
-    return NULL;
+void uv_get_process_title(char** title) {
+  pthread_mutex_lock(&process_title_mutex_);
+  *title = process_title;
+  pthread_mutex_unlock(&process_title_mutex_);
+}
+
+void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (title != NULL) {
+
+    if (process_title) free(process_title);
+    process_title = strdup(title);
+
+    prctl(PR_SET_NAME, process_title);
   }
 
-  return process_title;
-}
-
-static char* uv__process_title;
-void uv_set_process_title(const char* title) {
-  if (title == NULL) return;
-
-  if (uv__process_title) free(uv__process_title);
-  uv__process_title = strdup(title);
-
-  prctl(PR_SET_NAME, uv__process_title);
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 #else
-char* uv_get_process_title(void) {
-  return NULL;
+void uv_get_process_title(char* title) {
+  &title = NULL;
 }
 void uv_set_process_title(char* title) {
 }

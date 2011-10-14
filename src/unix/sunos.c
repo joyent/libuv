@@ -30,6 +30,7 @@
 #include <sys/loadavg.h>
 #include <unistd.h>
 #include <kstat.h>
+#include <pthread.h>
 
 
 uint64_t uv_hrtime() {
@@ -71,13 +72,21 @@ int uv_exepath(char* buffer, size_t* size) {
  * But it needs to be tested
  */
 static char* process_title;
-char* uv_get_process_title(void) {
-  return process_title;
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
+
+void uv_get_process_title(char** title) {
+  pthread_mutex_lock(&process_title_mutex_);
+  *title = process_title;
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
   if (process_title) free(process_title);
   setproctitle(process_title = strdup(title));
+
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 

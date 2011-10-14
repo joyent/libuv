@@ -32,6 +32,7 @@
 #include <unistd.h> /* sysconf */
 
 #include <unistd.h>
+#include <pthread.h>
 
 #undef NANOSEC
 #define NANOSEC 1000000000
@@ -98,14 +99,22 @@ double uv_get_total_memory(void) {
 }
 
 static char* process_title;
-char* uv_get_process_title(void) {
-  return process_title;
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
+
+void uv_get_process_title(char** title) {
+  pthread_mutex_lock(&process_title_mutex_);
+  *title = process_title;
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
   if (process_title) free(process_title);
   process_title = strdup(title);
   setproctitle(process_title);
+
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_loadavg(double avg[3]) {

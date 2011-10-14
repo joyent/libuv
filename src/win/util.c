@@ -197,28 +197,37 @@ void uv_set_process_title(const char *title) {
 }
 
 
-char* uv_get_process_title(void) {
+void uv_get_process_title(char** title) {
   WCHAR title_w[MAX_TITLE_LENGTH];
-  char *title;
+  char *title_;
   int result, length;
 
   result = GetConsoleTitleW(title_w, sizeof(title_w) / sizeof(WCHAR));
 
-  if (result == 0) return NULL;
+  if (result == 0) {
+    *title = NULL;
+    return;
+  }
 
   /* Find out what the size of the buffer is that we need */
   length = WideCharToMultiByte(CP_UTF8, 0, title_w, -1, NULL, 0, NULL, NULL);
-  if (!length) return NULL;
-
-  title = (char *) malloc(length);
-  if (!title) return NULL;
-
-  /* Do utf16 -> utf8 conversion here */
-  if (!WideCharToMultiByte(CP_UTF8, 0, title_w, -1, title, length, NULL, NULL)) {
-    free(title);
-    return NULL;
+  if (!length) {
+    *title = NULL;
+    return;
   }
 
-  return title;
+  title_ = (char *) malloc(length);
+  if (!title_) {
+    *title = NULL;
+    return;
+  }
+
+  /* Do utf16 -> utf8 conversion here */
+  if (!WideCharToMultiByte(CP_UTF8, 0, title_w, -1, title_, length, NULL, NULL)) {
+    free(title_);
+    *title = NULL;
+  }
+
+  *title = title_;
 }
 #undef MAX_TITLE_LENGTH

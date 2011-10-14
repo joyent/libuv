@@ -28,7 +28,8 @@ TEST_IMPL(process_title) {
   fprintf(stderr, "set!\n");
   uv_set_process_title("hello world!");
   fprintf(stderr, "get!\n");
-  char* title = uv_get_process_title();
+  char* title;
+  uv_get_process_title(&title);
 
   fprintf(stderr, "title: %s\n", title);
 
