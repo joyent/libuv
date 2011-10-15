@@ -165,15 +165,10 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
       readSize = size;
     }
 
-    if (data == NULL) {
-      data = malloc(size);
-      // Handle malloc's fails
-      if (data == NULL) return NULL;
-    } else {
-      LPBYTE newData = realloc(data, size);
-      if (newData == NULL) break;
-      data = newData;
-    }
+    data = realloc(data, size);
+
+    // Handle realloc's fails
+    if (data == NULL) return NULL;
 
     status = RegQueryValueEx(hKey,
                              lpValueName,
