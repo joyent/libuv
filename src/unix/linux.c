@@ -117,7 +117,7 @@ void uv_set_process_title(const char* title) {
 size_t uv_get_process_title(char* buffer, size_t size) {
   return 0;
 }
-void uv_set_process_title(char* title) {
+void uv_set_process_title(const char* title) {
 }
 #endif
 
