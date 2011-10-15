@@ -220,24 +220,18 @@ uint64_t uv_uptime(void) {
   header = (PPERF_DATA_BLOCK) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
                                                  TEXT("2"));
 
-  if (header == NULL) return -1;
+  if (header == NULL) goto done;
 
   /* Receive performance counter's titles by ids */
   table = (char*) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
                                            TEXT("Counter 009"));
-  if (table == NULL) {
-    free(header);
-    return -1;
-  }
+  if (table == NULL) goto done;
 
   /* Find first object */
   object = (PPERF_OBJECT_TYPE) ((LPBYTE) header + header->HeaderLength);
 
   /* If we don't have any objects or object has no counters - return error */
-  if (header->NumObjectTypes == 0 || object->NumCounters == 0) {
-    free(header);
-    return -1;
-  }
+  if (header->NumObjectTypes == 0 || object->NumCounters == 0) goto done;
 
   /* Find titleIndex of "System Up Time" */
   startupIndex = uv__lookup_counter_title_index(table, "System Up Time");
@@ -267,6 +261,7 @@ uint64_t uv_uptime(void) {
     uptime = (object->PerfTime.QuadPart - uptime) / object->PerfFreq.QuadPart;
   }
 
+done:
   free(header);
   free(table);
   return uptime;
