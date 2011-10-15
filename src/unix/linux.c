@@ -115,6 +115,7 @@ void uv_set_process_title(const char* title) {
 }
 #else
 size_t uv_get_process_title(char* buffer, size_t size) {
+  if (size > 0) *buffer = '\0';
   return 0;
 }
 void uv_set_process_title(const char* title) {
