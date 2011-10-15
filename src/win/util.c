@@ -167,7 +167,7 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
 
     data = realloc(data, size);
 
-    // Handle realloc's fails
+    /* Handle realloc's fails */
     if (data == NULL) return NULL;
 
     status = RegQueryValueEx(hKey,
@@ -189,7 +189,7 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
 DWORD uv__lookup_counter_title_index(char* table_, char* title) {
   char* table = table_;
 
-  // Skip first record and it's length
+  /* Skip first record and it's length */
   table += (strlen(table) + 1);
   table += (strlen(table) + 1);
 
@@ -197,7 +197,7 @@ DWORD uv__lookup_counter_title_index(char* table_, char* title) {
     DWORD id = atoi(table);
     table += (strlen(table) + 1);
 
-    // If current string == title - return matching id
+    /* If current string == title - return matching id */
     if (strcmp(table, title) == 0) return id;
 
     table += (strlen(table) + 1);
@@ -207,13 +207,13 @@ DWORD uv__lookup_counter_title_index(char* table_, char* title) {
 }
 
 uint64_t uv_uptime(void) {
-  // Receive performance counters
+  /* Receive performance counters */
   PPERF_DATA_BLOCK header =
       (PPERF_DATA_BLOCK) uv__query_reg_data(HKEY_PERFORMANCE_DATA, TEXT("2"));
 
   if (header == NULL) return -1;
 
-  // Receive performance counter's titles by ids
+  /* Receive performance counter's titles by ids */
   char* table = (char*) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
                                            TEXT("Counter 009"));
   if (table == NULL) {
@@ -221,31 +221,30 @@ uint64_t uv_uptime(void) {
     return -1;
   }
 
-  // Find first object
+  /* Find first object */
   PPERF_OBJECT_TYPE object = (PPERF_OBJECT_TYPE) ((LPBYTE) header +
                                                   header->HeaderLength);
 
-  // If we don't have any objects or object has no counters - return error
+  /* If we don't have any objects or object has no counters - return error */
   if (header->NumObjectTypes == 0 || object->NumCounters == 0) {
     free(header);
     return -1;
   }
 
-  // Find titleIndex of "System Up Time"
+  /* Find titleIndex of "System Up Time" */
   DWORD startupIndex = uv__lookup_counter_title_index(table, "System Up Time");
 
-  // Find first definition in object
+  /* Find first definition in object */
   PPERF_COUNTER_DEFINITION definition =
       (PPERF_COUNTER_DEFINITION) ((LPBYTE) object + object->HeaderLength);
 
-  // Go through all object's definitions
+  /* Go through all object's definitions */
   DWORD defCount = object->NumCounters;
 
   while (defCount-- > 0) {
 
-    // And find "System Up Time" definition
+    /* And find "System Up Time" definition */
     if (definition->CounterNameTitleIndex == startupIndex) break;
-
 
     definition = (PPERF_COUNTER_DEFINITION) ((LPBYTE) definition +
                                              definition->ByteLength);
@@ -253,7 +252,7 @@ uint64_t uv_uptime(void) {
 
   uint64_t uptime = -1;
 
-  // If left loop with `break`
+  /* If left loop with `break` */
   if (defCount >= 0) {
     memcpy(&uptime,
            (LPBYTE) object + object->DefinitionLength +
