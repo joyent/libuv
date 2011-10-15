@@ -92,8 +92,8 @@ uint64_t uv_uptime(void) {
 #ifdef UV_USE_MONOTONIC
   struct timespec now;
   if (0 == clock_gettime(CLOCK_MONOTONIC, &now)) {
-    double uptime = now.tv_sec;
-    uptime += (double)now.tv_nsec / 1000000000.0;
+    uint64_t uptime = (uint64_t) now.tv_sec;
+    uptime += (uint64_t) now.tv_nsec / 1000000000;
     return uptime;
   }
   return -1;
@@ -102,7 +102,7 @@ uint64_t uv_uptime(void) {
   if (sysinfo(&info) < 0) {
     return -1;
   }
-  return info.uptime;
+  return (uint64_t) info.uptime;
 #endif
 }
 
