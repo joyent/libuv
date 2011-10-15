@@ -75,13 +75,12 @@ uint64_t uv_uptime(void) {
   long hz = sysconf(_SC_CLK_TCK);
   ulong_t clk_intr;
 
-  if ((kc = kstat_open()) == NULL)
-    throw "could not open kstat";
+  if ((kc = kstat_open()) == NULL) return 0;
 
   ksp = kstat_lookup(kc, (char *)"unix", 0, (char *)"system_misc");
 
   if (kstat_read(kc, ksp, NULL) == -1) {
-    throw "unable to read kstat";
+    return 0;
   } else {
     knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"clk_intr");
     clk_intr = knp->value.ul;
