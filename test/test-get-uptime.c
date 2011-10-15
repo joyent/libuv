@@ -22,11 +22,21 @@
 #include "uv.h"
 #include "task.h"
 
+#ifndef _MSC_VER
+#include <inttypes.h>
+#endif
+
 TEST_IMPL(get_uptime) {
   uint64_t r;
 
   r = uv_uptime();
-  fprintf(stdout, "current uptime is: %llu\n", r);
+
+#ifdef _MSC_VER
+  fprintf(stdout, "current uptime is: %I64d\n", r);
+#else
+  fprintf(stdout, "current uptime is: %"PRIu64"\n", r);
+#endif
+
   ASSERT(r > 0);
 
   return 0;
