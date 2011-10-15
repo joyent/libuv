@@ -207,14 +207,23 @@ DWORD uv__lookup_counter_title_index(char* table_, char* title) {
 }
 
 uint64_t uv_uptime(void) {
+  char * table;
+  DWORD startupIndex;
+  DWORD defCount;
+  uint64_t uptime = -1;
+
+  PPERF_DATA_BLOCK header;
+  PPERF_OBJECT_TYPE object;
+  PPERF_COUNTER_DEFINITION definition;
+
   /* Receive performance counters */
-  PPERF_DATA_BLOCK header =
-      (PPERF_DATA_BLOCK) uv__query_reg_data(HKEY_PERFORMANCE_DATA, TEXT("2"));
+  header = (PPERF_DATA_BLOCK) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
+                                                 TEXT("2"));
 
   if (header == NULL) return -1;
 
   /* Receive performance counter's titles by ids */
-  char* table = (char*) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
+  table = (char*) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
                                            TEXT("Counter 009"));
   if (table == NULL) {
     free(header);
@@ -222,8 +231,7 @@ uint64_t uv_uptime(void) {
   }
 
   /* Find first object */
-  PPERF_OBJECT_TYPE object = (PPERF_OBJECT_TYPE) ((LPBYTE) header +
-                                                  header->HeaderLength);
+  object = (PPERF_OBJECT_TYPE) ((LPBYTE) header + header->HeaderLength);
 
   /* If we don't have any objects or object has no counters - return error */
   if (header->NumObjectTypes == 0 || object->NumCounters == 0) {
@@ -232,14 +240,14 @@ uint64_t uv_uptime(void) {
   }
 
   /* Find titleIndex of "System Up Time" */
-  DWORD startupIndex = uv__lookup_counter_title_index(table, "System Up Time");
+  startupIndex = uv__lookup_counter_title_index(table, "System Up Time");
 
   /* Find first definition in object */
-  PPERF_COUNTER_DEFINITION definition =
-      (PPERF_COUNTER_DEFINITION) ((LPBYTE) object + object->HeaderLength);
+  definition = (PPERF_COUNTER_DEFINITION) ((LPBYTE) object +
+                                           object->HeaderLength);
 
   /* Go through all object's definitions */
-  DWORD defCount = object->NumCounters;
+  defCount = object->NumCounters;
 
   while (defCount-- > 0) {
 
@@ -249,8 +257,6 @@ uint64_t uv_uptime(void) {
     definition = (PPERF_COUNTER_DEFINITION) ((LPBYTE) definition +
                                              definition->ByteLength);
   }
-
-  uint64_t uptime = -1;
 
   /* If left loop with `break` */
   if (defCount >= 0) {
