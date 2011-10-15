@@ -130,7 +130,7 @@ size_t uv_get_process_title(char* buffer, size_t size) {
   if (!title) return 0;
 
   /* Do utf16 -> utf8 conversion here */
-  if (!WideCharToMultiByte(CP_UTF8, 0, title_w, -1, title_, length, NULL, NULL)) {
+  if (!WideCharToMultiByte(CP_UTF8, 0, title_w, -1, title, length, NULL, NULL)) {
     free(title);
     return 0;
   }
