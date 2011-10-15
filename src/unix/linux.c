@@ -30,7 +30,6 @@
 #include <sys/inotify.h>
 #include <sys/sysinfo.h>
 #include <sys/prctl.h>
-#include <linux/prctl.h>
 #include <pthread.h>
 
 #include <unistd.h>
