@@ -161,7 +161,8 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
     if (readSize > size) {
       size = readSize;
     } else {
-      readSize = size += 4096;
+      size += 4096;
+      readSize = size;
     }
 
     if (data == NULL) {
