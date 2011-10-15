@@ -31,6 +31,8 @@
 #include <unistd.h>
 #include <kstat.h>
 
+#include <kstat.h>
+
 
 uint64_t uv_hrtime() {
   return (gethrtime());
@@ -65,6 +67,30 @@ int uv_exepath(char* buffer, size_t* size) {
   return (0);
 }
 
+uint64_t uv_uptime(void) {
+  kstat_ctl_t   *kc;
+  kstat_t       *ksp;
+  kstat_named_t *knp;
+
+  long hz = sysconf(_SC_CLK_TCK);
+  ulong_t clk_intr;
+
+  if ((kc = kstat_open()) == NULL)
+    throw "could not open kstat";
+
+  ksp = kstat_lookup(kc, (char *)"unix", 0, (char *)"system_misc");
+
+  if (kstat_read(kc, ksp, NULL) == -1) {
+    throw "unable to read kstat";
+  } else {
+    knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"clk_intr");
+    clk_intr = knp->value.ul;
+  }
+
+  kstat_close(kc);
+
+  return clk_intr / hz;
+}
 
 double uv_get_free_memory(void) {
   return (double) sysconf(_SC_PAGESIZE) * sysconf(_SC_AVPHYS_PAGES);

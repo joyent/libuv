@@ -33,6 +33,9 @@
 #include <sys/sysctl.h>
 #include <unistd.h>  /* sysconf */
 
+#include <sys/sysctl.h>
+#include <time.h>
+
 
 uint64_t uv_hrtime() {
   uint64_t time;
@@ -93,6 +96,20 @@ double uv_get_total_memory(void) {
   }
 
   return (double) info;
+}
+
+uint64_t uv_uptime(void) {
+  time_t now;
+  struct timeval info;
+  size_t size = sizeof(info);
+  static int which[] = {CTL_KERN, KERN_BOOTTIME};
+
+  if (sysctl(which, 2, &info, &size, NULL, 0) < 0) {
+    return -1;
+  }
+  now = time(NULL);
+
+  return now - info.tv_sec;
 }
 
 void uv_loadavg(double avg[3]) {

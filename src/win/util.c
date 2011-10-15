@@ -22,6 +22,7 @@
 #include <assert.h>
 #include <malloc.h>
 #include <string.h>
+#include <windows.h>
 
 #include "uv.h"
 #include "internal.h"
@@ -96,7 +97,6 @@ done:
   return retVal;
 }
 
-
 void uv_loadavg(double avg[3]) {
   /* Can't be implemented */
   avg[0] = avg[1] = avg[2] = 0;
@@ -149,4 +149,124 @@ int uv_parent_pid() {
 
   CloseHandle(handle);
   return parent_pid;
+}
+
+LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
+  DWORD size = 4096;
+  DWORD readSize = 0;
+  LONG status = ERROR_MORE_DATA;
+  LPBYTE data = NULL;
+
+  do {
+    if (readSize > size) {
+      size = readSize;
+    } else {
+      readSize = size += 4096;
+    }
+
+    if (data == NULL) {
+      data = malloc(size);
+      // Handle malloc's fails
+      if (data == NULL) return NULL;
+    } else {
+      LPBYTE newData = realloc(data, size);
+      if (newData == NULL) break;
+      data = newData;
+    }
+
+    status = RegQueryValueEx(hKey,
+                             lpValueName,
+                             NULL,
+                             NULL,
+                             data,
+                             &readSize);
+  } while (status == ERROR_MORE_DATA && size < 204800);
+
+  if (status == ERROR_SUCCESS) {
+    return data;
+  } else {
+    free(data);
+    return NULL;
+  }
+}
+
+DWORD uv__lookup_counter_title_index(char* table_, char* title) {
+  char* table = table_;
+
+  // Skip first record and it's length
+  table += (strlen(table) + 1);
+  table += (strlen(table) + 1);
+
+  while (*table) {
+    DWORD id = atoi(table);
+    table += (strlen(table) + 1);
+
+    // If current string == title - return matching id
+    if (strcmp(table, title) == 0) return id;
+
+    table += (strlen(table) + 1);
+  }
+
+  return -1;
+}
+
+uint64_t uv_uptime(void) {
+  // Receive performance counters
+  PPERF_DATA_BLOCK header =
+      (PPERF_DATA_BLOCK) uv__query_reg_data(HKEY_PERFORMANCE_DATA, TEXT("2"));
+
+  if (header == NULL) return -1;
+
+  // Receive performance counter's titles by ids
+  char* table = (char*) uv__query_reg_data(HKEY_PERFORMANCE_DATA,
+                                           TEXT("Counter 009"));
+  if (table == NULL) {
+    free(header);
+    return -1;
+  }
+
+  // Find first object
+  PPERF_OBJECT_TYPE object = (PPERF_OBJECT_TYPE) ((LPBYTE) header +
+                                                  header->HeaderLength);
+
+  // If we don't have any objects or object has no counters - return error
+  if (header->NumObjectTypes == 0 || object->NumCounters == 0) {
+    free(header);
+    return -1;
+  }
+
+  // Find titleIndex of "System Up Time"
+  DWORD startupIndex = uv__lookup_counter_title_index(table, "System Up Time");
+
+  // Find first definition in object
+  PPERF_COUNTER_DEFINITION definition =
+      (PPERF_COUNTER_DEFINITION) ((LPBYTE) object + object->HeaderLength);
+
+  // Go through all object's definitions
+  DWORD defCount = object->NumCounters;
+
+  while (defCount-- > 0) {
+
+    // And find "System Up Time" definition
+    if (definition->CounterNameTitleIndex == startupIndex) break;
+
+
+    definition = (PPERF_COUNTER_DEFINITION) ((LPBYTE) definition +
+                                             definition->ByteLength);
+  }
+
+  uint64_t uptime = -1;
+
+  // If left loop with `break`
+  if (defCount >= 0) {
+    memcpy(&uptime,
+           (LPBYTE) object + object->DefinitionLength +
+           definition->CounterOffset,
+           8);
+    uptime = (object->PerfTime.QuadPart - uptime) / object->PerfFreq.QuadPart;
+  }
+
+  free(header);
+  free(table);
+  return uptime;
 }

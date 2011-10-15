@@ -35,6 +35,11 @@
 #undef NANOSEC
 #define NANOSEC 1000000000
 
+#include <sys/sysinfo.h>
+
+#ifdef UV_USE_MONOTONIC
+#include <time.h>
+#endif
 
 /* Don't look aghast, this is exactly how glibc's basename() works. */
 static char* basename_r(const char* path) {
@@ -81,6 +86,24 @@ double uv_get_free_memory(void) {
 
 double uv_get_total_memory(void) {
   return (double) sysconf(_SC_PAGESIZE) * sysconf(_SC_PHYS_PAGES);
+}
+
+uint64_t uv_uptime(void) {
+#ifdef UV_USE_MONOTONIC
+  struct timespec now;
+  if (0 == clock_gettime(CLOCK_MONOTONIC, &now)) {
+    double uptime = now.tv_sec;
+    uptime += (double)now.tv_nsec / 1000000000.0;
+    return uptime;
+  }
+  return -1;
+#else
+  struct sysinfo info;
+  if (sysinfo(&info) < 0) {
+    return -1;
+  }
+  return info.uptime;
+#endif
 }
 
 static int new_inotify_fd(void) {

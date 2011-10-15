@@ -21,6 +21,7 @@
 #include "uv.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <errno.h>
@@ -66,6 +67,23 @@ double uv_get_total_memory(void) {
   return (double) sysconf(_SC_PAGESIZE) * sysconf(_SC_PHYS_PAGES);
 }
 
+uint64_t uv_uptime(void) {
+  uint64_t amount;
+  char line[512];
+  FILE *fpUptime = fopen("/proc/uptime", "r");
+
+  amount = 0;
+
+  if (fpUptime) {
+    if (fgets(line, 511, fpUptime) != NULL) {
+      sscanf(line, "%d.%d %d.%d", &amount);
+    }
+    fclose(fpUptime);
+  }
+
+  return amount;
+}
+
 int uv_fs_event_init(uv_loop_t* loop,
                      uv_fs_event_t* handle,
                      const char* filename,
@@ -77,4 +95,4 @@ int uv_fs_event_init(uv_loop_t* loop,
 
 void uv__fs_event_destroy(uv_fs_event_t* handle) {
   assert(0 && "implement me");
-}
+*}

@@ -1128,6 +1128,9 @@ int uv_exepath(char* buffer, size_t* size);
 double uv_get_free_memory(void);
 double uv_get_total_memory(void);
 
+/* Gets uptime value in seconds */
+uint64_t uv_uptime(void);
+
 /*
  * Returns the current high-resolution real time. This is expressed in
  * nanoseconds. It is relative to an arbitrary time in the past. It is not
