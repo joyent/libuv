@@ -120,8 +120,7 @@ void uv_set_process_title(const char* title) {
   static int symbol_lookup_status = 0; /* 1=ok, 2=unavailable */
   if (symbol_lookup_status == 2) {
     /* feature is unavailable */
-    pthread_mutex_unlock(&process_title_mutex_);
-    return;
+    goto done;
   }
 
   if (process_title) free(process_title);
@@ -153,8 +152,7 @@ void uv_set_process_title(const char* title) {
         CFBundleGetBundleWithIdentifier(CFSTR("com.apple.LaunchServices"));
     if (!launch_services_bundle) {
       symbol_lookup_status = 2;
-      pthread_mutex_unlock(&process_title_mutex_);
-      return;
+      goto done;
     }
 
     ls_get_current_application_asn_func =
@@ -163,8 +161,7 @@ void uv_set_process_title(const char* title) {
                 launch_services_bundle, CFSTR("_LSGetCurrentApplicationASN")));
     if (!ls_get_current_application_asn_func) {
       symbol_lookup_status = 2;
-      pthread_mutex_unlock(&process_title_mutex_);
-      return;
+      goto done;
     }
 
     ls_set_application_information_item_func =
@@ -174,8 +171,7 @@ void uv_set_process_title(const char* title) {
                 CFSTR("_LSSetApplicationInformationItem")));
     if (!ls_set_application_information_item_func) {
       symbol_lookup_status = 2;
-      pthread_mutex_unlock(&process_title_mutex_);
-      return;
+      goto done;
     }
 
     const CFStringRef* key_pointer = (const CFStringRef*) (
@@ -184,8 +180,7 @@ void uv_set_process_title(const char* title) {
     ls_display_name_key = key_pointer ? *key_pointer : NULL;
     if (!ls_display_name_key) {
       symbol_lookup_status = 2;
-      pthread_mutex_unlock(&process_title_mutex_);
-      return;
+      goto done;
     }
 
     /*
@@ -211,6 +206,8 @@ void uv_set_process_title(const char* title) {
                                                ls_display_name_key,
                                                process_name,
                                                NULL /* optional out param */);
+
+done:
 
   pthread_mutex_unlock(&process_title_mutex_);
 }
