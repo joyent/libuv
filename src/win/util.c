@@ -166,6 +166,7 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
     }
 
     data = realloc(data, size);
+    if (data == NULL) break;
 
     /* Handle realloc's fails */
     if (data == NULL) return NULL;
@@ -262,7 +263,7 @@ uint64_t uv_uptime(void) {
   }
 
 done:
-  free(header);
-  free(table);
+  if (header != NULL) free(header);
+  if (table != NULL) free(table);
   return uptime;
 }
