@@ -90,7 +90,7 @@ void uv_set_process_title(const char* title) {
   pthread_mutex_lock(&process_title_mutex_);
 
   if (process_title) free(process_title);
-  setproctitle(process_title = strdup(title));
+  process_title = strdup(title);
 
   pthread_mutex_unlock(&process_title_mutex_);
 }
