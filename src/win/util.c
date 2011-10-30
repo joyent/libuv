@@ -165,11 +165,11 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
       readSize = size;
     }
 
-    data = realloc(data, size);
-    if (data == NULL) break;
+    LPBYTE data_ = realloc(data, size);
 
     /* Handle realloc's fails */
-    if (data == NULL) return NULL;
+    if (data_ == NULL) goto done;
+    data = data_;
 
     status = RegQueryValueEx(hKey,
                              lpValueName,
@@ -179,12 +179,11 @@ LPBYTE uv__query_reg_data(HKEY hKey, LPCTSTR lpValueName) {
                              &readSize);
   } while (status == ERROR_MORE_DATA && size < 204800);
 
-  if (status == ERROR_SUCCESS) {
-    return data;
-  } else {
-    free(data);
-    return NULL;
-  }
+  if (status == ERROR_SUCCESS) return data;
+
+done:
+  free(data);
+  return NULL;
 }
 
 DWORD uv__lookup_counter_title_index(char* table_, char* title) {
@@ -208,7 +207,7 @@ DWORD uv__lookup_counter_title_index(char* table_, char* title) {
 }
 
 uint64_t uv_uptime(void) {
-  char * table;
+  char * table = NULL;
   DWORD startupIndex;
   DWORD defCount;
   uint64_t uptime = -1;
