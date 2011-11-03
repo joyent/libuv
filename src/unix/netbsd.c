@@ -110,3 +110,17 @@ uint64_t uv_get_total_memory(void) {
 
   return (uint64_t) info;
 }
+
+uint64_t uv_uptime(void) {
+  time_t now;
+  struct timeval info;
+  size_t size = sizeof(info);
+  static int which[] = {CTL_KERN, KERN_BOOTTIME};
+
+  if (sysctl(which, 2, &info, &size, NULL, 0) < 0) {
+    return -1;
+  }
+  now = time(NULL);
+
+  return now - info.tv_sec;
+}

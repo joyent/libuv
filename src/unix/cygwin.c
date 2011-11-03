@@ -21,10 +21,12 @@
 #include "uv.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <errno.h>
 #include <time.h>
+#include <inttypes.h>
 
 #undef NANOSEC
 #define NANOSEC 1000000000
@@ -64,6 +66,24 @@ uint64_t uv_get_free_memory(void) {
 
 uint64_t uv_get_total_memory(void) {
   return (uint64_t) sysconf(_SC_PAGESIZE) * sysconf(_SC_PHYS_PAGES);
+}
+
+uint64_t uv_uptime(void) {
+  uint64_t amount = 0;
+  uint64_t tl = 0;
+  int ts = 0;
+
+  char line[512];
+  FILE *fpUptime = fopen("/proc/uptime", "r");
+
+  if (fpUptime) {
+    if (fgets(line, 511, fpUptime) != NULL) {
+      sscanf(line, "%"PRIu64".%d %"PRIu64".%d", &amount, &ts, &tl, &ts);
+    }
+    fclose(fpUptime);
+  }
+
+  return amount;
 }
 
 int uv_fs_event_init(uv_loop_t* loop,
