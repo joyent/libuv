@@ -93,6 +93,7 @@ uv_err_code uv_translate_sys_error(int sys_errno) {
     case ENOTSOCK: return UV_ENOTSOCK;
     case ENOENT: return UV_ENOENT;
     case EACCES: return UV_EACCES;
+    case EPERM: return UV_EACCESS;
     case EAFNOSUPPORT: return UV_EAFNOSUPPORT;
     case EBADF: return UV_EBADF;
     case EPIPE: return UV_EPIPE;
