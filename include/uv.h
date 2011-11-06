@@ -115,7 +115,8 @@ typedef enum {
   UV_EAISERVICE,
   UV_EAISOCKTYPE,
   UV_ESHUTDOWN,
-  UV_EEXIST
+  UV_EEXIST,
+  UV_ECONNRESETLINUX = 104
 } uv_err_code;
 
 typedef enum {
