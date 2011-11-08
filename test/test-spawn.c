@@ -289,6 +289,9 @@ TEST_IMPL(kill) {
   err = uv_kill(process.pid, 0);
   ASSERT(err.code == UV_OK);
 
+  err = uv_kill(123456, 0);
+  ASSERT(err.code == UV_ESRCH);
+
   /* Kill the process. */
   err = uv_kill(process.pid, /* SIGTERM */ 15);
   ASSERT(err.code == UV_OK);
