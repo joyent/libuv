@@ -248,6 +248,14 @@
             'EIO_CONFIG_H="config_freebsd.h"',
           ],
         }],
+        [ 'OS=="dragonfly"', {
+          'include_dirs': [ 'src/ares/config_dragonfly' ],
+          'sources': [ 'src/unix/dragonfly.c' ],
+          'defines': [
+            'EV_CONFIG_H="config_dragonfly.h"',
+            'EIO_CONFIG_H="config_dragonfly.h"',
+          ],
+        }],
         [ 'OS=="openbsd"', {
           'include_dirs': [ 'src/ares/config_openbsd' ],
           'sources': [ 'src/unix/openbsd.c' ],
@@ -256,7 +264,7 @@
             'EIO_CONFIG_H="config_openbsd.h"',
           ],
         }],
-        [ 'OS=="mac" or OS=="freebsd" or OS=="openbsd" or OS=="netbsd"', {
+        [ 'OS=="mac" or OS=="freebsd" or OS=="dragonfly" or OS=="openbsd" or OS=="netbsd"', {
           'sources': [ 'src/unix/kqueue.c' ],
         }],
       ]
