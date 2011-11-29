@@ -126,6 +126,7 @@
           ],
           'sources': [
             'include/uv-private/tree.h',
+            'include/uv-private/ngx-queue.h',
             'include/uv-private/uv-win.h',
             'src/ares/config_win32/ares_config.h',
             'src/ares/windows_port.c',
@@ -158,6 +159,7 @@
             'src/win/winapi.h',
             'src/win/winsock.c',
             'src/win/winsock.h',
+            'src/win/signal.c',
           ],
           'link_settings': {
             'libraries': [
@@ -347,6 +349,7 @@
         'test/test-counters-init.c',
         'test/test-dlerror.c',
         'test/test-udp-multicast-ttl.c',
+        'test/test-signal.c',
       ],
       'conditions': [
         [ 'OS=="win"', {
