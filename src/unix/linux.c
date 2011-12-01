@@ -29,6 +29,9 @@
 
 #include <sys/inotify.h>
 #include <sys/sysinfo.h>
+#include <sys/prctl.h>
+#include <pthread.h>
+
 #include <unistd.h>
 #include <time.h>
 
@@ -82,6 +85,42 @@ uint64_t uv_get_free_memory(void) {
 uint64_t uv_get_total_memory(void) {
   return (uint64_t) sysconf(_SC_PAGESIZE) * sysconf(_SC_PHYS_PAGES);
 }
+
+#ifdef PR_SET_NAME
+static char* process_title;
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
+
+size_t uv_get_process_title(char* buffer, size_t size) {
+  size_t result = 0;
+
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (process_title != NULL) result = uv__strlcpy(buffer, process_title, size);
+
+  pthread_mutex_unlock(&process_title_mutex_);
+
+  return result;
+}
+
+void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (process_title) free(process_title);
+  process_title = strdup(title);
+
+  prctl(PR_SET_NAME, process_title);
+
+  pthread_mutex_unlock(&process_title_mutex_);
+}
+#else
+size_t uv_get_process_title(char* buffer, size_t size) {
+  if (size > 0) *buffer = '\0';
+  return 0;
+}
+void uv_set_process_title(const char* title) {
+}
+#endif
+
 
 static int new_inotify_fd(void) {
 #if defined(IN_NONBLOCK) && defined(IN_CLOEXEC)

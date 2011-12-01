@@ -1233,6 +1233,10 @@ UV_EXTERN int uv_exepath(char* buffer, size_t* size);
 UV_EXTERN uint64_t uv_get_free_memory(void);
 UV_EXTERN uint64_t uv_get_total_memory(void);
 
+/* Set/Get process title */
+size_t uv_get_process_title(char* buffer, size_t size);
+void uv_set_process_title(const char* title);
+
 /*
  * Returns the current high-resolution real time. This is expressed in
  * nanoseconds. It is relative to an arbitrary time in the past. It is not

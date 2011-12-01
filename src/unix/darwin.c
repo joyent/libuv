@@ -25,7 +25,12 @@
 #include <stdint.h>
 #include <errno.h>
 
+#include <pthread.h> /* Process title */
+
 #include <CoreServices/CoreServices.h>
+#include <CoreFoundation/CoreFoundation.h>
+#include <Carbon/Carbon.h> /* Oh noes! See discussion blow at GetCurrentProcess */
+
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <mach-o/dyld.h> /* _NSGetExecutablePath */
@@ -93,6 +98,118 @@ uint64_t uv_get_total_memory(void) {
   }
 
   return (uint64_t) info;
+}
+
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
+static char* process_title;
+size_t uv_get_process_title(char* buffer, size_t size) {
+  size_t result = 0;
+
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (process_title != NULL) result = uv__strlcpy(buffer, process_title, size);
+
+  pthread_mutex_unlock(&process_title_mutex_);
+
+  return result;
+}
+
+void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
+  static int symbol_lookup_status = 0; /* 1=ok, 2=unavailable */
+  if (symbol_lookup_status == 2) {
+    /* feature is unavailable */
+    goto done;
+  }
+
+  if (process_title) free(process_title);
+  process_title = strdup(title);
+
+  /*
+   * Warning: here be dragons! This is SPI reverse-engineered from WebKit's
+   * plugin host, and could break at any time (although realistically it's only
+   * likely to break in a new major release).
+   * When 10.7 is available, check that this still works, and update this
+   * comment for 10.8.
+   */
+
+  /* Private CFType used in these LaunchServices calls. */
+  typedef CFTypeRef PrivateLSASN;
+  typedef PrivateLSASN (*LSGetCurrentApplicationASNType)();
+  typedef OSStatus (*LSSetApplicationInformationItemType)(int, PrivateLSASN,
+                                                          CFStringRef,
+                                                          CFStringRef,
+                                                          CFDictionaryRef*);
+
+  static LSGetCurrentApplicationASNType ls_get_current_application_asn_func =
+      NULL;
+  static LSSetApplicationInformationItemType
+      ls_set_application_information_item_func = NULL;
+  static CFStringRef ls_display_name_key = NULL;
+  if (!symbol_lookup_status) {
+    CFBundleRef launch_services_bundle =
+        CFBundleGetBundleWithIdentifier(CFSTR("com.apple.LaunchServices"));
+    if (!launch_services_bundle) {
+      symbol_lookup_status = 2;
+      goto done;
+    }
+
+    ls_get_current_application_asn_func =
+        (LSGetCurrentApplicationASNType) (
+            CFBundleGetFunctionPointerForName(
+                launch_services_bundle, CFSTR("_LSGetCurrentApplicationASN")));
+    if (!ls_get_current_application_asn_func) {
+      symbol_lookup_status = 2;
+      goto done;
+    }
+
+    ls_set_application_information_item_func =
+        (LSSetApplicationInformationItemType) (
+            CFBundleGetFunctionPointerForName(
+                launch_services_bundle,
+                CFSTR("_LSSetApplicationInformationItem")));
+    if (!ls_set_application_information_item_func) {
+      symbol_lookup_status = 2;
+      goto done;
+    }
+
+    const CFStringRef* key_pointer = (const CFStringRef*) (
+        CFBundleGetDataPointerForName(launch_services_bundle,
+                                      CFSTR("_kLSDisplayNameKey")));
+    ls_display_name_key = key_pointer ? *key_pointer : NULL;
+    if (!ls_display_name_key) {
+      symbol_lookup_status = 2;
+      goto done;
+    }
+
+    /*
+     * Internally, this call relies on the Mach ports that are started up by the
+     * Carbon Process Manager.  In debug builds this usually happens due to how
+     * the logging layers are started up; but in release, it isn't started in as
+     * much of a defined order.  So if the symbols had to be loaded, go ahead
+     * and force a call to make sure the manager has been initialized and hence
+     * the ports are opened.
+     */
+    ProcessSerialNumber psn;
+    GetCurrentProcess(&psn);
+    symbol_lookup_status = 1; /* 1=ok */
+  }
+
+  PrivateLSASN asn = ls_get_current_application_asn_func();
+  /* Constant used by WebKit; what exactly it means is unknown. */
+  const int magic_session_constant = -2;
+  CFStringRef process_name =
+    CFStringCreateWithCString(NULL, title, kCFStringEncodingUTF8);
+  OSErr err =
+      ls_set_application_information_item_func(magic_session_constant, asn,
+                                               ls_display_name_key,
+                                               process_name,
+                                               NULL /* optional out param */);
+
+done:
+
+  pthread_mutex_unlock(&process_title_mutex_);
 }
 
 void uv_loadavg(double avg[3]) {

@@ -30,6 +30,7 @@
 
 #include <unistd.h>
 #include <time.h>
+#include <pthread.h>
 
 #undef NANOSEC
 #define NANOSEC 1000000000
@@ -109,4 +110,29 @@ uint64_t uv_get_total_memory(void) {
   }
 
   return (uint64_t) info;
+}
+
+static char* process_title;
+static pthread_mutex_t process_title_mutex_ = PTHREAD_MUTEX_INITIALIZER;
+
+size_t uv_get_process_title(char* buffer, size_t size) {
+  size_t result = 0;
+
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (process_title != NULL) result = uv__strlcpy(buffer, process_title, size);
+
+  pthread_mutex_unlock(&process_title_mutex_);
+
+  return result;
+}
+
+void uv_set_process_title(const char* title) {
+  pthread_mutex_lock(&process_title_mutex_);
+
+  if (process_title) free(process_title);
+  process_title = strdup(title);
+  setproctitle(process_title);
+
+  pthread_mutex_unlock(&process_title_mutex_);
 }

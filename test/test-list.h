@@ -78,6 +78,7 @@ TEST_DECLARE   (unref_in_prepare_cb)
 TEST_DECLARE   (async)
 TEST_DECLARE   (get_currentexe)
 TEST_DECLARE   (get_memory)
+TEST_DECLARE   (process_title)
 TEST_DECLARE   (hrtime)
 TEST_DECLARE   (getaddrinfo_basic)
 TEST_DECLARE   (getaddrinfo_concurrent)
@@ -226,6 +227,8 @@ TASK_LIST_START
   TEST_ENTRY  (get_memory)
 
   TEST_ENTRY  (get_loadavg)
+
+  TEST_ENTRY  (process_title)
 
   TEST_ENTRY  (hrtime)
 
