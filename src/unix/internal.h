@@ -155,7 +155,7 @@ uv_err_code uv_translate_sys_error(int sys_errno);
 void uv_fatal_error(const int errorno, const char* syscall);
 
 /* requests */
-void uv_req_init(uv_loop_t* loop, uv_req_t*);
+void uv__req_init(uv_loop_t* loop, uv_req_t*);
 
 /* stream */
 void uv__stream_init(uv_loop_t* loop, uv_stream_t* stream,
