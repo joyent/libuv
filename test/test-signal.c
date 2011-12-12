@@ -41,7 +41,12 @@ static int  sigsegv_closed = 0;
 static int  sigterm_closed = 0;
 static int  sigabrt_closed = 0;
 
+static uv_timer_t timer_handle;
 
+static void timer_cb(uv_timer_t* handle, int status) {
+	uv_timer_stop(handle);
+    uv_close((uv_handle_t*)handle, 0);
+}
 
 static void signal_cb(uv_signal_t* handle, int signum) {
   switch(signum) {  
@@ -71,10 +76,11 @@ static void signal_cb(uv_signal_t* handle, int signum) {
   }
 }
 
-
-static void never_cb(uv_timer_t* handle, int status) {
-  FATAL("never_cb should never be called");
-}
+#define RUN_LOOP(loop) do {                               \
+    uv_timer_init(loop, &timer_handle);                   \
+    uv_timer_start(&timer_handle, timer_cb, 100, 0);      \
+    uv_run(loop);                                         \
+  } while(0)
 
 
 TEST_IMPL(signal) {
@@ -85,6 +91,7 @@ TEST_IMPL(signal) {
   uv_signal_t sigsegv;
   uv_signal_t sigterm;
   uv_signal_t sigabrt;
+  int i;
   
   uv_signal_init(uv_default_loop(), &sigint, &signal_cb, SIGINT);
   uv_signal_init(uv_default_loop(), &sigbreak, &signal_cb, SIGBREAK);
@@ -94,6 +101,13 @@ TEST_IMPL(signal) {
   uv_signal_init(uv_default_loop(), &sigterm, &signal_cb, SIGTERM);
   uv_signal_init(uv_default_loop(), &sigabrt, &signal_cb, SIGABRT);
   
+  for(i = 0; i < 7; ++ i) {
+    uv_unref(uv_default_loop());
+  }
+  
+  uv_unref(uv_default_loop()); // for uv_signal_registerHandler
+  
+
   uv_signal_start(&sigint);
   uv_signal_start(&sigbreak);
   uv_signal_start(&sigill);
@@ -102,56 +116,100 @@ TEST_IMPL(signal) {
   uv_signal_start(&sigterm);
   uv_signal_start(&sigabrt);
   
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-  uv_unref(uv_default_loop());
-
+  
   raise(SIGINT);
-  uv_run(uv_default_loop());
+  RUN_LOOP(uv_default_loop());
   ASSERT(sigint_called == 1);
   raise(SIGINT);
-  uv_run(uv_default_loop());
+  RUN_LOOP(uv_default_loop());
   ASSERT(sigint_called == 2);
-  raise(SIGBREAK);
-  uv_run(uv_default_loop());
-  ASSERT(sigbreak_called == 1);
 
-  raise(SIGILL);
-  uv_run(uv_default_loop());
-  ASSERT(sigill_called == 1);
-  raise(SIGFPE);
-  uv_run(uv_default_loop());
-  ASSERT(sigfpe_called == 1);
-  raise(SIGSEGV);
-  uv_run(uv_default_loop());
-  ASSERT(sigsegv_called == 1);
-  raise(SIGTERM);
-  uv_run(uv_default_loop());
-  ASSERT(sigterm_called == 1);
-  raise(SIGABRT);
-  uv_run(uv_default_loop());
-  ASSERT(sigabrt_called == 1);
   
-  ASSERT(sigint_called == 2);
+
+
+  
+  raise(SIGBREAK);
+  RUN_LOOP(uv_default_loop());
   ASSERT(sigbreak_called == 1);
+  
+  
+  raise(SIGILL);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigill_called == 1);
+  
+  raise(SIGFPE);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigfpe_called == 1);
+  
+  raise(SIGSEGV);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigsegv_called == 1);
+  
+  raise(SIGTERM);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigterm_called == 1);
+  
+  raise(SIGABRT);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigabrt_called == 1);
+
+  
+  
+  GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigint_called == 3);
+
+  
+  GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, 0);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigbreak_called == 2);
+
+  
+  
+  
+  GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigint_called == 4);
+
+  
+  GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, 0);
+  RUN_LOOP(uv_default_loop());
+  ASSERT(sigbreak_called == 3);
+  
+  ASSERT(sigint_called == 4);
+  ASSERT(sigbreak_called == 3);
   ASSERT(sigill_called == 1);
   ASSERT(sigfpe_called == 1);
   ASSERT(sigsegv_called == 1);
   ASSERT(sigterm_called == 1);
   ASSERT(sigabrt_called == 1);
   
+  sigint_called   = 0;
+  sigbreak_called = 0;
+  sigill_called   = 0;
+  sigfpe_called   = 0;
+  sigsegv_called  = 0;
+  sigterm_called  = 0;
+  sigabrt_called  = 0;
+  
+  for(i = 0; i < 7; ++ i) {
+    uv_ref(uv_default_loop());
+  }
+
   uv_signal_stop(&sigint);
+  uv_close((uv_handle_t*)&sigint, 0);
   uv_signal_stop(&sigbreak);
+  uv_close((uv_handle_t*)&sigbreak, 0);
   uv_signal_stop(&sigill);
+  uv_close((uv_handle_t*)&sigill, 0);
   uv_signal_stop(&sigfpe);
+  uv_close((uv_handle_t*)&sigfpe, 0);
   uv_signal_stop(&sigsegv);
+  uv_close((uv_handle_t*)&sigsegv, 0);
   uv_signal_stop(&sigterm);
+  uv_close((uv_handle_t*)&sigterm, 0);
   uv_signal_stop(&sigabrt);
+  uv_close((uv_handle_t*)&sigabrt, 0);
   
   raise(SIGINT);
   raise(SIGBREAK);
@@ -160,22 +218,18 @@ TEST_IMPL(signal) {
   raise(SIGSEGV);
   raise(SIGTERM);
   raise(SIGABRT);
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
-  uv_run(uv_default_loop());
   
-  ASSERT(sigint_called == 2);
-  ASSERT(sigbreak_called == 1);
-  ASSERT(sigill_called == 1);
-  ASSERT(sigfpe_called == 1);
-  ASSERT(sigsegv_called == 1);
-  ASSERT(sigterm_called == 1);
-  ASSERT(sigabrt_called == 1);
+  GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+  GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, 0);
+  RUN_LOOP(uv_default_loop());
+  
+  ASSERT(sigint_called == 0);
+  ASSERT(sigbreak_called == 0);
+  ASSERT(sigill_called == 0);
+  ASSERT(sigfpe_called == 0);
+  ASSERT(sigsegv_called == 0);
+  ASSERT(sigterm_called == 0);
+  ASSERT(sigabrt_called == 0);
   LOG("signal test ok.\r\n");
   return 0;
 }

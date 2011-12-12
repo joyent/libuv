@@ -38,40 +38,41 @@ size_t uv_loop_count_;
 
 static void uv_signal_async(uv_loop_t* loop, int type);
 
-
+#define DO_SIGNAL(sigact)  do {                            \
+	  size_t index;                                        \
+	  EnterCriticalSection(&uv_signal_data_guard_);        \
+	                                                       \
+	  for(index = 0; index < uv_loop_count_; ++ index) {   \
+		uv_signal_async(uv_loops_[index], sigact);         \
+	  }                                                    \
+	                                                       \
+	  LeaveCriticalSection(&uv_signal_data_guard_);        \
+  } while(0)
 
 void uv_signal_ctrlHandler(int sigact) {
-  size_t index;
   signal(sigact, &uv_signal_ctrlHandler);
+  DO_SIGNAL(sigact);
+}
 
-  EnterCriticalSection(&uv_signal_data_guard_);
+BOOL WINAPI uv_signal_consoleHandler(DWORD fdwCtrlType) {
+  int type;
 
-  for(index = 0; index < uv_loop_count_; ++ index) {
-    uv_signal_async(uv_loops_[index], sigact);
+  switch(fdwCtrlType) {
+    case CTRL_C_EVENT:
+      type = SIGINT;
+      break;
+    case CTRL_BREAK_EVENT:
+      type = SIGBREAK;
+      break;
+    case CTRL_CLOSE_EVENT:
+    case CTRL_LOGOFF_EVENT:
+    case CTRL_SHUTDOWN_EVENT:
+    default:
+      return FALSE;
   }
-
-  LeaveCriticalSection(&uv_signal_data_guard_);
-} 
-
-//BOOL WINAPI uv_signal_consoleHandler(DWORD fdwCtrlType) {
-//  int type;
-//
-//  switch(fdwCtrlType) {
-//    case CTRL_C_EVENT:
-//      type = SIGINT;
-//      break;
-//    case CTRL_BREAK_EVENT:
-//      type = SIGBREAK;
-//      break;
-//    case CTRL_CLOSE_EVENT:
-//    case CTRL_LOGOFF_EVENT:
-//    case CTRL_SHUTDOWN_EVENT:
-//    default:
-//      return FALSE;
-//  }
-//  uv_signal_ctrlHandler(type);
-//  return FALSE;
-//} 
+  DO_SIGNAL(type);
+  return FALSE;
+}
 
 void uv_signal_system_init(void) {
   uv_loop_capcity_ = 64;
@@ -80,7 +81,7 @@ void uv_signal_system_init(void) {
 
   InitializeCriticalSection(&uv_signal_data_guard_);
   
-  //SetConsoleCtrlHandler(&uv_signal_consoleHandler, TRUE);
+  SetConsoleCtrlHandler(&uv_signal_consoleHandler, TRUE);
   signal(SIGINT, &uv_signal_ctrlHandler);
   signal(SIGBREAK, &uv_signal_ctrlHandler);
 
@@ -216,15 +217,29 @@ void uv_signal_handler(uv_async_t* async, int signal) {
         s->signal_cb(s, data->signum);
     }
   }
-
-  uv_close((uv_handle_t*)async, on_async_close);
+  //uv_close((uv_handle_t*)async, on_async_close);
+  on_async_close((uv_handle_t*)async);
 }
 
 
 static void uv_signal_async(uv_loop_t* loop, int type) {
   signal_data_t* async = (signal_data_t*)malloc(sizeof(signal_data_t));
-  uv_async_init(loop, &async->async, &uv_signal_handler);
+
+  // uv_async_init begin
+  async->async.type = UV_ASYNC;
+  async->async.loop = loop;
+  async->async.flags = 0;
+  async->async.async_sent = 0;
+  async->async.async_cb = &uv_signal_handler;
+
+  ;
+  SET_REQ_SUCCESS(& async->async.async_req);
+  async->async.async_req.type = UV_WAKEUP;
+  async->async.async_req.data = async;
+
   async->signum = type;
   async->async.data = async;
+  // uv_async_init end
+
   uv_async_send(&async->async);
 }
