@@ -637,6 +637,31 @@ UV_EXTERN int uv_udp_getsockname(uv_udp_t* handle, struct sockaddr* name,
     int* namelen);
 
 /*
+ * Set the multicast TTL
+ *
+ * Arguments:
+ *  handle    UDP handle. Should have been initialized with `uv_udp_init`.
+ *  ttl       the ttl value to set, valid values [0,255]
+ *
+ * Returns:
+ *  0 on success, -1 on error.
+ */
+int uv_udp_set_multicast_ttl(uv_udp_t* handle, unsigned char ttl);
+
+/*
+ * Set the multicast loopback option. When set, multicast will also be
+ * received on the loopback interface
+ *
+ * Arguments:
+ *  handle    UDP handle. Should have been initialized with `uv_udp_init`.
+ *  enable    valid values are 0 for no loopback, and 1 for loopback
+ *
+ * Returns:
+ *  0 on success, -1 on error.
+ */
+int uv_udp_set_multicast_loop(uv_udp_t* handle, int enable);
+
+/*
  * Set membership for a multicast address
  *
  * Arguments:
