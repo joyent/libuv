@@ -486,6 +486,32 @@ int uv__udp_bind6(uv_udp_t* handle, struct sockaddr_in6 addr, unsigned flags) {
 }
 
 
+int uv_udp_set_multicast_ttl(uv_udp_t* handle, unsigned char ttl) {
+  if (uv__udp_maybe_deferred_bind(handle, AF_INET))
+    return -1;
+
+  if (setsockopt(handle->fd, IPPROTO_IP, IP_MULTICAST_TTL, (void*) &ttl, sizeof ttl) == -1) {
+    uv__set_sys_error(handle->loop, errno);
+    return -1;
+  }
+
+  return 0;
+}
+
+
+int uv_udp_set_multicast_loop(uv_udp_t* handle, int enable) {
+  if (uv__udp_maybe_deferred_bind(handle, AF_INET))
+    return -1;
+
+  if (setsockopt(handle->fd, IPPROTO_IP, IP_MULTICAST_LOOP, (void*) &enable, sizeof enable) == -1) {
+    uv__set_sys_error(handle->loop, errno);
+    return -1;
+  }
+
+  return 0;
+}
+
+
 int uv_udp_set_membership(uv_udp_t* handle, const char* multicast_addr,
   const char* interface_addr, uv_membership membership) {
 
