@@ -577,6 +577,8 @@ static void uv__read(uv_stream_t* stream) {
         /* Error. User should call uv_close(). */
         uv__set_sys_error(stream->loop, errno);
 
+        uv_read_stop(stream);
+
         if (stream->read_cb) {
           stream->read_cb(stream, -1, buf);
         } else {
