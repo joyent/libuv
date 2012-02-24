@@ -385,8 +385,70 @@ uv_err_t uv_resident_set_memory(size_t* rss) {
 
 
 uv_err_t uv_uptime(double* uptime) {
-  *uptime = (double)GetTickCount()/1000.0;
-  return uv_ok_;
+  uv_err_t err;
+  PERF_DATA_BLOCK *pPerfData = NULL;
+  PERF_OBJECT_TYPE *pObj;
+  PERF_COUNTER_DEFINITION *pDef;
+  PERF_COUNTER_DEFINITION *pDefUptime = NULL;
+  DWORD dataSize = 1024;
+  DWORD getSize;
+  LONG lError = ERROR_MORE_DATA;
+  unsigned __int64 upsec;
+  UINT i;
+  BYTE *pData;
+
+  *uptime = 0;
+  
+  while (lError == ERROR_MORE_DATA) {
+    if (pPerfData) {
+      free(pPerfData);
+    }
+    pPerfData = (PERF_DATA_BLOCK*)malloc(dataSize);
+    if (!pPerfData) {
+      uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
+    }
+    getSize = dataSize;
+
+    lError = RegQueryValueEx(HKEY_PERFORMANCE_DATA, "2", NULL, NULL,
+                             (BYTE*)pPerfData, &getSize);
+    if (lError != ERROR_SUCCESS && getSize > 0) {
+      if (wcsncmp(pPerfData->Signature, "PERF", 4) == 0) {
+        break;
+      }
+    } else if (lError != ERROR_SUCCESS && lError != ERROR_MORE_DATA) {
+      err = uv__new_sys_error(GetLastError());
+      goto done;
+    }
+
+    dataSize += 1024;
+  }
+
+  RegCloseKey(HKEY_PERFORMANCE_DATA);
+
+  pObj = (PERF_OBJECT_TYPE*)((BYTE*)pPerfData + pPerfData->HeaderLength);
+  pDef = (PERF_COUNTER_DEFINITION*)((BYTE*)pObj + pObj->HeaderLength);
+
+  for (i = 0; i < pObj->NumCounters; ++i) {
+    if (pDef->CounterNameTitleIndex == 674) {
+      pDefUptime = pDef;
+      break;
+    }
+    pDef = (PERF_COUNTER_DEFINITION*)((BYTE*)pDef + pDef->ByteLength);
+  }
+
+  pData = (BYTE*)pObj + pObj->DefinitionLength;
+  pData += pDefUptime->CounterOffset;
+
+  memcpy(&upsec, pData, 8);
+  *uptime = ((pObj->PerfTime.QuadPart - upsec) / pObj->PerfFreq.QuadPart);
+  err = uv_ok_;
+
+done:
+  if (pPerfData) {
+    free(pPerfData);
+  }
+
+  return err;
 }
 
 
