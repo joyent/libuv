@@ -22,7 +22,7 @@
 #include "uv.h"
 #include "internal.h"
 
-DWORD saved_errno = 0;
+__declspec( thread ) DWORD saved_errno = 0;
 
 uv_err_t uv_dlopen(const char* filename, uv_lib_t* library) {
   wchar_t filename_w[32768];
