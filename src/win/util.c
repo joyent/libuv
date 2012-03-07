@@ -45,18 +45,6 @@
  */
 #define MAX_TITLE_LENGTH 8192
 
-#define SystemProcessorPerformanceInformation  8
-typedef struct {
-    LARGE_INTEGER IdleTime;
-    LARGE_INTEGER KernelTime;
-    LARGE_INTEGER UserTime;
-    LARGE_INTEGER DpcTime;
-    LARGE_INTEGER InterruptTime;
-    ULONG InterruptCount;
-} SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION;
-typedef LONG (WINAPI *PROCNTQSI)(UINT,PVOID,ULONG,PULONG);
-PROCNTQSI NtQuerySystemInformation;
-
 static char *process_title;
 static uv_once_t uv_process_title_init_guard_ = UV_ONCE_INIT;
 static CRITICAL_SECTION process_title_lock;
@@ -411,10 +399,10 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
   DWORD cpu_brand_length = sizeof(cpu_brand);
   SYSTEM_INFO system_info;
   uv_cpu_info_t* cpu_info;
-  SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION* sppi;
+  PSYSTEM_PROCESSOR_PERFORMANCE_INFORMATION sppi;
   unsigned int i, ncpus, retval, szSppi, r;
-  HINSTANCE dll;
-  BOOL haveTimes = FALSE;
+
+  uv__once_init();
 
   GetSystemInfo(&system_info);
 
@@ -428,32 +416,20 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
   *count = 0;
 
   szSppi = sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) * ncpus;
-  sppi = (SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION*)malloc(szSppi);
+  sppi = (PSYSTEM_PROCESSOR_PERFORMANCE_INFORMATION)malloc(szSppi);
   if (!sppi) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
 
-  SecureZeroMemory(sppi, szSppi);
+  memset(sppi, 0, szSppi);
 
-	dll = LoadLibrary("Ntdll.dll");
-  if (!dll) {
-    err = uv__new_sys_error(GetLastError());
-    goto done;
-  }
-
-	NtQuerySystemInformation = (PROCNTQSI)GetProcAddress(dll, "NtQuerySystemInformation");
-  if (!NtQuerySystemInformation) {
-    goto getcpus;
-  }
-  r = NtQuerySystemInformation(SystemProcessorPerformanceInformation, sppi,
+  r = pNtQuerySystemInformation(SystemProcessorPerformanceInformation, sppi,
                                 szSppi, &retval);
   if (r != ERROR_SUCCESS || retval != szSppi) {
     err = uv__new_sys_error(GetLastError());
     goto done;
   }
-  haveTimes = TRUE;
 
-getcpus:
   for (i = 0; i < ncpus; i++) {
     _snprintf(key, sizeof(key), "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\%d", i);
 
@@ -486,17 +462,10 @@ getcpus:
 
     cpu_info = &(*cpu_infos)[i];
 
-    if (haveTimes) {
-      cpu_info->cpu_times.user = sppi[i].UserTime.QuadPart / 10000;
-      cpu_info->cpu_times.sys = (sppi[i].KernelTime.QuadPart - sppi[i].IdleTime.QuadPart) / 10000;
-      cpu_info->cpu_times.idle = sppi[i].IdleTime.QuadPart / 10000;
-      cpu_info->cpu_times.irq = sppi[i].InterruptTime.QuadPart / 10000;
-    } else {
-      cpu_info->cpu_times.user = 0;
-      cpu_info->cpu_times.sys = 0;
-      cpu_info->cpu_times.idle = 0;
-      cpu_info->cpu_times.irq = 0;
-    }
+    cpu_info->cpu_times.user = sppi[i].UserTime.QuadPart / 10000;
+    cpu_info->cpu_times.sys = (sppi[i].KernelTime.QuadPart - sppi[i].IdleTime.QuadPart) / 10000;
+    cpu_info->cpu_times.idle = sppi[i].IdleTime.QuadPart / 10000;
+    cpu_info->cpu_times.irq = sppi[i].InterruptTime.QuadPart / 10000;
     cpu_info->cpu_times.nice = 0;
 
     cpu_info->model = strdup(cpu_brand);
@@ -513,9 +482,6 @@ done:
   }
   if (sppi) {
     free(sppi);
-  }
-  if (dll) {
-    FreeLibrary(dll);
   }
 
   if (err.code != UV_OK) {
