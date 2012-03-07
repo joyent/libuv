@@ -386,33 +386,33 @@ uv_err_t uv_resident_set_memory(size_t* rss) {
 
 uv_err_t uv_uptime(double* uptime) {
   uv_err_t err;
-  PERF_DATA_BLOCK *pPerfData = NULL;
-  PERF_OBJECT_TYPE *pObj;
-  PERF_COUNTER_DEFINITION *pDef;
-  PERF_COUNTER_DEFINITION *pDefUptime = NULL;
-  DWORD dataSize = 1024;
+  PERF_DATA_BLOCK *dataBlock = NULL;
+  PERF_OBJECT_TYPE *objType;
+  PERF_COUNTER_DEFINITION *counterDef;
+  PERF_COUNTER_DEFINITION *counterDefUptime = NULL;
+  DWORD dataSize = 4096;
   DWORD getSize;
   LONG lError = ERROR_MORE_DATA;
-  unsigned __int64 upsec;
-  UINT i;
-  BYTE *pData;
+  uint64_t upsec;
+  unsigned int i;
+  BYTE *counterData;
 
   *uptime = 0;
   
   while (lError == ERROR_MORE_DATA) {
-    if (pPerfData) {
-      free(pPerfData);
+    if (dataBlock) {
+      free(dataBlock);
     }
-    pPerfData = (PERF_DATA_BLOCK*)malloc(dataSize);
-    if (!pPerfData) {
+    dataBlock = (PERF_DATA_BLOCK*)malloc(dataSize);
+    if (!dataBlock) {
       uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
     }
     getSize = dataSize;
 
-    lError = RegQueryValueEx(HKEY_PERFORMANCE_DATA, "2", NULL, NULL,
-                             (BYTE*)pPerfData, &getSize);
+    lError = RegQueryValueExW(HKEY_PERFORMANCE_DATA, "2", NULL, NULL,
+                             (BYTE*)dataBlock, &getSize);
     if (lError != ERROR_SUCCESS && getSize > 0) {
-      if (wcsncmp(pPerfData->Signature, "PERF", 4) == 0) {
+      if (wcsncmp(dataBlock->Signature, "PERF", 4) == 0) {
         break;
       }
     } else if (lError != ERROR_SUCCESS && lError != ERROR_MORE_DATA) {
@@ -425,27 +425,27 @@ uv_err_t uv_uptime(double* uptime) {
 
   RegCloseKey(HKEY_PERFORMANCE_DATA);
 
-  pObj = (PERF_OBJECT_TYPE*)((BYTE*)pPerfData + pPerfData->HeaderLength);
-  pDef = (PERF_COUNTER_DEFINITION*)((BYTE*)pObj + pObj->HeaderLength);
+  objType = (PERF_OBJECT_TYPE*)((BYTE*)dataBlock + dataBlock->HeaderLength);
+  counterDef = (PERF_COUNTER_DEFINITION*)((BYTE*)objType + objType->HeaderLength);
 
-  for (i = 0; i < pObj->NumCounters; ++i) {
-    if (pDef->CounterNameTitleIndex == 674) {
-      pDefUptime = pDef;
+  for (i = 0; i < objType->NumCounters; ++i) {
+    if (counterDef->CounterNameTitleIndex == 674) {
+      counterDefUptime = counterDef;
       break;
     }
-    pDef = (PERF_COUNTER_DEFINITION*)((BYTE*)pDef + pDef->ByteLength);
+    counterDef = (PERF_COUNTER_DEFINITION*)((BYTE*)counterDef + counterDef->ByteLength);
   }
 
-  pData = (BYTE*)pObj + pObj->DefinitionLength;
-  pData += pDefUptime->CounterOffset;
+  counterData = (BYTE*)objType + objType->DefinitionLength;
+  counterData += counterDefUptime->CounterOffset;
 
-  memcpy(&upsec, pData, 8);
-  *uptime = ((pObj->PerfTime.QuadPart - upsec) / pObj->PerfFreq.QuadPart);
+  upsec = *((uint64_t*)counterData);
+  *uptime = ((objType->PerfTime.QuadPart - upsec) / objType->PerfFreq.QuadPart);
   err = uv_ok_;
 
 done:
-  if (pPerfData) {
-    free(pPerfData);
+  if (dataBlock) {
+    free(dataBlock);
   }
 
   return err;
