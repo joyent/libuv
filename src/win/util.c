@@ -433,7 +433,7 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
   for (i = 0; i < ncpus; i++) {
     _snprintf(key, sizeof(key), "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\%d", i);
 
-    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE,
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE,
         &processor_key) != ERROR_SUCCESS) {
       if (i == 0) {
         err = uv__new_sys_error(GetLastError());
@@ -443,14 +443,14 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
       continue;
     }
 
-    if (RegQueryValueEx(processor_key, "~MHz", NULL, NULL,
+    if (RegQueryValueExW(processor_key, "~MHz", NULL, NULL,
                         (LPBYTE)&cpu_speed, &cpu_speed_length)
                         != ERROR_SUCCESS) {
       err = uv__new_sys_error(GetLastError());
       goto done;
     }
 
-    if (RegQueryValueEx(processor_key, "ProcessorNameString", NULL, NULL,
+    if (RegQueryValueExW(processor_key, "ProcessorNameString", NULL, NULL,
                         (LPBYTE)&cpu_brand, &cpu_brand_length)
                         != ERROR_SUCCESS) {
       err = uv__new_sys_error(GetLastError());
