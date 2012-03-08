@@ -53,6 +53,69 @@ typedef struct env_var {
     goto done;                                            \
   }
 
+static HANDLE uv_process_job_handle = INVALID_HANDLE_VALUE;
+
+/*
+ *
+ * Initialize the job object that will kill child processes when parent dies.
+ *
+ * *nix systems behave like this by default, but in Windows, the following is required:
+ *
+ *  1) When the process is initialized, a new job object is created with the attribute KILL_ON_JOB_CLOSE.
+ *  2) When a child is spawned, it is associated to that job object.
+ *  3) Because of KILL_ON_JOB_CLOSE, if the process is terminated, the job object handle will be closed
+ *     and this will cause the child processes to be killed automatically.
+ *
+ * NOTES:
+ *  - If the process is started in an environment that does not allow 'breakaway', a new job object will
+ *    not be created and the child processes will automatically be assocaited to the parent job object.
+ *  - The job objects we create allow breakaway so that the chain of job objects can be constructed.
+ *  - In order to associate the child process with the job object, the child needs to be started SUSPENDED,
+ *    associated with the job object, and then resumed.
+ *
+ * See http://msdn.microsoft.com/en-us/library/windows/desktop/ms684161(v=vs.85).aspx
+ *
+ */
+void uv_process_job_init() {
+  JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+  BOOL create_job = FALSE;
+  BOOL is_in_job;
+
+  /* Check if we can create a job object - only if parent allows to breakaway */
+  /* or if there is no job object */
+  if (!IsProcessInJob(GetCurrentProcess(), NULL, &is_in_job)) {
+    uv_fatal_error(GetLastError(), "IsProcessInJob");
+  }
+  if (!is_in_job) {
+    create_job = TRUE;
+  }
+  else {
+    if (!QueryInformationJobObject(NULL, JobObjectExtendedLimitInformation, &limits, sizeof(limits), NULL)) {
+      uv_fatal_error(GetLastError(), "QueryInformationJobObject");
+    }
+
+    create_job =
+      limits.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK ||
+      limits.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_BREAKAWAY_OK;
+  }
+
+  /* Create the job object with proper attributes */
+  if (create_job) {
+    uv_process_job_handle = CreateJobObjectW(NULL, NULL);
+    if (!uv_process_job_handle) {
+      uv_fatal_error(GetLastError(), "CreateJobObjectW");
+    }
+
+    RtlZeroMemory(&limits, sizeof(limits));
+    limits.BasicLimitInformation.LimitFlags =
+      JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |      /* Kill child processes when parent closes */
+      JOB_OBJECT_LIMIT_BREAKAWAY_OK;            /* Allow child processes to breakaway from job */
+
+    if (!SetInformationJobObject(uv_process_job_handle, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+      uv_fatal_error(GetLastError(), "SetInformationJobObject");
+    }
+  }
+}
 
 static void uv_process_init(uv_loop_t* loop, uv_process_t* handle) {
   handle->type = UV_PROCESS;
@@ -704,6 +767,7 @@ void uv_process_proc_exit(uv_loop_t* loop, uv_process_t* handle) {
     /* Clean-up the process handle. */
     CloseHandle(handle->process_handle);
     handle->process_handle = INVALID_HANDLE_VALUE;
+
   } else {
     /* We probably left the child stdio handles open to report the error */
     /* asynchronously, so close them now. */
@@ -992,7 +1056,9 @@ int uv_spawn(uv_loop_t* loop, uv_process_t* process,
                      NULL,
                      NULL,
                      1,
-                     CREATE_UNICODE_ENVIRONMENT,
+                     CREATE_UNICODE_ENVIRONMENT |
+                     CREATE_SUSPENDED |            /* To assign process to job object after creation */
+                     CREATE_BREAKAWAY_FROM_JOB,    /* So child processes can create job objects for their own descendents */
                      env,
                      cwd,
                      &startup,
@@ -1000,6 +1066,18 @@ int uv_spawn(uv_loop_t* loop, uv_process_t* process,
     /* Spawn succeeded */
     process->process_handle = info.hProcess;
     process->pid = info.dwProcessId;
+
+    /* Assign the process to the job object (if we created one) */
+    if (uv_process_job_handle) {
+      if (!AssignProcessToJobObject(uv_process_job_handle, process->process_handle)) {
+        uv_fatal_error(GetLastError(), "AssignProcessToJobObject");
+      }
+    }
+
+    /* Resume the process, now that it is part of the job object */
+    if (ResumeThread(info.hThread) == -1) {
+      uv_fatal_error(GetLastError(), "ResumeThread");
+    }
 
     if (options.stdin_stream &&
         options.stdin_stream->ipc) {
