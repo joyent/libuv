@@ -212,11 +212,6 @@ UV_EXTERN int uv_loop_refcount(const uv_loop_t*);
 
 
 /*
- * Ensures that uv is initialized.
- */
-UV_EXTERN void uv__once_init(void);
-
-/*
  * Returns the default loop.
  */
 UV_EXTERN uv_loop_t* uv_default_loop(void);
