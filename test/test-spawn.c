@@ -306,9 +306,10 @@ TEST_IMPL(spawn_and_ping) {
 TEST_IMPL(spawn_tree) {
   int r;
 
-#ifdef _WIN32
+  /*
+   * no_term_signal because child exits properly
+   */
   no_term_signal = 1;
-#endif
 
   /* Spawn 'spawn_tree_child' (run-tests.c), which does the following:
    *

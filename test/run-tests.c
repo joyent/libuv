@@ -307,7 +307,7 @@ static int maybe_run_test(int argc, char **argv) {
     /* Wait 5 seconds and assert. The 'child' should kill the 'grandchild' after 200ms */
     /* So if the test passes, this code is not reached */
     uv_sleep(5000);
-    ASSERT(FALSE);
+    ASSERT(0);
   }
 
   return run_test(argv[1], TEST_TIMEOUT, 0);
@@ -335,5 +335,9 @@ static int spawn_tree_child() {
   ASSERT(r == 0);
 
   uv_sleep(200);
+#ifdef _WIN32
   return 1;
+#else
+  return 0;
+#endif
 }
