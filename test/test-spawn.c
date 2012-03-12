@@ -303,6 +303,39 @@ TEST_IMPL(spawn_and_ping) {
 }
 
 
+TEST_IMPL(spawn_tree) {
+  int r;
+
+  /*
+   * no_term_signal because child exits properly
+   */
+  no_term_signal = 1;
+
+  /* Spawn 'spawn_tree_child' (run-tests.c), which does the following:
+   *
+   *  1) Spawn `grandchild` (also in run-tests.c)
+   *  2) Wait 200ms
+   *  3) Exit
+   *
+   * When the child exits, the grandchild is expected to be killed as well.
+   * If not, the grandchild will assert after 5 seconds.
+   *
+   * (This is not the default behavior in Windows, so Job Objects are used in `uv_spawn`)
+   */
+  init_process_options("spawn_tree_child", kill_cb);
+  r = uv_spawn(uv_default_loop(), &process, options);
+  ASSERT(r == 0);
+
+  r = uv_run(uv_default_loop());
+  ASSERT(r == 0);
+
+  ASSERT(exit_cb_called == 1);
+  ASSERT(close_cb_called == 1);
+
+  return 0;
+}
+
+
 TEST_IMPL(kill) {
   int r;
   uv_err_t err;

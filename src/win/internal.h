@@ -242,7 +242,7 @@ void uv_process_proc_exit(uv_loop_t* loop, uv_process_t* handle);
 void uv_process_proc_close(uv_loop_t* loop, uv_process_t* handle);
 void uv_process_close(uv_loop_t* loop, uv_process_t* handle);
 void uv_process_endgame(uv_loop_t* loop, uv_process_t* handle);
-
+void uv_process_job_init();
 
 /*
  * C-ares integration

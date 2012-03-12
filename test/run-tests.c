@@ -33,7 +33,7 @@
 #define TEST_TIMEOUT  5000
 
 static int maybe_run_test(int argc, char **argv);
-
+static int spawn_tree_child();
 
 int main(int argc, char **argv) {
   platform_init(argc, argv);
@@ -302,5 +302,47 @@ static int maybe_run_test(int argc, char **argv) {
     while (1) uv_sleep(10000);
   }
 
+  if (strcmp(argv[1], "spawn_tree_child") == 0) {
+    return spawn_tree_child();
+  }
+
+  if (strcmp(argv[1], "spawn_tree_grandchild") == 0) {
+    printf("tree: grandchild\n");
+
+    /* Wait 5 seconds and assert. The 'child' should kill the 'grandchild' after 200ms */
+    /* So if the test passes, this code is not reached */
+    uv_sleep(5000);
+    ASSERT(0);
+  }
+
   return run_test(argv[1], TEST_TIMEOUT, 0);
+}
+
+static int spawn_tree_child() {
+  int r;
+  uv_process_t child;
+  uv_process_options_t options;
+  char* args[3];
+  char program[1024];
+  size_t program_size = sizeof(program) / sizeof(char);
+
+  printf("tree: child\n");
+
+  uv_exepath(program, &program_size);
+  args[0] = program;
+  args[1] = "spawn_tree_grandchild";
+  args[2] = NULL;
+
+  memset(&options, 0, sizeof(options));
+  options.file = program;
+  options.args = args;
+  r = uv_spawn(uv_default_loop(), &child, options);
+  ASSERT(r == 0);
+
+  uv_sleep(200);
+#ifdef _WIN32
+  return 1;
+#else
+  return 0;
+#endif
 }

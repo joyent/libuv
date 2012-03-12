@@ -53,6 +53,9 @@ static void uv_init(void) {
   /* Initialize FS */
   uv_fs_init();
 
+  /* Initialize job object */
+  uv_process_job_init();
+
   /* Initialize console */
   uv_console_init();
 }
