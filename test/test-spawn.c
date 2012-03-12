@@ -303,6 +303,57 @@ TEST_IMPL(spawn_and_ping) {
 }
 
 
+TEST_IMPL(spawn_tree) {
+  int r;
+  uv_pipe_t out;
+
+  /* Spawn two levels of child processes:
+   *
+   * _spawn_tree_child_ (in `run-tests.c`):
+   *  1. Outputs "child" to a piped stdout
+   *  2. Spawn _spawn_tree_grandchild_
+   *  3. Sleep 0.5s
+   *  4. Exit
+   *
+   * _spawn_tree_grandchild_ (also in `run-tests.c`):
+   *  1. Output "grandchild - A" to stdout
+   *  2. Sleep 2s
+   *  3. Output "grandchild - B" to stdout
+   *  4. Exit
+   *
+   * Since _spawn_tree_child_ exits after .5s, the expected output should
+   * not include "grandchild - B".
+   */
+  init_process_options("spawn_tree_child", exit_cb);
+
+  uv_pipe_init(uv_default_loop(), &out, 0);
+  options.stdout_stream = &out;
+
+  r = uv_spawn(uv_default_loop(), &process, options);
+  ASSERT(r == 0);
+
+  r = uv_read_start((uv_stream_t*) &out, on_alloc, on_read);
+  ASSERT(r == 0);
+
+  r = uv_run(uv_default_loop());
+  ASSERT(r == 0);
+
+  ASSERT(exit_cb_called == 1);
+  ASSERT(close_cb_called == 2); /* Once for process once for the pipe. */
+  printf("output is: %s", output);
+
+  /* We expect only "A" here and not "B" because _spawn_tree_child_ exits 
+   * after .5s and 'B' is only emitted after 2s from _spawn_tree_grandchild_
+   * which is an orphan by then.
+   */
+  ASSERT(
+    strcmp("child\ngrandchild - A\n", output) == 0 ||
+    strcmp("child\r\ngrandchild - A\r\n", output) == 0);
+
+  return 0;
+}
+
+
 TEST_IMPL(kill) {
   int r;
   uv_err_t err;
