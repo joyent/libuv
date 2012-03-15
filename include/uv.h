@@ -27,6 +27,14 @@
 extern "C" {
 #endif
 
+/* compile for android in visual studio */
+#if defined(__ANDROID__) && defined(_MSC_VER)
+#	define _SSIZE_T_ 1
+#	undef _WIN32
+#	undef WIN32
+#	undef __WIN32__
+#endif
+
 #ifdef _WIN32
   /* Windows - set up dll import/export decorators. */
 # if defined(BUILDING_UV_SHARED)
@@ -61,7 +69,7 @@ extern "C" {
 typedef intptr_t ssize_t;
 #endif
 
-#if defined(__unix__) || defined(__POSIX__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__POSIX__) || defined(__APPLE__) || defined(__ANDROID__)
 # include "uv-private/uv-unix.h"
 #else
 # include "uv-private/uv-win.h"
