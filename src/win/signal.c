@@ -225,7 +225,14 @@ void uv_signal_handler(uv_async_t* async, int signal) {
 static void uv_signal_async(uv_loop_t* loop, int type) {
   signal_data_t* async = (signal_data_t*)malloc(sizeof(signal_data_t));
 
+  // This may be a defect of the libuv, it lacks a function that post data from
+  // another thread to the main thread.
+
   // uv_async_init begin
+  // The following statement can not be execute because it is in another thread.
+  // loop->counters.handle_init++;
+  // loop->counters.async_init++;
+
   async->async.type = UV_ASYNC;
   async->async.loop = loop;
   async->async.flags = 0;

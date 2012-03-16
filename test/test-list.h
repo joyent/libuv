@@ -315,9 +315,9 @@ TASK_LIST_START
   TEST_ENTRY  (argument_escaping)
   TEST_ENTRY  (environment_creation)
   TEST_ENTRY  (listen_with_simultaneous_accepts)
-  TEST_ENTRY  (listen_no_simultaneous_accepts)]
-  TEST_ENTRY  (fs_stat_root)]
-  TEST_ENTRY  (signal)]
+  TEST_ENTRY  (listen_no_simultaneous_accepts)
+  TEST_ENTRY  (fs_stat_root)
+  TEST_ENTRY  (signal)
 #endif
 
   TEST_ENTRY  (fs_file_noent)

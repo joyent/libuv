@@ -32,15 +32,6 @@ static int  sigsegv_called = 0;
 static int  sigterm_called = 0;
 static int  sigabrt_called = 0;
 
-
-static int  sigint_closed = 0;
-static int  sigbreak_closed = 0;
-static int  sigill_closed = 0;
-static int  sigfpe_closed = 0;
-static int  sigsegv_closed = 0;
-static int  sigterm_closed = 0;
-static int  sigabrt_closed = 0;
-
 static uv_timer_t timer_handle;
 
 static void timer_cb(uv_timer_t* handle, int status) {
