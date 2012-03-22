@@ -69,6 +69,7 @@ static void ipv6_recv_fail(uv_udp_t* handle,
                            ssize_t nread,
                            uv_buf_t buf,
                            struct sockaddr* addr,
+                           socklen_t addrlen,
                            unsigned flags) {
   ASSERT(0 && "this function should not have been called");
 }
@@ -78,6 +79,7 @@ static void ipv6_recv_ok(uv_udp_t* handle,
                          ssize_t nread,
                          uv_buf_t buf,
                          struct sockaddr* addr,
+                         socklen_t addrlen,
                          unsigned flags) {
   CHECK_HANDLE(handle);
   ASSERT(nread >= 0);
@@ -105,7 +107,7 @@ static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
   r = uv_udp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_udp_bind6(&server, addr6, bind_flags);
+  r = uv_udp_bind(&server, (struct sockaddr *)&addr6, sizeof(addr6), bind_flags);
   ASSERT(r == 0);
 
   r = uv_udp_recv_start(&server, alloc_cb, recv_cb);
@@ -117,7 +119,7 @@ static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
   buf = uv_buf_init("PING", 4);
   addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
 
-  r = uv_udp_send(&req_, &client, &buf, 1, addr, send_cb);
+  r = uv_udp_send(&req_, &client, &buf, 1, (struct sockaddr *)&addr, sizeof(addr), send_cb);
   ASSERT(r == 0);
 
   r = uv_timer_init(uv_default_loop(), &timeout);

@@ -71,9 +71,10 @@ static void send_cb(uv_udp_send_t* req, int status) {
   ASSERT(req != NULL);
   ASSERT(status == 0);
 
-  ss = req->data;
+  ss = (sender_state_t *)req->data;
 
-  r = uv_udp_send(req, req->handle, bufs, ARRAY_SIZE(bufs), ss->addr, send_cb);
+  r = uv_udp_send(req, req->handle, bufs, ARRAY_SIZE(bufs), 
+                  (struct sockaddr *)&ss->addr, sizeof(ss->addr), send_cb);
   ASSERT(r == 0);
 
   req->data = ss;
@@ -86,6 +87,7 @@ static void recv_cb(uv_udp_t* handle,
                     ssize_t nread,
                     uv_buf_t buf,
                     struct sockaddr* addr,
+                    socklen_t addrlen,
                     unsigned flags) {
   if (nread == 0)
     return;
@@ -155,18 +157,19 @@ static int do_packet_storm(int n_senders, int n_receivers) {
 
     addr = uv_ip4_addr("0.0.0.0", BASE_PORT + i);
 
-    r = uv_udp_bind(handle, addr, 0);
+    r = uv_udp_bind(handle, (struct sockaddr *)&addr, sizeof(addr), 0);
     ASSERT(r == 0);
 
     r = uv_udp_recv_start(handle, alloc_cb, recv_cb);
     ASSERT(r == 0);
   }
 
-  bufs[0] = uv_buf_init(EXPECTED + 0,  10);
-  bufs[1] = uv_buf_init(EXPECTED + 10, 10);
-  bufs[2] = uv_buf_init(EXPECTED + 20, 10);
-  bufs[3] = uv_buf_init(EXPECTED + 30, 10);
-  bufs[4] = uv_buf_init(EXPECTED + 40, 5);
+  // Note: annoyingly we have to cast away const here. I hate doing this.
+  bufs[0] = uv_buf_init((char *)EXPECTED + 0,  10);
+  bufs[1] = uv_buf_init((char *)EXPECTED + 10, 10);
+  bufs[2] = uv_buf_init((char *)EXPECTED + 20, 10);
+  bufs[3] = uv_buf_init((char *)EXPECTED + 30, 10);
+  bufs[4] = uv_buf_init((char *)EXPECTED + 40, 5);
 
   for (i = 0; i < n_senders; i++) {
     handle = &senders[i];
@@ -174,12 +177,13 @@ static int do_packet_storm(int n_senders, int n_receivers) {
     r = uv_udp_init(loop, handle);
     ASSERT(r == 0);
 
-    req = malloc(sizeof(*req) + sizeof(*ss));
+    req = (uv_udp_send_t *)malloc(sizeof(*req) + sizeof(*ss));
 
-    ss = (void*)(req + 1);
+    ss = (sender_state_t *)(void*)(req + 1);
     ss->addr = uv_ip4_addr("127.0.0.1", BASE_PORT + (i % n_receivers));
 
-    r = uv_udp_send(req, handle, bufs, ARRAY_SIZE(bufs), ss->addr, send_cb);
+    r = uv_udp_send(req, handle, bufs, ARRAY_SIZE(bufs),
+                    (struct sockaddr *)&ss->addr, sizeof(ss->addr), send_cb);
     ASSERT(r == 0);
 
     req->data = ss;

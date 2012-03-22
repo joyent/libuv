@@ -172,7 +172,7 @@ TEST_IMPL(tcp_ref3) {
   struct sockaddr_in addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
   uv_tcp_t h;
   uv_tcp_init(uv_default_loop(), &h);
-  uv_tcp_connect(&connect_req, &h, addr, (uv_connect_cb)fail_cb);
+  uv_tcp_connect(&connect_req, &h, (struct sockaddr *)&addr, sizeof(addr), (uv_connect_cb)fail_cb);
   uv_unref(uv_default_loop());
   uv_unref(uv_default_loop()); /* connect req refs the loop */
   uv_run(uv_default_loop());
@@ -184,7 +184,7 @@ TEST_IMPL(tcp_ref4) {
   struct sockaddr_in addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
   uv_tcp_t h;
   uv_tcp_init(uv_default_loop(), &h);
-  uv_tcp_connect(&connect_req, &h, addr, write_unref_cb);
+  uv_tcp_connect(&connect_req, &h, (struct sockaddr *)&addr, sizeof(addr), write_unref_cb);
   uv_unref(uv_default_loop());
   uv_run(uv_default_loop());
   return 0;
@@ -195,7 +195,7 @@ TEST_IMPL(tcp_ref5) {
   struct sockaddr_in addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
   uv_tcp_t h;
   uv_tcp_init(uv_default_loop(), &h);
-  uv_tcp_connect(&connect_req, &h, addr, shutdown_unref_cb);
+  uv_tcp_connect(&connect_req, &h, (struct sockaddr *)&addr, sizeof(addr), shutdown_unref_cb);
   uv_unref(uv_default_loop());
   uv_run(uv_default_loop());
   return 0;
@@ -215,7 +215,7 @@ TEST_IMPL(udp_ref2) {
   struct sockaddr_in addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
   uv_udp_t h;
   uv_udp_init(uv_default_loop(), &h);
-  uv_udp_bind(&h, addr, 0);
+  uv_udp_bind(&h, (struct sockaddr *)&addr, sizeof(addr), 0);
   uv_udp_recv_start(&h, (uv_alloc_cb)fail_cb, (uv_udp_recv_cb)fail_cb);
   uv_unref(uv_default_loop());
   uv_run(uv_default_loop());
@@ -230,7 +230,7 @@ TEST_IMPL(udp_ref3) {
   uv_udp_t h;
 
   uv_udp_init(uv_default_loop(), &h);
-  uv_udp_send(&req, &h, &buf, 1, addr, (uv_udp_send_cb)fail_cb);
+  uv_udp_send(&req, &h, &buf, 1, (struct sockaddr *)&addr, sizeof(addr), (uv_udp_send_cb)fail_cb);
   uv_unref(uv_default_loop());
   uv_unref(uv_default_loop()); /* send req refs the loop */
   uv_run(uv_default_loop());

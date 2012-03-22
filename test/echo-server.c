@@ -184,6 +184,7 @@ static void on_recv(uv_udp_t* handle,
                     ssize_t nread,
                     uv_buf_t buf,
                     struct sockaddr* addr,
+                    socklen_t addrlen,
                     unsigned flags) {
   uv_udp_send_t* req;
   int r;
@@ -194,7 +195,7 @@ static void on_recv(uv_udp_t* handle,
   req = malloc(sizeof(*req));
   ASSERT(req != NULL);
 
-  r = uv_udp_send(req, handle, &buf, 1, *(struct sockaddr_in*)addr, on_send);
+  r = uv_udp_send(req, handle, &buf, 1, addr, addrlen, on_send);
   ASSERT(r == 0);
 }
 
@@ -219,7 +220,7 @@ static int tcp4_echo_start(int port) {
     return 1;
   }
 
-  r = uv_tcp_bind(&tcpServer, addr);
+  r = uv_tcp_bind(&tcpServer, (struct sockaddr *)&addr, sizeof(addr));
   if (r) {
     /* TODO: Error codes */
     fprintf(stderr, "Bind error\n");
@@ -253,7 +254,7 @@ static int tcp6_echo_start(int port) {
   }
 
   /* IPv6 is optional as not all platforms support it */
-  r = uv_tcp_bind6(&tcpServer, addr6);
+  r = uv_tcp_bind(&tcpServer, (struct sockaddr *)&addr6, sizeof(addr6));
   if (r) {
     /* show message but return OK */
     fprintf(stderr, "IPv6 not supported\n");

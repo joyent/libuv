@@ -52,7 +52,7 @@ TEST_IMPL(tcp_connect6_error_fault) {
 
   r = uv_tcp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
-  r = uv_tcp_connect6(&req, &server, *garbage_addr, connect_cb);
+  r = uv_tcp_connect(&req, &server, (struct sockaddr *)garbage_addr, sizeof(*garbage_addr), connect_cb);
   ASSERT(r == -1);
 
   ASSERT(uv_last_error(uv_default_loop()).code == UV_EINVAL);

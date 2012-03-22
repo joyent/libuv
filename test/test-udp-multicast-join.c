@@ -69,6 +69,7 @@ static void cl_recv_cb(uv_udp_t* handle,
                        ssize_t nread,
                        uv_buf_t buf,
                        struct sockaddr* addr,
+                       socklen_t addrlen,
                        unsigned flags) {
   CHECK_HANDLE(handle);
   ASSERT(flags == 0);
@@ -108,7 +109,7 @@ TEST_IMPL(udp_multicast_join) {
   ASSERT(r == 0);
 
   /* bind to the desired port */
-  r = uv_udp_bind(&client, addr, 0);
+  r = uv_udp_bind(&client, (struct sockaddr *)&addr, sizeof(addr), 0);
   ASSERT(r == 0);
 
   /* join the multicast channel */
@@ -121,7 +122,7 @@ TEST_IMPL(udp_multicast_join) {
   buf = uv_buf_init("PING", 4);
 
   /* server sends "PING" */
-  r = uv_udp_send(&req, &server, &buf, 1, addr, sv_send_cb);
+  r = uv_udp_send(&req, &server, &buf, 1, (struct sockaddr *)&addr, sizeof(addr), sv_send_cb);
   ASSERT(r == 0);
 
   ASSERT(close_cb_called == 0);

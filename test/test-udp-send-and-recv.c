@@ -61,6 +61,7 @@ static void cl_recv_cb(uv_udp_t* handle,
                        ssize_t nread,
                        uv_buf_t buf,
                        struct sockaddr* addr,
+                       socklen_t addrlen,
                        unsigned flags) {
   CHECK_HANDLE(handle);
   ASSERT(flags == 0);
@@ -116,6 +117,7 @@ static void sv_recv_cb(uv_udp_t* handle,
                        ssize_t nread,
                        uv_buf_t buf,
                        struct sockaddr* addr,
+                       socklen_t addrlen,
                        unsigned flags) {
   uv_udp_send_t* req;
   int r;
@@ -154,7 +156,8 @@ static void sv_recv_cb(uv_udp_t* handle,
                   handle,
                   &buf,
                   1,
-                  *(struct sockaddr_in*)addr,
+                  addr,
+                  addrlen,
                   sv_send_cb);
   ASSERT(r == 0);
 
@@ -173,7 +176,7 @@ TEST_IMPL(udp_send_and_recv) {
   r = uv_udp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_udp_bind(&server, addr, 0);
+  r = uv_udp_bind(&server, (struct sockaddr *)&addr, sizeof(addr), 0);
   ASSERT(r == 0);
 
   r = uv_udp_recv_start(&server, alloc_cb, sv_recv_cb);
@@ -187,7 +190,7 @@ TEST_IMPL(udp_send_and_recv) {
   /* client sends "PING", expects "PONG" */
   buf = uv_buf_init("PING", 4);
 
-  r = uv_udp_send(&req, &client, &buf, 1, addr, cl_send_cb);
+  r = uv_udp_send(&req, &client, &buf, 1, (struct sockaddr *)&addr, sizeof(addr), cl_send_cb);
   ASSERT(r == 0);
 
   ASSERT(close_cb_called == 0);

@@ -22,7 +22,7 @@
 #include "uv.h"
 #include "task.h"
 
-static idle_counter = 0;
+static int idle_counter = 0;
 
 static void idle_cb(uv_idle_t* handle, int status) {
   ASSERT(handle != NULL);

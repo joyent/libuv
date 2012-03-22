@@ -247,11 +247,11 @@ static void uv__udp_recvmsg(EV_P_ ev_io* w, int revents) {
     if (nread == -1) {
       if (errno == EAGAIN || errno == EWOULDBLOCK) {
         uv__set_sys_error(handle->loop, EAGAIN);
-        handle->recv_cb(handle, 0, buf, NULL, 0);
+        handle->recv_cb(handle, 0, buf, NULL, 0, 0);
       }
       else {
         uv__set_sys_error(handle->loop, errno);
-        handle->recv_cb(handle, -1, buf, NULL, 0);
+        handle->recv_cb(handle, -1, buf, NULL, 0, 0);
       }
     }
     else {
@@ -264,6 +264,7 @@ static void uv__udp_recvmsg(EV_P_ ev_io* w, int revents) {
                       nread,
                       buf,
                       (struct sockaddr*)&peer,
+                      sizeof(peer),
                       flags);
     }
   }
@@ -476,20 +477,11 @@ int uv_udp_init(uv_loop_t* loop, uv_udp_t* handle) {
 }
 
 
-int uv__udp_bind(uv_udp_t* handle, struct sockaddr_in addr, unsigned flags) {
+int uv__udp_bind(uv_udp_t* handle, struct sockaddr* addr, socklen_t addrlen, unsigned flags) {
   return uv__bind(handle,
-                  AF_INET,
-                  (struct sockaddr*)&addr,
-                  sizeof addr,
-                  flags);
-}
-
-
-int uv__udp_bind6(uv_udp_t* handle, struct sockaddr_in6 addr, unsigned flags) {
-  return uv__bind(handle,
-                  AF_INET6,
-                  (struct sockaddr*)&addr,
-                  sizeof addr,
+                  addr->sa_family,
+                  addr,
+                  addrlen,
                   flags);
 }
 
@@ -612,30 +604,15 @@ int uv_udp_send(uv_udp_send_t* req,
                 uv_udp_t* handle,
                 uv_buf_t bufs[],
                 int bufcnt,
-                struct sockaddr_in addr,
+                struct sockaddr* addr,
+                socklen_t addrlen,
                 uv_udp_send_cb send_cb) {
   return uv__udp_send(req,
                       handle,
                       bufs,
                       bufcnt,
-                      (struct sockaddr*)&addr,
-                      sizeof addr,
-                      send_cb);
-}
-
-
-int uv_udp_send6(uv_udp_send_t* req,
-                 uv_udp_t* handle,
-                 uv_buf_t bufs[],
-                 int bufcnt,
-                 struct sockaddr_in6 addr,
-                 uv_udp_send_cb send_cb) {
-  return uv__udp_send(req,
-                      handle,
-                      bufs,
-                      bufcnt,
-                      (struct sockaddr*)&addr,
-                      sizeof addr,
+                      addr,
+                      addrlen,
                       send_cb);
 }
 

@@ -111,7 +111,7 @@ static void make_many_connections() {
 
     addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
 
-    r = uv_tcp_connect(&conn->conn_req, (uv_tcp_t*)&conn->conn, addr, connect_cb);
+    r = uv_tcp_connect(&conn->conn_req, (uv_tcp_t*)&conn->conn, (struct sockaddr *)&addr, sizeof(addr), connect_cb);
     ASSERT(r == 0);
 
     conn->conn.data = conn;
@@ -252,7 +252,7 @@ TEST_IMPL(listen_with_simultaneous_accepts) {
   r = uv_tcp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_tcp_bind(&server, addr);
+  r = uv_tcp_bind(&server, (struct sockaddr *)&addr, sizeof(addr));
   ASSERT(r == 0);
 
   r = uv_tcp_simultaneous_accepts(&server, 1);
@@ -274,7 +274,7 @@ TEST_IMPL(listen_no_simultaneous_accepts) {
   r = uv_tcp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_tcp_bind(&server, addr);
+  r = uv_tcp_bind(&server, (struct sockaddr *)&addr, sizeof(addr));
   ASSERT(r == 0);
 
   r = uv_tcp_simultaneous_accepts(&server, 0);
