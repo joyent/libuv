@@ -159,7 +159,7 @@ void uv_udp_endgame(uv_loop_t* loop, uv_udp_t* handle) {
 
 static int uv__bind(uv_udp_t* handle,
                     int domain,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     int addrsize,
                     unsigned int flags) {
   int r;
@@ -221,7 +221,7 @@ static int uv__bind(uv_udp_t* handle,
 }
 
 
-int uv__udp_bind(uv_udp_t* handle, struct sockaddr *addr,
+int uv__udp_bind(uv_udp_t* handle, const struct sockaddr *addr,
     socklen_t addrlen, unsigned int flags) {
   if (addr->sa_family == AF_INET6) {
     if (uv_allow_ipv6) {
@@ -368,7 +368,7 @@ int uv_udp_recv_stop(uv_udp_t* handle) {
 
 
 static int uv__udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr* addr, int addr_len, uv_udp_send_cb cb) {
+    int bufcnt, const struct sockaddr* addr, int addr_len, uv_udp_send_cb cb) {
   uv_loop_t* loop = handle->loop;
   DWORD result, bytes;
 
@@ -410,7 +410,7 @@ static int uv__udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
 
 
 int uv_udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr *addr, socklen_t addrlen, uv_udp_send_cb cb) {
+    int bufcnt, const struct sockaddr *addr, socklen_t addrlen, uv_udp_send_cb cb) {
 
   if (!(handle->flags & UV_HANDLE_BOUND)) {
     if (addr->sa_family == AF_INET) {

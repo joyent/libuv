@@ -231,7 +231,7 @@ void uv_tcp_endgame(uv_loop_t* loop, uv_tcp_t* handle) {
 
 static int uv__bind(uv_tcp_t* handle,
                     int domain,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     socklen_t addrlen) {
   DWORD err;
   int r;
@@ -270,7 +270,9 @@ static int uv__bind(uv_tcp_t* handle,
 }
 
 
-int uv__tcp_bind(uv_tcp_t* handle, struct sockaddr* addr, socklen_t addrlen) {
+int uv__tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, 
+    socklen_t addrlen) {
+  
   if(addr->sa_family == AF_INET6) {
     if (uv_allow_ipv6) {
       handle->flags |= UV_HANDLE_IPV6;
@@ -598,7 +600,7 @@ int uv_tcp_read_start(uv_tcp_t* handle, uv_alloc_cb alloc_cb,
 
 int uv__tcp_connect(uv_connect_t* req,
                     uv_tcp_t* handle,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     socklen_t addrlen,
                     uv_connect_cb cb) {
   uv_loop_t* loop = handle->loop;

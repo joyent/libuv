@@ -217,7 +217,7 @@ int uv_ares_handles_empty(uv_loop_t* loop) {
 }
 
 
-int uv_tcp_bind(uv_tcp_t* handle, struct sockaddr* addr, socklen_t addrlen) {
+int uv_tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, socklen_t addrlen) {
   if (handle->type != UV_TCP || !(addr->sa_family == AF_INET || addr->sa_family == AF_INET6)) {
     uv__set_artificial_error(handle->loop, UV_EFAULT);
     return -1;

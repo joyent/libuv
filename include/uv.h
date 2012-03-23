@@ -549,7 +549,7 @@ UV_EXTERN int uv_tcp_keepalive(uv_tcp_t* handle, int enable,
  */
 UV_EXTERN int uv_tcp_simultaneous_accepts(uv_tcp_t* handle, int enable);
 
-UV_EXTERN int uv_tcp_bind(uv_tcp_t* handle, struct sockaddr* addr, socklen_t addrlen);
+UV_EXTERN int uv_tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, socklen_t addrlen);
 UV_EXTERN int uv_tcp_getsockname(uv_tcp_t* handle, struct sockaddr* name,
     int* namelen);
 UV_EXTERN int uv_tcp_getpeername(uv_tcp_t* handle, struct sockaddr* name,
@@ -729,7 +729,7 @@ UV_EXTERN int uv_udp_set_ttl(uv_udp_t* handle, int ttl);
  *  handle    UDP handle. Should have been initialized with `uv_udp_init`.
  *  bufs      List of buffers to send.
  *  bufcnt    Number of buffers in `bufs`.
- *  addr      Address of the remote peer. See `uv_ip4_addr`.
+ *  addr      Address of the remote peer. See `uv_ip4_addr` or `uv_ip6_addr`.
  *  addrlen   Size of the `addr`.
  *  send_cb   Callback to invoke when the data has been sent out.
  *
@@ -737,7 +737,7 @@ UV_EXTERN int uv_udp_set_ttl(uv_udp_t* handle, int ttl);
  *  0 on success, -1 on error.
  */
 UV_EXTERN int uv_udp_send(uv_udp_send_t* req, uv_udp_t* handle,
-    uv_buf_t bufs[], int bufcnt, struct sockaddr *addr,
+    uv_buf_t bufs[], int bufcnt, const struct sockaddr *addr,
     socklen_t addrlen, uv_udp_send_cb send_cb);
 
 /*

@@ -35,7 +35,7 @@ static void uv__udp_recvmsg(EV_P_ ev_io* w, int revents);
 static void uv__udp_sendmsg(EV_P_ ev_io* w, int revents);
 static int uv__udp_maybe_deferred_bind(uv_udp_t* handle, int domain);
 static int uv__udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr* addr, socklen_t addrlen, uv_udp_send_cb send_cb);
+    int bufcnt, const struct sockaddr* addr, socklen_t addrlen, uv_udp_send_cb send_cb);
 
 
 static void uv__udp_start_watcher(uv_udp_t* handle,
@@ -304,7 +304,7 @@ static void uv__udp_sendmsg(EV_P_ ev_io* w, int revents) {
 
 static int uv__bind(uv_udp_t* handle,
                     int domain,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     socklen_t len,
                     unsigned flags) {
   int saved_errno;
@@ -432,7 +432,7 @@ static int uv__udp_send(uv_udp_send_t* req,
                         uv_udp_t* handle,
                         uv_buf_t bufs[],
                         int bufcnt,
-                        struct sockaddr* addr,
+                        const struct sockaddr* addr,
                         socklen_t addrlen,
                         uv_udp_send_cb send_cb) {
   if (uv__udp_maybe_deferred_bind(handle, addr->sa_family))
@@ -477,7 +477,9 @@ int uv_udp_init(uv_loop_t* loop, uv_udp_t* handle) {
 }
 
 
-int uv__udp_bind(uv_udp_t* handle, struct sockaddr* addr, socklen_t addrlen, unsigned flags) {
+int uv__udp_bind(uv_udp_t* handle, const struct sockaddr* addr,
+  socklen_t addrlen, unsigned flags) {
+
   return uv__bind(handle,
                   addr->sa_family,
                   addr,
@@ -604,7 +606,7 @@ int uv_udp_send(uv_udp_send_t* req,
                 uv_udp_t* handle,
                 uv_buf_t bufs[],
                 int bufcnt,
-                struct sockaddr* addr,
+                const struct sockaddr* addr,
                 socklen_t addrlen,
                 uv_udp_send_cb send_cb) {
   return uv__udp_send(req,
