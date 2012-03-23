@@ -103,6 +103,7 @@ static void cl_send_cb(uv_udp_send_t* req, int status) {
 
 static void sv_send_cb(uv_udp_send_t* req, int status) {
   ASSERT(req != NULL);
+  fprintf(stderr, "last error: %s\n", uv_strerror(uv_last_error(uv_default_loop())));
   ASSERT(status == 0);
   CHECK_HANDLE(req->handle);
 
@@ -166,23 +167,23 @@ static void sv_recv_cb(uv_udp_t* handle,
 
 
 TEST_IMPL(udp_send_and_recv) {
-  struct sockaddr_in addr;
+  struct sockaddr_in server_addr, client_addr;
   uv_udp_send_t req;
   uv_buf_t buf;
   int r;
 
-  addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
+  server_addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
 
   r = uv_udp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_udp_bind(&server, (struct sockaddr *)&addr, sizeof(addr), 0);
+  r = uv_udp_bind(&server, (struct sockaddr *)&server_addr, sizeof(server_addr), 0);
   ASSERT(r == 0);
 
   r = uv_udp_recv_start(&server, alloc_cb, sv_recv_cb);
   ASSERT(r == 0);
 
-  addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
+  client_addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
 
   r = uv_udp_init(uv_default_loop(), &client);
   ASSERT(r == 0);
@@ -190,7 +191,7 @@ TEST_IMPL(udp_send_and_recv) {
   /* client sends "PING", expects "PONG" */
   buf = uv_buf_init("PING", 4);
 
-  r = uv_udp_send(&req, &client, &buf, 1, (struct sockaddr *)&addr, sizeof(addr), cl_send_cb);
+  r = uv_udp_send(&req, &client, &buf, 1, (struct sockaddr *)&client_addr, sizeof(client_addr), cl_send_cb);
   ASSERT(r == 0);
 
   ASSERT(close_cb_called == 0);

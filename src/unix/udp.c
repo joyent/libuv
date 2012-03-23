@@ -27,6 +27,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <stdio.h>
 
 
 static void uv__udp_run_completed(uv_udp_t* handle);
@@ -214,6 +215,7 @@ static void uv__udp_run_completed(uv_udp_t* handle) {
 
 static void uv__udp_recvmsg(EV_P_ ev_io* w, int revents) {
   struct sockaddr_storage peer;
+  socklen_t actual_peerlen;
   struct msghdr h;
   uv_udp_t* handle;
   ssize_t nread;
@@ -260,11 +262,25 @@ static void uv__udp_recvmsg(EV_P_ ev_io* w, int revents) {
       if (h.msg_flags & MSG_TRUNC)
         flags |= UV_UDP_PARTIAL;
 
+      /*
+       * NOTE: The size passed to the receive callback should not be
+       * the size of the sockaddr_storage (which is chosen just because
+       * it's big) but the size of the (actual) sockaddr_in/sockaddr_in6. */
+
+      if (peer.ss_family == AF_INET) {
+        actual_peerlen = sizeof(struct sockaddr_in);
+      } else if (peer.ss_family == AF_INET6) {
+        actual_peerlen = sizeof(struct sockaddr_in6);
+      } else {
+        assert(0);
+      }
+       
+
       handle->recv_cb(handle,
                       nread,
                       buf,
                       (struct sockaddr*)&peer,
-                      sizeof(peer),
+                      actual_peerlen,
                       flags);
     }
   }
@@ -437,6 +453,8 @@ static int uv__udp_send(uv_udp_send_t* req,
                         uv_udp_send_cb send_cb) {
   if (uv__udp_maybe_deferred_bind(handle, addr->sa_family))
     return -1;
+
+  fprintf(stderr, "uv__udp_send: addrlen = %zd\n", addrlen);
 
   uv__req_init(handle->loop, (uv_req_t*)req);
 
