@@ -103,7 +103,6 @@ static void cl_send_cb(uv_udp_send_t* req, int status) {
 
 static void sv_send_cb(uv_udp_send_t* req, int status) {
   ASSERT(req != NULL);
-  fprintf(stderr, "last error: %s\n", uv_strerror(uv_last_error(uv_default_loop())));
   ASSERT(status == 0);
   CHECK_HANDLE(req->handle);
 
