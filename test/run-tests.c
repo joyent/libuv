@@ -302,5 +302,52 @@ static int maybe_run_test(int argc, char **argv) {
     while (1) uv_sleep(10000);
   }
 
+  if (strcmp(argv[1], "spawn_tree_child") == 0) {
+    return spawn_tree_child();
+  }
+
+  if (strcmp(argv[1], "spawn_tree_grandchild") == 0) {
+    /* This data should propogate to the parent process (the test) */
+    printf("grandchild - A\n");
+
+    /* Wait 2s and emit some more data to stdout.
+     * 'spawn_tree_child' is killed after 0.5s so the stream in the
+     * parent process should only include 'A' and not 'B'.
+     */
+    uv_sleep(2000);
+    printf("grandchild - B\n");
+    return 1;
+  }
+
   return run_test(argv[1], TEST_TIMEOUT, 0);
+}
+
+static int spawn_tree_child() {
+  int r;
+  uv_process_t child;
+  uv_process_options_t options;
+  char* args[3];
+  char program[1024];
+  size_t program_size = sizeof(program) / sizeof(char);
+
+  /* send something to stdout */
+  printf("child\n");
+
+  /* spawn grandchild which simply hangs */
+
+  uv_exepath(program, &program_size);
+  args[0] = program;
+  args[1] = "spawn_tree_grandchild";
+  args[2] = NULL;
+
+  memset(&options, 0, sizeof(options));
+  options.file = program;
+  options.args = args;
+  r = uv_spawn(uv_default_loop(), &child, options);
+  ASSERT(r == 0);
+
+  uv_sleep(500);
+
+  /* die */
+  return 1;
 }
