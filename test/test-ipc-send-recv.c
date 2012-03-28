@@ -129,13 +129,16 @@ TEST_IMPL(ipc_send_recv_pipe) {
 
 TEST_IMPL(ipc_send_recv_tcp) {
   int r;
+  struct sockaddr_in addr;
 
   ctx.expected_type = UV_TCP;
 
   r = uv_tcp_init(uv_default_loop(), &ctx.send.tcp);
   ASSERT(r == 0);
 
-  r = uv_tcp_bind(&ctx.send.tcp, uv_ip4_addr("127.0.0.1", TEST_PORT));
+  addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
+
+  r = uv_tcp_bind(&ctx.send.tcp, (struct sockaddr *)&addr, sizeof(addr));
   ASSERT(r == 0);
 
   return run_test();

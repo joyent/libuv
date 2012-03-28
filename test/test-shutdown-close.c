@@ -70,7 +70,7 @@ TEST_IMPL(shutdown_close_tcp) {
 
   r = uv_tcp_init(uv_default_loop(), &h);
   ASSERT(r == 0);
-  r = uv_tcp_connect(&connect_req, &h, addr, connect_cb);
+  r = uv_tcp_connect(&connect_req, &h, (struct sockaddr *)&addr, sizeof(addr), connect_cb);
   ASSERT(r == 0);
   r = uv_run(uv_default_loop());
   ASSERT(r == 0);

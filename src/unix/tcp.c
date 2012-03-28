@@ -36,7 +36,7 @@ int uv_tcp_init(uv_loop_t* loop, uv_tcp_t* tcp) {
 
 static int uv__bind(uv_tcp_t* tcp,
                     int domain,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     int addrsize) {
   int saved_errno;
   int status;
@@ -76,20 +76,11 @@ out:
   return status;
 }
 
-
-int uv__tcp_bind(uv_tcp_t* handle, struct sockaddr_in addr) {
+int uv__tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, socklen_t addrlen) {
   return uv__bind(handle,
-                  AF_INET,
-                  (struct sockaddr*)&addr,
-                  sizeof(struct sockaddr_in));
-}
-
-
-int uv__tcp_bind6(uv_tcp_t* handle, struct sockaddr_in6 addr) {
-  return uv__bind(handle,
-                  AF_INET6,
-                  (struct sockaddr*)&addr,
-                  sizeof(struct sockaddr_in6));
+                  addr->sa_family,
+                  addr,
+                  addrlen);
 }
 
 
@@ -209,33 +200,16 @@ int uv_tcp_listen(uv_tcp_t* tcp, int backlog, uv_connection_cb cb) {
 
 int uv__tcp_connect(uv_connect_t* req,
                    uv_tcp_t* handle,
-                   struct sockaddr_in address,
+                   const struct sockaddr *addr,
+                   socklen_t addrlen,
                    uv_connect_cb cb) {
   int saved_errno = errno;
   int status;
 
   status = uv__connect(req,
                        (uv_stream_t*)handle,
-                       (struct sockaddr*)&address,
-                       sizeof address,
-                       cb);
-
-  errno = saved_errno;
-  return status;
-}
-
-
-int uv__tcp_connect6(uv_connect_t* req,
-                    uv_tcp_t* handle,
-                    struct sockaddr_in6 address,
-                    uv_connect_cb cb) {
-  int saved_errno = errno;
-  int status;
-
-  status = uv__connect(req,
-                       (uv_stream_t*)handle,
-                       (struct sockaddr*)&address,
-                       sizeof address,
+                       addr,
+                       addrlen,
                        cb);
 
   errno = saved_errno;

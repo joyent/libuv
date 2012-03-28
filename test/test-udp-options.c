@@ -31,6 +31,7 @@ TEST_IMPL(udp_options) {
   uv_loop_t* loop;
   uv_udp_t h;
   int i, r;
+  struct sockaddr_in addr;
 
   loop = uv_default_loop();
 
@@ -39,7 +40,9 @@ TEST_IMPL(udp_options) {
 
   uv_unref(loop); /* don't keep the loop alive */
 
-  r = uv_udp_bind(&h, uv_ip4_addr("0.0.0.0", TEST_PORT), 0);
+  addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
+
+  r = uv_udp_bind(&h, (struct sockaddr *)&addr, sizeof(addr), 0);
   ASSERT(r == 0);
 
   r = uv_udp_set_broadcast(&h, 1);

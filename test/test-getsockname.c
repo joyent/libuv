@@ -177,7 +177,7 @@ static int tcp_listener() {
     return 1;
   }
 
-  r = uv_tcp_bind(&tcpServer, addr);
+  r = uv_tcp_bind(&tcpServer, (struct sockaddr *)&addr, sizeof(addr));
   if (r) {
     fprintf(stderr, "Bind error\n");
     return 1;
@@ -215,7 +215,7 @@ static void tcp_connector() {
   tcp.data = &connect_req;
   ASSERT(!r);
 
-  r = uv_tcp_connect(&connect_req, &tcp, server_addr, on_connect);
+  r = uv_tcp_connect(&connect_req, &tcp, (struct sockaddr *)&server_addr, sizeof(server_addr), on_connect);
   ASSERT(!r);
 
   /* Fetch the actual port used by the connecting socket. */
@@ -232,6 +232,7 @@ static void udp_recv(uv_udp_t* handle,
                      ssize_t nread,
                      uv_buf_t buf,
                      struct sockaddr* addr,
+                     socklen_t addrlen,
                      unsigned flags) {
   struct sockaddr sockname;
   int namelen;
@@ -273,7 +274,7 @@ static int udp_listener() {
     return 1;
   }
 
-  r = uv_udp_bind(&udpServer, addr, 0);
+  r = uv_udp_bind(&udpServer, (struct sockaddr *)&addr, sizeof(addr), 0);
   if (r) {
     fprintf(stderr, "Bind error\n");
     return 1;
@@ -304,7 +305,7 @@ static void udp_sender(void) {
   buf = uv_buf_init("PING", 4);
   server_addr = uv_ip4_addr("127.0.0.1", server_port);
 
-  r = uv_udp_send(&send_req, &udp, &buf, 1, server_addr, udp_send);
+  r = uv_udp_send(&send_req, &udp, &buf, 1, (struct sockaddr *)&server_addr, sizeof(server_addr), udp_send);
   ASSERT(!r);
 }
 

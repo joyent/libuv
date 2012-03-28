@@ -192,9 +192,10 @@ static void pinger_new() {
 
   pinger->tcp.data = pinger;
 
-  uv_tcp_bind(&pinger->tcp, client_addr);
+  uv_tcp_bind(&pinger->tcp, (struct sockaddr *)&client_addr, sizeof(client_addr));
 
-  r = uv_tcp_connect(&pinger->connect_req, &pinger->tcp, server_addr, pinger_connect_cb);
+  r = uv_tcp_connect(&pinger->connect_req, &pinger->tcp, (struct sockaddr *)&server_addr,
+                     sizeof(server_addr), pinger_connect_cb);
   ASSERT(!r);
 }
 

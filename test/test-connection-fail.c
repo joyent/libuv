@@ -103,8 +103,8 @@ void connection_fail(uv_connect_cb connect_cb) {
 
   /* We are never doing multiple reads/connects at a time anyway. */
   /* so these handles can be pre-initialized. */
-  uv_tcp_bind(&tcp, client_addr);
-  r = uv_tcp_connect(&req, &tcp, server_addr, connect_cb);
+  uv_tcp_bind(&tcp, (struct sockaddr *)&client_addr, sizeof(client_addr));
+  r = uv_tcp_connect(&req, &tcp, (struct sockaddr *)&server_addr, sizeof(server_addr), connect_cb);
   ASSERT(!r);
 
   uv_run(uv_default_loop());

@@ -125,6 +125,7 @@ static int ipc_helper(int listen_after_write) {
   uv_write_t write_req;
   int r;
   uv_buf_t buf;
+  struct sockaddr_in addr;
 
   r = uv_pipe_init(uv_default_loop(), &channel, 1);
   ASSERT(r == 0);
@@ -137,7 +138,9 @@ static int ipc_helper(int listen_after_write) {
   r = uv_tcp_init(uv_default_loop(), &tcp_server);
   ASSERT(r == 0);
 
-  r = uv_tcp_bind(&tcp_server, uv_ip4_addr("0.0.0.0", TEST_PORT));
+  addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
+
+  r = uv_tcp_bind(&tcp_server, (struct sockaddr *)&addr, sizeof(addr));
   ASSERT(r == 0);
 
   if (!listen_after_write) {

@@ -217,71 +217,38 @@ int uv_ares_handles_empty(uv_loop_t* loop) {
 }
 
 
-int uv_tcp_bind(uv_tcp_t* handle, struct sockaddr_in addr) {
-  if (handle->type != UV_TCP || addr.sin_family != AF_INET) {
+int uv_tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, socklen_t addrlen) {
+  if (handle->type != UV_TCP || !(addr->sa_family == AF_INET || addr->sa_family == AF_INET6)) {
     uv__set_artificial_error(handle->loop, UV_EFAULT);
     return -1;
   }
 
-  return uv__tcp_bind(handle, addr);
+  return uv__tcp_bind(handle, addr, addrlen);
 }
 
 
-int uv_tcp_bind6(uv_tcp_t* handle, struct sockaddr_in6 addr) {
-  if (handle->type != UV_TCP || addr.sin6_family != AF_INET6) {
+int uv_udp_bind(uv_udp_t* handle, struct sockaddr* addr,
+    socklen_t addrlen, unsigned int flags) {
+  if (handle->type != UV_UDP || !(addr->sa_family == AF_INET || addr->sa_family == AF_INET6)) {
     uv__set_artificial_error(handle->loop, UV_EFAULT);
     return -1;
   }
 
-  return uv__tcp_bind6(handle, addr);
-}
-
-
-int uv_udp_bind(uv_udp_t* handle, struct sockaddr_in addr,
-    unsigned int flags) {
-  if (handle->type != UV_UDP || addr.sin_family != AF_INET) {
-    uv__set_artificial_error(handle->loop, UV_EFAULT);
-    return -1;
-  }
-
-  return uv__udp_bind(handle, addr, flags);
-}
-
-
-int uv_udp_bind6(uv_udp_t* handle, struct sockaddr_in6 addr,
-    unsigned int flags) {
-  if (handle->type != UV_UDP || addr.sin6_family != AF_INET6) {
-    uv__set_artificial_error(handle->loop, UV_EFAULT);
-    return -1;
-  }
-
-  return uv__udp_bind6(handle, addr, flags);
+  return uv__udp_bind(handle, addr, addrlen, flags);
 }
 
 
 int uv_tcp_connect(uv_connect_t* req,
                    uv_tcp_t* handle,
-                   struct sockaddr_in address,
+                   struct sockaddr* addr,
+                   socklen_t addrlen,
                    uv_connect_cb cb) {
-  if (handle->type != UV_TCP || address.sin_family != AF_INET) {
+  if (handle->type != UV_TCP || !(addr->sa_family == AF_INET || addr->sa_family == AF_INET6)) {
     uv__set_artificial_error(handle->loop, UV_EINVAL);
     return -1;
   }
 
-  return uv__tcp_connect(req, handle, address, cb);
-}
-
-
-int uv_tcp_connect6(uv_connect_t* req,
-                    uv_tcp_t* handle,
-                    struct sockaddr_in6 address,
-                    uv_connect_cb cb) {
-  if (handle->type != UV_TCP || address.sin6_family != AF_INET6) {
-    uv__set_artificial_error(handle->loop, UV_EINVAL);
-    return -1;
-  }
-
-  return uv__tcp_connect6(req, handle, address, cb);
+  return uv__tcp_connect(req, handle, addr, addrlen, cb);
 }
 
 

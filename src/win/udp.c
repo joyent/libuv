@@ -159,7 +159,7 @@ void uv_udp_endgame(uv_loop_t* loop, uv_udp_t* handle) {
 
 static int uv__bind(uv_udp_t* handle,
                     int domain,
-                    struct sockaddr* addr,
+                    const struct sockaddr* addr,
                     int addrsize,
                     unsigned int flags) {
   int r;
@@ -221,29 +221,21 @@ static int uv__bind(uv_udp_t* handle,
 }
 
 
-int uv__udp_bind(uv_udp_t* handle, struct sockaddr_in addr,
-    unsigned int flags) {
-  return uv__bind(handle,
-                  AF_INET,
-                  (struct sockaddr*) &addr,
-                  sizeof(struct sockaddr_in),
-                  flags);
-}
-
-
-int uv__udp_bind6(uv_udp_t* handle, struct sockaddr_in6 addr,
-    unsigned int flags) {
-  if (uv_allow_ipv6) {
-    handle->flags |= UV_HANDLE_IPV6;
-    return uv__bind(handle,
-                    AF_INET6,
-                    (struct sockaddr*) &addr,
-                    sizeof(struct sockaddr_in6),
-                    flags);
-  } else {
-    uv__set_sys_error(handle->loop, WSAEAFNOSUPPORT);
-    return -1;
+int uv__udp_bind(uv_udp_t* handle, const struct sockaddr *addr,
+    socklen_t addrlen, unsigned int flags) {
+  if (addr->sa_family == AF_INET6) {
+    if (uv_allow_ipv6) {
+      handle->flags |= UV_HANDLE_IPV6;
+    } else {
+      uv__set_sys_error(handle->loop, WSAEAFNOSUPPORT);
+      return -1;  
+    }
   }
+  return uv__bind(handle,
+                  addr->sa_family,
+                  addr,
+                  addrlen,
+                  flags);
 }
 
 
@@ -346,7 +338,7 @@ int uv_udp_recv_start(uv_udp_t* handle, uv_alloc_cb alloc_cb,
   }
 
   if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_udp_bind(handle, uv_addr_ip4_any_, 0) < 0) {
+      uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, sizeof(uv_addr_ip4_any_), 0) < 0) {
     return -1;
   }
 
@@ -376,7 +368,7 @@ int uv_udp_recv_stop(uv_udp_t* handle) {
 
 
 static int uv__udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr* addr, int addr_len, uv_udp_send_cb cb) {
+    int bufcnt, const struct sockaddr* addr, int addr_len, uv_udp_send_cb cb) {
   uv_loop_t* loop = handle->loop;
   DWORD result, bytes;
 
@@ -418,40 +410,28 @@ static int uv__udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
 
 
 int uv_udp_send(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr_in addr, uv_udp_send_cb cb) {
+    int bufcnt, const struct sockaddr *addr, socklen_t addrlen, uv_udp_send_cb cb) {
 
-  if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_udp_bind(handle, uv_addr_ip4_any_, 0) < 0) {
-    return -1;
+  if (!(handle->flags & UV_HANDLE_BOUND)) {
+    if (addr->sa_family == AF_INET) {
+      if (uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, sizeof(uv_addr_ip4_any_), 0) < 0) {
+        return -1;
+      }
+    } else if (addr->sa_family == AF_INET6) {
+      if (uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip6_any_, sizeof(uv_addr_ip6_any_), 0) < 0) {
+        return -1;
+      }
+    }
   }
 
   return uv__udp_send(req,
                       handle,
                       bufs,
                       bufcnt,
-                      (struct sockaddr*) &addr,
-                      sizeof addr,
+                      addr,
+                      addrlen,
                       cb);
 }
-
-
-int uv_udp_send6(uv_udp_send_t* req, uv_udp_t* handle, uv_buf_t bufs[],
-    int bufcnt, struct sockaddr_in6 addr, uv_udp_send_cb cb) {
-
-  if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_udp_bind6(handle, uv_addr_ip6_any_, 0) < 0) {
-    return -1;
-  }
-
-  return uv__udp_send(req,
-                      handle,
-                      bufs,
-                      bufcnt,
-                      (struct sockaddr*) &addr,
-                      sizeof addr,
-                      cb);
-}
-
 
 void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
     uv_req_t* req) {
@@ -483,7 +463,7 @@ void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
         uv_udp_recv_stop(handle);
         buf = (handle->flags & UV_HANDLE_ZERO_READ) ?
               uv_buf_init(NULL, 0) : handle->recv_buffer;
-        handle->recv_cb(handle, -1, buf, NULL, 0);
+        handle->recv_cb(handle, -1, buf, NULL, 0, 0);
       }
       goto done;
     }
@@ -496,6 +476,7 @@ void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
                     req->overlapped.InternalHigh,
                     handle->recv_buffer,
                     (struct sockaddr*) &handle->recv_from,
+                    sizeof(handle->recv_from),
                     partial ? UV_UDP_PARTIAL : 0);
   } else if (handle->flags & UV_HANDLE_READING) {
     DWORD bytes, err, flags;
@@ -523,7 +504,7 @@ void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
                     NULL) != SOCKET_ERROR) {
 
       /* Message received */
-      handle->recv_cb(handle, bytes, buf, (struct sockaddr*) &from, 0);
+      handle->recv_cb(handle, bytes, buf, (struct sockaddr*) &from, sizeof(from), 0);
     } else {
       err = WSAGetLastError();
       if (err == WSAEMSGSIZE) {
@@ -532,17 +513,18 @@ void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
                         bytes,
                         buf,
                         (struct sockaddr*) &from,
+                        sizeof(from),
                         UV_UDP_PARTIAL);
       } if (err == WSAEWOULDBLOCK) {
         /* Kernel buffer empty */
         uv__set_sys_error(loop, WSAEWOULDBLOCK);
-        handle->recv_cb(handle, 0, buf, NULL, 0);
+        handle->recv_cb(handle, 0, buf, NULL, 0, 0);
       } else if (err != WSAECONNRESET && err != WSAENETRESET) {
         /* Serious error. WSAECONNRESET/WSANETRESET is ignored because this */
         /* just indicates that a previous sendto operation failed. */
         uv_udp_recv_stop(handle);
         uv__set_sys_error(loop, err);
-        handle->recv_cb(handle, -1, buf, NULL, 0);
+        handle->recv_cb(handle, -1, buf, NULL, 0, 0);
       }
     }
   }
@@ -583,7 +565,8 @@ int uv_udp_set_membership(uv_udp_t* handle, const char* multicast_addr,
 
   /* If the socket is unbound, bind to inaddr_any. */
   if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_udp_bind(handle, uv_addr_ip4_any_, 0) < 0) {
+      uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, 
+                  sizeof(uv_addr_ip4_any_), 0) < 0) {
     return -1;
   }
 
@@ -632,7 +615,8 @@ int uv_udp_set_broadcast(uv_udp_t* handle, int value) {
 
   /* If the socket is unbound, bind to inaddr_any. */
   if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_udp_bind(handle, uv_addr_ip4_any_, 0) < 0) {
+      uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, 
+                  sizeof(uv_addr_ip4_any_), 0) < 0) {
     return -1;
   }
 
@@ -654,7 +638,8 @@ int uv_udp_set_broadcast(uv_udp_t* handle, int value) {
                                                                               \
     /* If the socket is unbound, bind to inaddr_any. */                       \
     if (!(handle->flags & UV_HANDLE_BOUND) &&                                 \
-        uv_udp_bind(handle, uv_addr_ip4_any_, 0) < 0) {                       \
+        uv_udp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_,             \
+                    sizeof(uv_addr_ip4_any_), 0) < 0) {                       \
       return -1;                                                              \
     }                                                                         \
                                                                               \

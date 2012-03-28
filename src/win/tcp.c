@@ -231,8 +231,8 @@ void uv_tcp_endgame(uv_loop_t* loop, uv_tcp_t* handle) {
 
 static int uv__bind(uv_tcp_t* handle,
                     int domain,
-                    struct sockaddr* addr,
-                    int addrsize) {
+                    const struct sockaddr* addr,
+                    socklen_t addrlen) {
   DWORD err;
   int r;
   SOCKET sock;
@@ -250,7 +250,7 @@ static int uv__bind(uv_tcp_t* handle,
     }
   }
 
-  r = bind(handle->socket, addr, addrsize);
+  r = bind(handle->socket, addr, addrlen);
 
   if (r == SOCKET_ERROR) {
     err = WSAGetLastError();
@@ -270,26 +270,22 @@ static int uv__bind(uv_tcp_t* handle,
 }
 
 
-int uv__tcp_bind(uv_tcp_t* handle, struct sockaddr_in addr) {
-  return uv__bind(handle,
-                  AF_INET,
-                  (struct sockaddr*)&addr,
-                  sizeof(struct sockaddr_in));
-}
-
-
-int uv__tcp_bind6(uv_tcp_t* handle, struct sockaddr_in6 addr) {
-  if (uv_allow_ipv6) {
-    handle->flags |= UV_HANDLE_IPV6;
-    return uv__bind(handle,
-                    AF_INET6,
-                    (struct sockaddr*)&addr,
-                    sizeof(struct sockaddr_in6));
-
-  } else {
-    uv__set_sys_error(handle->loop, WSAEAFNOSUPPORT);
-    return -1;
+int uv__tcp_bind(uv_tcp_t* handle, const struct sockaddr* addr, 
+    socklen_t addrlen) {
+  
+  if(addr->sa_family == AF_INET6) {
+    if (uv_allow_ipv6) {
+      handle->flags |= UV_HANDLE_IPV6;
+    } else {
+      uv__set_sys_error(handle->loop, WSAEAFNOSUPPORT);
+      return -1;
+    }
   }
+
+  return uv__bind(handle,
+                  addr->sa_family,
+                  addr,
+                  addrlen);
 }
 
 
@@ -456,7 +452,7 @@ int uv_tcp_listen(uv_tcp_t* handle, int backlog, uv_connection_cb cb) {
   }
 
   if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_tcp_bind(handle, uv_addr_ip4_any_) < 0)
+      uv_tcp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, sizeof(uv_addr_ip4_any_)) < 0)
     return -1;
 
   if (!handle->func_acceptex) {
@@ -604,12 +600,17 @@ int uv_tcp_read_start(uv_tcp_t* handle, uv_alloc_cb alloc_cb,
 
 int uv__tcp_connect(uv_connect_t* req,
                     uv_tcp_t* handle,
-                    struct sockaddr_in address,
+                    const struct sockaddr* addr,
+                    socklen_t addrlen,
                     uv_connect_cb cb) {
   uv_loop_t* loop = handle->loop;
-  int addrsize = sizeof(struct sockaddr_in);
   BOOL success;
   DWORD bytes;
+
+  if (addr->sa_family == AF_INET6 && !uv_allow_ipv6) {
+    uv__set_sys_error(loop, WSAEAFNOSUPPORT);
+    return -1;
+  }
 
   if (handle->flags & UV_HANDLE_BIND_ERROR) {
     uv__set_sys_error(loop, handle->bind_error);
@@ -617,7 +618,7 @@ int uv__tcp_connect(uv_connect_t* req,
   }
 
   if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_tcp_bind(handle, uv_addr_ip4_any_) < 0)
+      uv_tcp_bind(handle, (struct sockaddr *)&uv_addr_ip4_any_, sizeof(uv_addr_ip4_any_)) < 0)
     return -1;
 
   if (!handle->func_connectex) {
@@ -634,8 +635,8 @@ int uv__tcp_connect(uv_connect_t* req,
   memset(&req->overlapped, 0, sizeof(req->overlapped));
 
   success = handle->func_connectex(handle->socket,
-                                   (struct sockaddr*) &address,
-                                   addrsize,
+                                   addr,
+                                   addrlen,
                                    NULL,
                                    0,
                                    &bytes,
@@ -648,66 +649,6 @@ int uv__tcp_connect(uv_connect_t* req,
     uv_insert_pending_req(loop, (uv_req_t*)req);
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
-    handle->reqs_pending++;
-    uv_ref(loop);
-  } else {
-    uv__set_sys_error(loop, WSAGetLastError());
-    return -1;
-  }
-
-  return 0;
-}
-
-
-int uv__tcp_connect6(uv_connect_t* req,
-                     uv_tcp_t* handle,
-                     struct sockaddr_in6 address,
-                     uv_connect_cb cb) {
-  uv_loop_t* loop = handle->loop;
-  int addrsize = sizeof(struct sockaddr_in6);
-  BOOL success;
-  DWORD bytes;
-
-  if (!uv_allow_ipv6) {
-    uv__set_sys_error(loop, WSAEAFNOSUPPORT);
-    return -1;
-  }
-
-  if (handle->flags & UV_HANDLE_BIND_ERROR) {
-    uv__set_sys_error(loop, handle->bind_error);
-    return -1;
-  }
-
-  if (!(handle->flags & UV_HANDLE_BOUND) &&
-      uv_tcp_bind6(handle, uv_addr_ip6_any_) < 0)
-    return -1;
-
-  if (!handle->func_connectex) {
-    if(!uv_get_connectex_function(handle->socket, &handle->func_connectex)) {
-      uv__set_sys_error(loop, WSAEAFNOSUPPORT);
-      return -1;
-    }
-  }
-
-  uv_req_init(loop, (uv_req_t*) req);
-  req->type = UV_CONNECT;
-  req->handle = (uv_stream_t*) handle;
-  req->cb = cb;
-  memset(&req->overlapped, 0, sizeof(req->overlapped));
-
-  success = handle->func_connectex(handle->socket,
-                                   (struct sockaddr*) &address,
-                                   addrsize,
-                                   NULL,
-                                   0,
-                                   &bytes,
-                                   &req->overlapped);
-
-  if (UV_SUCCEEDED_WITHOUT_IOCP(success)) {
-    handle->reqs_pending++;
-    uv_ref(loop);
-    uv_insert_pending_req(loop, (uv_req_t*)req);
-  } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     handle->reqs_pending++;
     uv_ref(loop);
   } else {

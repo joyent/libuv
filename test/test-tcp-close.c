@@ -78,11 +78,14 @@ static void connection_cb(uv_stream_t* server, int status) {
 
 static void start_server(uv_loop_t* loop, uv_tcp_t* handle) {
   int r;
+  struct sockaddr_in addr;
 
   r = uv_tcp_init(loop, handle);
   ASSERT(r == 0);
 
-  r = uv_tcp_bind(handle, uv_ip4_addr("127.0.0.1", TEST_PORT));
+  addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
+
+  r = uv_tcp_bind(handle, (struct sockaddr *)&addr, sizeof(addr));
   ASSERT(r == 0);
 
   r = uv_listen((uv_stream_t*)handle, 128, connection_cb);
@@ -99,6 +102,7 @@ TEST_IMPL(tcp_close) {
   uv_loop_t* loop;
   uv_tcp_t tcp_server;
   int r;
+  struct sockaddr_in addr;
 
   loop = uv_default_loop();
 
@@ -108,9 +112,12 @@ TEST_IMPL(tcp_close) {
   r = uv_tcp_init(loop, &tcp_handle);
   ASSERT(r == 0);
 
+  addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
+
   r = uv_tcp_connect(&connect_req,
                      &tcp_handle,
-                     uv_ip4_addr("127.0.0.1", TEST_PORT),
+                     (struct sockaddr *)&addr,
+                     sizeof(addr),
                      connect_cb);
   ASSERT(r == 0);
 

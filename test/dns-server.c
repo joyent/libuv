@@ -292,7 +292,7 @@ static int dns_start(int port) {
     return 1;
   }
 
-  r = uv_tcp_bind(&server, addr);
+  r = uv_tcp_bind(&server, (struct sockaddr *)&addr, sizeof(addr));
   if (r) {
     /* TODO: Error codes */
     fprintf(stderr, "Bind error\n");
