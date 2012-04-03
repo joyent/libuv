@@ -75,6 +75,8 @@ static void uv_loop_init(uv_loop_t* loop) {
 
   RB_INIT(&loop->timers);
   RB_INIT(&loop->uv_ares_handles_);
+  ngx_queue_init(&loop->signal_handles.queue);
+  uv_signal_registerHandler(loop);
 
   loop->check_handles = NULL;
   loop->prepare_handles = NULL;
@@ -128,6 +130,7 @@ uv_loop_t* uv_loop_new(void) {
 
 void uv_loop_delete(uv_loop_t* loop) {
   if (loop != &uv_default_loop_) {
+    uv_signal_unregisterHandler(loop);
     free(loop);
   }
 }
