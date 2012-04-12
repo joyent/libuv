@@ -45,7 +45,6 @@
  */
 #define MAX_TITLE_LENGTH 8192
 
-
 static char *process_title;
 static uv_once_t uv_process_title_init_guard_ = UV_ONCE_INIT;
 static CRITICAL_SECTION process_title_lock;
@@ -462,23 +461,42 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
   DWORD cpu_brand_length = sizeof(cpu_brand);
   SYSTEM_INFO system_info;
   uv_cpu_info_t* cpu_info;
-  unsigned int i;
+  PSYSTEM_PROCESSOR_PERFORMANCE_INFORMATION sppi;
+  unsigned int i, ncpus, retval, szSppi, r;
+
+  uv__once_init();
 
   GetSystemInfo(&system_info);
 
-  *cpu_infos = (uv_cpu_info_t*)malloc(system_info.dwNumberOfProcessors *
-    sizeof(uv_cpu_info_t));
+  ncpus = system_info.dwNumberOfProcessors;
+
+  *cpu_infos = (uv_cpu_info_t*)malloc(ncpus * sizeof(uv_cpu_info_t));
   if (!(*cpu_infos)) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
 
   *count = 0;
 
-  for (i = 0; i < system_info.dwNumberOfProcessors; i++) {    
+  szSppi = sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) * ncpus;
+  sppi = (PSYSTEM_PROCESSOR_PERFORMANCE_INFORMATION)malloc(szSppi);
+  if (!sppi) {
+    uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
+  }
+
+  memset(sppi, 0, szSppi);
+
+  r = pNtQuerySystemInformation(SystemProcessorPerformanceInformation, sppi,
+                                szSppi, &retval);
+  if (r != ERROR_SUCCESS || retval != szSppi) {
+    err = uv__new_sys_error(GetLastError());
+    goto done;
+  }
+
+  for (i = 0; i < ncpus; i++) {
     _snprintf(key, sizeof(key), "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\%d", i);
 
-    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE,
-        &processor_key) != ERROR_SUCCESS) {
+    if ((r = RegOpenKeyExA(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE,
+        &processor_key)) != ERROR_SUCCESS) {
       if (i == 0) {
         err = uv__new_sys_error(GetLastError());
         goto done;
@@ -487,14 +505,14 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
       continue;
     }
 
-    if (RegQueryValueEx(processor_key, "~MHz", NULL, NULL,
+    if (RegQueryValueExA(processor_key, "~MHz", NULL, NULL,
                         (LPBYTE)&cpu_speed, &cpu_speed_length)
                         != ERROR_SUCCESS) {
       err = uv__new_sys_error(GetLastError());
       goto done;
     }
 
-    if (RegQueryValueEx(processor_key, "ProcessorNameString", NULL, NULL,
+    if (RegQueryValueExA(processor_key, "ProcessorNameString", NULL, NULL,
                         (LPBYTE)&cpu_brand, &cpu_brand_length)
                         != ERROR_SUCCESS) {
       err = uv__new_sys_error(GetLastError());
@@ -503,15 +521,14 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
 
     RegCloseKey(processor_key);
     processor_key = NULL;
-    
+
     cpu_info = &(*cpu_infos)[i];
 
-    /* $TODO: find times on windows */
-    cpu_info->cpu_times.user = 0;
+    cpu_info->cpu_times.user = sppi[i].UserTime.QuadPart / 10000;
+    cpu_info->cpu_times.sys = (sppi[i].KernelTime.QuadPart - sppi[i].IdleTime.QuadPart) / 10000;
+    cpu_info->cpu_times.idle = sppi[i].IdleTime.QuadPart / 10000;
+    cpu_info->cpu_times.irq = sppi[i].InterruptTime.QuadPart / 10000;
     cpu_info->cpu_times.nice = 0;
-    cpu_info->cpu_times.sys = 0;
-    cpu_info->cpu_times.idle = 0;
-    cpu_info->cpu_times.irq = 0;
 
     cpu_info->model = strdup(cpu_brand);
     cpu_info->speed = cpu_speed;
@@ -524,6 +541,9 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
 done:
   if (processor_key) {
     RegCloseKey(processor_key);
+  }
+  if (sppi) {
+    free(sppi);
   }
 
   if (err.code != UV_OK) {
