@@ -1406,6 +1406,7 @@ struct uv_counters_s {
 
 struct uv_loop_s {
   UV_LOOP_PRIVATE_FIELDS
+  UV_LOOP_PRIVATE_FS_FIELDS
   /* list used for ares task handles */
   uv_ares_task_t* uv_ares_handles_;
   /* Various thing for libeio. */

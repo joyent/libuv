@@ -147,6 +147,8 @@ typedef HMODULE uv_lib_t;
 
 RB_HEAD(uv_timer_tree_s, uv_timer_s);
 
+#define UV_LOOP_PRIVATE_FS_FIELDS
+
 #define UV_LOOP_PRIVATE_FIELDS                                                \
     /* The loop's I/O completion port */                                      \
   HANDLE iocp;                                                                \
@@ -420,6 +422,7 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   wchar_t* short_filew;                   \
   wchar_t* dirw;                          \
   char* buffer;
+
 
 int uv_utf16_to_utf8(const wchar_t* utf16Buffer, size_t utf16Size,
     char* utf8Buffer, size_t utf8Size);
