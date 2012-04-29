@@ -233,6 +233,9 @@
 /* The size of `int', as computed by sizeof. */
 #define SIZEOF_INT 4
 
+/* The size of `long', as computed by sizeof. */
+#define CARES_SIZEOF_LONG 4
+
 /* The size of `short', as computed by sizeof. */
 #define SIZEOF_SHORT 2
 
@@ -363,6 +366,17 @@
 /* Define this if you have sockaddr_in6 with scopeid */
 #ifdef HAVE_WS2TCPIP_H
 #define HAVE_SOCKADDR_IN6_SIN6_SCOPE_ID 1
+#endif
+
+/* ---------------------------------------------------------------- */
+/*                         SYSTEM ERROR CODES                       */
+/* ---------------------------------------------------------------- */
+
+#if defined(WIN32) && !defined(HAVE_ERRNO_H)
+#define ENOENT       ERROR_FILE_NOT_FOUND
+#define ESRCH        ERROR_PATH_NOT_FOUND
+#define ENOMEM       ERROR_NOT_ENOUGH_MEMORY
+#define ENOSPC       ERROR_INVALID_PARAMETER
 #endif
 
 
