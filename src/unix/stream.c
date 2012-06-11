@@ -948,7 +948,7 @@ int uv__read_start_common(uv_stream_t* stream, uv_alloc_cb alloc_cb,
   assert(stream->type == UV_TCP || stream->type == UV_NAMED_PIPE ||
       stream->type == UV_TTY);
 
-  if (stream->flags & UV_CLOSING) {
+  if (stream->fd < 0 || (stream->flags & UV_CLOSING)) {
     uv__set_sys_error(stream->loop, EINVAL);
     return -1;
   }
@@ -962,7 +962,6 @@ int uv__read_start_common(uv_stream_t* stream, uv_alloc_cb alloc_cb,
   /* TODO: keep track of tcp state. If we've gotten a EOF then we should
    * not start the IO watcher.
    */
-  assert(stream->fd >= 0);
   assert(alloc_cb);
 
   stream->read_cb = read_cb;
