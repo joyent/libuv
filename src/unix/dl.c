@@ -34,6 +34,14 @@ int uv_dlopen(const char* filename, uv_lib_t* lib) {
   dlerror(); /* Reset error status. */
   lib->errmsg = NULL;
   lib->handle = dlopen(filename, RTLD_LAZY);
+  if (lib->handle) {
+    if (lib->errmsg)
+      free(lib->errmsg);
+
+    lib->errmsg = NULL;
+
+    return 0;
+  }
   return uv__dlerror(lib);
 }
 
