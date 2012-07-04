@@ -189,7 +189,9 @@ static int uv__bind(uv_udp_t* handle,
       return -1;
     }
   }
-
+  
+#ifdef IPV6_V6ONLY
+  /* MINGW does not have IPV6ONLY */  
   if (domain == AF_INET6 && !(flags & UV_UDP_IPV6ONLY)) {
     /* On windows IPV6ONLY is on by default. */
     /* If the user doesn't specify it libuv turns it off. */
@@ -221,7 +223,10 @@ static int uv__bind(uv_udp_t* handle,
   }
 
   handle->flags |= UV_HANDLE_BOUND;
-
+#else
+  uv_set_sys_error(ERROR_NOT_SUPPORTED);
+  return -1;
+#endif
   return 0;
 }
 
