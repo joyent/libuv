@@ -72,3 +72,8 @@ void uv_process_work_req(uv_loop_t* loop, uv_work_t* req) {
   uv__req_unregister(loop, req);
   req->after_work_cb(req);
 }
+
+
+void uv_set_parallel(unsigned int nthreads) {
+  /* no-op */
+}
