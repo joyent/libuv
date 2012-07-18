@@ -35,7 +35,6 @@ ipch
 aclocal.m4
 autom4te.cache
 config.h.in
-configure.ac
 install-sh
 ltmain.sh
 missing
