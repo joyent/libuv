@@ -40,3 +40,14 @@ install-sh
 ltmain.sh
 missing
 m4
+Makefile
+Makefile.in
+config.guess
+config.h*
+config.log
+config.status
+config.sub
+configure
+libtool
+libuv-*.tar.gz
+stamp-h1
