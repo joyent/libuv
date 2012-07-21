@@ -602,6 +602,9 @@ UV_EXTERN int uv_tcp_nodelay(uv_tcp_t* handle, int enable);
 UV_EXTERN int uv_tcp_keepalive(uv_tcp_t* handle, int enable,
     unsigned int delay);
 
+/* Enable/disable resetting timed-out connections */
+UV_EXTERN int uv_tcp_reset_timed(uv_tcp_t* handle, int enable);
+
 /*
  * This setting applies to Windows only.
  * Enable/disable simultaneous asynchronous accept requests that are
