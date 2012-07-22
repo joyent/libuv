@@ -25,7 +25,7 @@ AM_CONDITIONAL([MSVC], [false])
 
 #if the compiler is gcc add some extra options
 if test "x$GCC" = "xyes"; then
-   UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter "
+   UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter -D_GNU_SOURCE "
 fi
 
 #determine whether or not we need internal lib resources
@@ -44,7 +44,6 @@ AM_CONDITIONAL([NEEDARES], [true])
 #os specific setup goes here
 case $host_os in
   darwin*)
-        # Do something specific for mac
         UV_CPPFLAGS+="-D_DARWIN_USE_64_BIT_INODE=1"
         ARES_CONFIG="-Isrc/ares/config_darwin"
         EV_CONFIG="config_darwin.h"
@@ -53,17 +52,49 @@ case $host_os in
         AM_CONDITIONAL([Darwin], [true])
         ;;
   linux*)
-        UV_CPPFLAGS+="-D_GNU_SOURCE"
         ARES_CONFIG="-Isrc/ares/config_linux"
         EV_CONFIG="config_linux.h"
         EIO_CONFIG="config_linux.h"
         LINKFLAGS+="-ldl -lrt"
         AM_CONDITIONAL([Linux], [true])
         ;;
-  *BSD*)
-        # Do something specific for BSD
+  FreeBSD*)
+        ARES_CONFIG="-Isrc/ares/config_freebsd"
+        EV_CONFIG="config_freebsd.h"
+        EIO_CONFIG="config_freebsd.h"
+        LINKFLAGS+="-lkvm"
+        AM_CONDITIONAL([FreeBSD], [true])
+        ;;
+  DragonFly*)
+        ARES_CONFIG="-Isrc/ares/config_freebsd"
+        EV_CONFIG="config_freebsd.h"
+        EIO_CONFIG="config_freebsd.h"
+        AM_CONDITIONAL([DragonFly], [true])
+        ;;
+  NetBSD*)
+        ARES_CONFIG="-Isrc/ares/config_netbsd"
+        EV_CONFIG="config_netbsd.h"
+        EIO_CONFIG="config_netbsd.h"
+        AM_CONDITIONAL([NetBSD], [true])
+        ;;
+  SunOS*)
+        UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500"
+        ARES_CONFIG="-Isrc/ares/config_sunos"
+        EV_CONFIG="config_sunos.h"
+        EIO_CONFIG="config_sunos.h"
+        LINKFLAGS+="-lsocket -lnsl -lkstat"
+        AM_CONDITIONAL([SunOS], [true])
+  OpenBSD*)
+        ARES_CONFIG="-Isrc/ares/config_openbsd"
+        EV_CONFIG="config_openbsd.h"
+        EIO_CONFIG="config_openbsd.h"
+        LINKFLAGS+="-lkvm"
+        AM_CONDITIONAL([OpenBSD], [true])
         ;;
   *mingw*):
+        ARES_CONFIG="-Isrc/ares/config_win32"
+        EV_CONFIG="config_cygwin.h"
+        EIO_CONFIG="config_cygwin.h"
         AM_CONDITIONAL([MSVC], [true])
         ;;
   *)
