@@ -50,3 +50,6 @@ configure
 libtool
 libuv-*.tar.gz
 stamp-h1
+.deps
+.libs
+depcomp
