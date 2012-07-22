@@ -35,6 +35,7 @@ ipch
 aclocal.m4
 autom4te.cache
 config.h.in
+compile
 install-sh
 ltmain.sh
 missing
@@ -53,3 +54,5 @@ stamp-h1
 .deps
 .libs
 depcomp
+runbenchmark
+runtest

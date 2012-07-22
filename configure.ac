@@ -5,12 +5,12 @@ AC_CONFIG_HEADERS([config.h]) #maybe useful in the future
 AM_MAINTAINER_MODE
 
 AC_CONFIG_MACRO_DIR([m4])
-AC_PROG_CC
+AC_PROG_CC_STDC
 LT_INIT
 
 AC_CONFIG_FILES([Makefile])
 
-CPPFLAGS="-Isrc -Iinclude -Iinclude/uv-private "
+UV_CPPFLAGS="-Isrc -Iinclude -Iinclude/uv-private "
 LINKFLAGS="-lm "
 
 #platform conditionals
@@ -21,7 +21,12 @@ AM_CONDITIONAL([DragonFly], [false])
 AM_CONDITIONAL([FreeBSD], [false])
 AM_CONDITIONAL([NetBSD], [false])
 AM_CONDITIONAL([OpenBSD], [false])
-AM_CONDITIONAL([CYGWIN], [false])
+AM_CONDITIONAL([MSVC], [false])
+
+#if the compiler is gcc add some extra options
+if test "x$GCC" = "xyes"; then
+   UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter "
+fi
 
 #determine whether or not we need internal lib resources
 AC_CHECK_HEADERS([event.h],
@@ -40,31 +45,37 @@ AM_CONDITIONAL([NEEDARES], [true])
 case $host_os in
   darwin*)
         # Do something specific for mac
-        CPPFLAGS+="-D_DARWIN_USE_64_BIT_INODE=1"
+        UV_CPPFLAGS+="-D_DARWIN_USE_64_BIT_INODE=1"
         ARES_CONFIG="-Isrc/ares/config_darwin"
+        EV_CONFIG="config_darwin.h"
         EIO_CONFIG="config_darwin.h"
         LINKFLAGS+="-framework CoreServices"
         AM_CONDITIONAL([Darwin], [true])
         ;;
   linux*)
-        CPPFLAGS+="-D_GNU_SOURCE"
+        UV_CPPFLAGS+="-D_GNU_SOURCE"
         ARES_CONFIG="-Isrc/ares/config_linux"
+        EV_CONFIG="config_linux.h"
         EIO_CONFIG="config_linux.h"
         LINKFLAGS+="-ldl -lrt"
         AM_CONDITIONAL([Linux], [true])
         ;;
-   *BSD*)
+  *BSD*)
         # Do something specific for BSD
         ;;
-    *)
+  *mingw*):
+        AM_CONDITIONAL([MSVC], [true])
+        ;;
+  *)
         #Default Case
         AC_MSG_ERROR([Your platform $host_os is not currently supported])
         ;;
 esac
 
 AC_SUBST(ARES_CONFIG)
+AC_SUBST(EV_CONFIG)
 AC_SUBST(EIO_CONFIG)
 AC_SUBST(LIBUVABI)
-AC_SUBST(CPPFLAGS)
+AC_SUBST(UV_CPPFLAGS)
 AC_SUBST(LINKFLAGS)
 AC_OUTPUT
