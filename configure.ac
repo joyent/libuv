@@ -26,7 +26,7 @@ AM_CONDITIONAL([CYGWIN], [false])
 #determine whether or not we need internal lib resources
 AC_CHECK_HEADERS([event.h],
     AC_TRY_COMPILE([#include <event.h>],
-        [switch (EVLOOP_NONBLOCK) { case EVLOOP_NONBLOCK: break;],
+        [switch (EVLOOP_NONBLOCK) { case EVLOOP_NONBLOCK: break; }],
         [needev=0], [needev=1]), [needev=1]
 )
 AM_CONDITIONAL([NEEDEV], [test $needev==1])
