@@ -1,4 +1,4 @@
-AC_INIT(libuv, 0.01)
+AC_INIT(libuv, 0.8.0)
 AM_INIT_AUTOMAKE([foreign -Wall -Werror])
 LIBUVABI="1:0:0"
 AC_CONFIG_HEADERS([config.h]) #maybe useful in the future
@@ -8,9 +8,10 @@ AC_CONFIG_MACRO_DIR([m4])
 AC_PROG_CC
 AC_PROG_CC_STDC
 AM_PROG_CC_C_O
+#do not use LT_INIT, because not all platforms support it.
 AC_PROG_LIBTOOL
 
-AC_CONFIG_FILES([Makefile])
+AC_CONFIG_FILES([src/unix/Makefile src/win/Makefile Makefile])
 
 UV_CPPFLAGS="-Isrc -Iinclude -Iinclude/uv-private "
 LINKFLAGS="-lm "
@@ -25,6 +26,7 @@ AM_CONDITIONAL([NetBSD], [false])
 AM_CONDITIONAL([OpenBSD], [false])
 AM_CONDITIONAL([Cygwin], [false])
 
+AM_CONDITIONAL([UNIXLIKE], [true])
 #if the compiler is gcc add some extra options
 if test "x$GCC" = "xyes"; then
    UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter -D_GNU_SOURCE "
@@ -42,53 +44,53 @@ AM_CONDITIONAL([NEEDEIO], [true])
 #FIXME detect this
 AM_CONDITIONAL([NEEDARES], [true])
 
-#FIXME finish platform support
 #os specific setup goes here
 case $host_os in
   darwin*)
         UV_CPPFLAGS+="-D_DARWIN_USE_64_BIT_INODE=1"
-        ARES_CONFIG="-Isrc/ares/config_darwin"
+        ARES_CONFIG="-I../ares/config_darwin"
         EV_CONFIG="config_darwin.h"
         EIO_CONFIG="config_darwin.h"
         LINKFLAGS+="-framework CoreServices"
         AM_CONDITIONAL([Darwin], [true])
         ;;
   linux*)
-        ARES_CONFIG="-Isrc/ares/config_linux"
+        ARES_CONFIG="-I../ares/config_linux"
         EV_CONFIG="config_linux.h"
         EIO_CONFIG="config_linux.h"
         LINKFLAGS+="-ldl -lrt"
         AM_CONDITIONAL([Linux], [true])
         ;;
   FreeBSD*)
-        ARES_CONFIG="-Isrc/ares/config_freebsd"
+        ARES_CONFIG="-I../ares/config_freebsd"
         EV_CONFIG="config_freebsd.h"
         EIO_CONFIG="config_freebsd.h"
         LINKFLAGS+="-lkvm"
         AM_CONDITIONAL([FreeBSD], [true])
         ;;
   DragonFly*)
-        ARES_CONFIG="-Isrc/ares/config_freebsd"
+        ARES_CONFIG="-I../ares/config_freebsd"
         EV_CONFIG="config_freebsd.h"
         EIO_CONFIG="config_freebsd.h"
         AM_CONDITIONAL([DragonFly], [true])
         ;;
   NetBSD*)
-        ARES_CONFIG="-Isrc/ares/config_netbsd"
+        ARES_CONFIG="-I../ares/config_netbsd"
         EV_CONFIG="config_netbsd.h"
         EIO_CONFIG="config_netbsd.h"
         AM_CONDITIONAL([NetBSD], [true])
         ;;
   solaris*)
+#FIXME support the sunpro compiler
         UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500"
-        ARES_CONFIG="-Isrc/ares/config_sunos"
+        ARES_CONFIG="-I../ares/config_sunos"
         EV_CONFIG="config_sunos.h"
         EIO_CONFIG="config_sunos.h"
         LINKFLAGS+="-lsocket -lnsl -lkstat"
         AM_CONDITIONAL([SunOS], [true])
         ;;
   OpenBSD*)
-        ARES_CONFIG="-Isrc/ares/config_openbsd"
+        ARES_CONFIG="-I../ares/config_openbsd"
         EV_CONFIG="config_openbsd.h"
         EIO_CONFIG="config_openbsd.h"
         LINKFLAGS+="-lkvm"
@@ -99,9 +101,10 @@ case $host_os in
         EV_CONFIG="config_cygwin.h"
         EIO_CONFIG="config_cygwin.h"
         AM_CONDITIONAL([Cygwin], [true])
+#used to guard the makefiles
+        AM_CONDITIONAL([UNIXLIKE], [false])
         ;;
   *)
-        #Default Case
         AC_MSG_ERROR([Your platform $host_os is not currently supported])
         ;;
 esac

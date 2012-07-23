@@ -1,5 +1,9 @@
 #!/bin/sh
 
+#fix for solaris
+if [ ! -d m4 ]; then
+    mkdir m4
+fi
 #b/c i am lazy and don't want to remember the right commands
 
 libtoolize --copy --force && \
