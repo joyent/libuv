@@ -94,7 +94,6 @@ RUNNER_FLAGS = -I. -I../include $(CFLAGS) @UV_CPPFLAGS@
 #RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
 RUNNER_LINKFLAGS = $(LDFLAGS)
 if Cygwin
-E = .exe
 RUNNER_LIBS = -lws2_32 -lpsapi -liphlpapi -L../src/win -luv 
 RUNNER_SRC += runner-win.c
 else #unix
