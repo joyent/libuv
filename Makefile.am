@@ -41,27 +41,29 @@ libuv_la_SOURCES += src/unix/openbsd.c \
 endif
 
 #IF CYGWIN/Windows
-if MSVC
+if Cygwin
 libuv_la_SOURCES += src/unix/cygwin.c
-libuv_la_SOURCES += src/win/async.c src/win/core.c src/win/dl.c \
-                    src/win/error.c src/win/fs.c src/win/fs-event.c \
-                    src/win/getaddrinfo.c src/win/handle.c src/win/loop-watcher.c \
-                    src/win/pipe.c src/win/poll.c src/win/process.c \
-                    src/win/process-stdio.c src/win/req.c src/win/stream.c \
-                    src/win/tcp.c src/win/thread.c src/win/threadpool.c \
-                    src/win/timer.c src/win/tty.c src/win/udp.c \
-                    src/win/util.c src/win/winapi.c src/win/winsock.c
+#MYFILES = src/win/async.c src/win/core.c src/win/dl.c \
+#          src/win/error.c src/win/fs.c src/win/fs-event.c \
+#          src/win/getaddrinfo.c src/win/handle.c src/win/loop-watcher.c \
+#          src/win/pipe.c src/win/poll.c src/win/process.c \
+#          src/win/process-stdio.c src/win/req.c src/win/stream.c \
+#          src/win/tcp.c src/win/thread.c src/win/threadpool.c \
+#          src/win/timer.c src/win/tty.c src/win/udp.c \
+#          src/win/util.c src/win/winapi.c src/win/winsock.c
 libuv_la_CPPFLAGS += --std=gnu89 -D_WIN32_WINNT=0x0600
 else #UNIX-like OS
 libuv_la_CPPFLAGS += -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64
-libuv_la_SOURCES += src/unix/async.c src/unix/core.c src/unix/dl.c \
-                    src/unix/error.c src/unix/fs.c src/unix/loop.c \
-                    src/unix/loop-watcher.c src/unix/pipe.c src/unix/poll.c \
-                    src/unix/process.c src/unix/stream.c src/unix/tcp.c \
-                    src/unix/thread.c src/unix/timer.c src/unix/tty.c \
-                    src/unix/udp.c src/unix/uv-eio.c
+MYFILES = src/unix/async.c src/unix/core.c src/unix/dl.c \
+          src/unix/error.c src/unix/fs.c src/unix/loop.c \
+          src/unix/loop-watcher.c src/unix/pipe.c src/unix/poll.c \
+          src/unix/process.c src/unix/stream.c src/unix/tcp.c \
+          src/unix/thread.c src/unix/timer.c src/unix/tty.c \
+          src/unix/udp.c src/unix/uv-eio.c
 endif
 #</platform>
+
+libuv_la_SOURCES += $(MYFILES)
 
 
 ###############################################################################
@@ -76,7 +78,7 @@ endif
 if NEEDARES
 libuv_la_CPPFLAGS += @ARES_CONFIG@
 # windows needs some extra sources for ares
-if MSVC
+if Cygwin
 libuv_la_SOURCES += src/ares/windows_port.c \
                     src/ares/ares_platform.c
 endif
@@ -129,7 +131,7 @@ else
 libuv_la_LDFLAGS += -lcares
 endif
 if NEEDEIO
-if MSVC
+if Cygwin
 STACKSIZE=65536
 else
 STACKSIZE=262144
@@ -243,7 +245,7 @@ BENCHMARKS = test/blackhole-server.c \
 RUNNER_SRC = test/runner.c
 RUNNER_CFLAGS = -Itest $(CFLAGS)
 RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
-if MSVC
+if Cygwin
 E = .exe
 RUNNER_CFLAGS += @UV_CPPFLAGS@
 RUNNER_LIBS = -lws2_32 -lpsapi -liphlpapi -luv
