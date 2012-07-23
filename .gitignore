@@ -1,6 +1,7 @@
 *.swp
 *.o
 *.lo
+*.loT
 *.la
 *.a
 *.opensdf
