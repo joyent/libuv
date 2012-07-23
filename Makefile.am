@@ -2,6 +2,10 @@ ACLOCAL_AMFLAGS = -I m4
 EXTRA_DIST = src m4 test LICENSE README.md AUTHORS
 SUBDIRS = src/unix src/win test .
 
+if Cygwin
+E = .exe
+endif
+
 test: all
 	@test/runtest$(E)
 
