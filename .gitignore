@@ -59,3 +59,12 @@ stamp-h1
 depcomp
 runbenchmark
 runtest
+stdout_file
+test_dir_symlink
+test_file
+test_file_symlink
+test_file_symlink2
+test_file_symlink_symlink
+test_symlink
+watch_file
+

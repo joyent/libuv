@@ -90,19 +90,20 @@ BENCHMARKS = blackhole-server.c \
              benchmark-udp-packet-storm.c 
 
 RUNNER_SRC = runner.c
-RUNNER_CFLAGS = -I. -I../include $(CFLAGS)
-RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
+RUNNER_FLAGS = -I. -I../include $(CFLAGS) @UV_CPPFLAGS@
+#RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
+RUNNER_LINKFLAGS = $(LDFLAGS)
 if Cygwin
 E = .exe
 RUNNER_LIBS = -lws2_32 -lpsapi -liphlpapi -L../src/win -luv 
 RUNNER_SRC += runner-win.c
-else
+else #unix
 RUNNER_LIBS = -L../src/unix -luv
 if SunOS
-RUNNER_LIBS += -pthreads
+RUNNER_LIBS += @SUN_RUNNER_LIBS@
 else
 RUNNER_LIBS += -pthread
-endif
+endif #/sunos
 RUNNER_SRC += runner-unix.c
 endif
 
@@ -110,9 +111,9 @@ endif
 noinst_PROGRAMS = runtest runbenchmark
 
 runtest_SOURCES = run-tests.c $(RUNNER_SRC) $(UVTESTS)
-runtest_CPPFLAGS = $(RUNNER_CFLAGS)
+runtest_CPPFLAGS = $(RUNNER_FLAGS)
 runtest_LDFLAGS = $(RUNNER_LINKFLAGS) $(RUNNER_LIBS)
 
 runbenchmark_SOURCES = run-benchmarks.c $(RUNNER_SRC) $(BENCHMARKS)
-runbenchmark_CPPFLAGS = $(RUNNER_CFLAGS)
+runbenchmark_CPPFLAGS = $(RUNNER_FLAGS)
 runbenchmark_LDFLAGS = $(RUNNER_LINKFLAGS) $(RUNNER_LIBS)
