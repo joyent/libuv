@@ -1,12 +1,14 @@
-AC_INIT
-AM_INIT_AUTOMAKE(libuv,0.01)
+AC_INIT(libuv, 0.01)
+AM_INIT_AUTOMAKE([foreign -Wall -Werror])
 LIBUVABI="1:0:0"
 AC_CONFIG_HEADERS([config.h]) #maybe useful in the future
 AM_MAINTAINER_MODE
-
+dnl no LT_INIT -- on purpose
 AC_CONFIG_MACRO_DIR([m4])
+AC_PROG_CC
 AC_PROG_CC_STDC
-LT_INIT
+AM_PROG_CC_C_O
+AC_PROG_LIBTOOL
 
 AC_CONFIG_FILES([Makefile])
 
@@ -21,7 +23,7 @@ AM_CONDITIONAL([DragonFly], [false])
 AM_CONDITIONAL([FreeBSD], [false])
 AM_CONDITIONAL([NetBSD], [false])
 AM_CONDITIONAL([OpenBSD], [false])
-AM_CONDITIONAL([MSVC], [false])
+AM_CONDITIONAL([Cygwin], [false])
 
 #if the compiler is gcc add some extra options
 if test "x$GCC" = "xyes"; then
@@ -77,13 +79,14 @@ case $host_os in
         EIO_CONFIG="config_netbsd.h"
         AM_CONDITIONAL([NetBSD], [true])
         ;;
-  SunOS*)
+  solaris*)
         UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500"
         ARES_CONFIG="-Isrc/ares/config_sunos"
         EV_CONFIG="config_sunos.h"
         EIO_CONFIG="config_sunos.h"
         LINKFLAGS+="-lsocket -lnsl -lkstat"
         AM_CONDITIONAL([SunOS], [true])
+        ;;
   OpenBSD*)
         ARES_CONFIG="-Isrc/ares/config_openbsd"
         EV_CONFIG="config_openbsd.h"
@@ -95,7 +98,7 @@ case $host_os in
         ARES_CONFIG="-Isrc/ares/config_win32"
         EV_CONFIG="config_cygwin.h"
         EIO_CONFIG="config_cygwin.h"
-        AM_CONDITIONAL([MSVC], [true])
+        AM_CONDITIONAL([Cygwin], [true])
         ;;
   *)
         #Default Case

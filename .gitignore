@@ -42,6 +42,8 @@ missing
 m4
 Makefile
 Makefile.in
+COPYING
+INSTALL
 config.guess
 config.h*
 config.log
