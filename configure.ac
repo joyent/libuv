@@ -44,6 +44,7 @@ AM_CONDITIONAL([NEEDEIO], [true])
 #FIXME detect this
 AM_CONDITIONAL([NEEDARES], [true])
 
+SUN_RUNNER_LIBS=''
 #os specific setup goes here
 case $host_os in
   darwin*)
@@ -82,7 +83,18 @@ case $host_os in
         ;;
   solaris*)
 #FIXME support the sunpro compiler
-        UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500"
+        if test "x$GCC" = "xyes"; then
+            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500 "
+            SUN_RUNNER_LIBS='-pthreads'
+        else
+            #sunpro compiler support
+            SUN_RUNNER_LIBS='-lpthread'
+            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_GNU_SOURCE -D__POSIX__ -xc99 "
+            UV_CPPFLAGS+="-D_BSD_SOURCE -D_POSIX_C_SOURCE=200112 "
+            UV_CPPFLAGS+="-D_XOPEN_SOURCE=600 -D_ALL_SOURCE "
+            #work around line 61 include/uv.h
+            UV_CPPFLAGS+="-D_SSIZE_T_ "
+        fi
         ARES_CONFIG="-I../ares/config_sunos"
         EV_CONFIG="config_sunos.h"
         EIO_CONFIG="config_sunos.h"
@@ -109,6 +121,7 @@ case $host_os in
         ;;
 esac
 
+AC_SUBST(SUN_RUNNER_LIBS)
 AC_SUBST(ARES_CONFIG)
 AC_SUBST(EV_CONFIG)
 AC_SUBST(EIO_CONFIG)
