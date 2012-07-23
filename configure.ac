@@ -11,9 +11,9 @@ AM_PROG_CC_C_O
 #do not use LT_INIT, because not all platforms support it.
 AC_PROG_LIBTOOL
 
-AC_CONFIG_FILES([src/unix/Makefile src/win/Makefile Makefile])
+AC_CONFIG_FILES([src/unix/Makefile src/win/Makefile test/Makefile Makefile])
 
-UV_CPPFLAGS="-Isrc -Iinclude -Iinclude/uv-private "
+UV_CPPFLAGS="-I../ -I../../include -I../../include/uv-private "
 LINKFLAGS="-lm "
 
 #platform conditionals
