@@ -18,6 +18,27 @@ set noprojgen=
 set nobuild=
 set run=
 
+:vc-set-2010
+if not defined VS100COMNTOOLS goto vc-set-2008
+if not exist "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2008
+call "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat"
+set GYP_MSVS_VERSION=2010
+goto vc-set-end
+
+:vc-set-2008
+@rem libuv doesn't build on Visual Studio 2008 :-(
+@rem anyway if it will ever will, this script support it
+if not defined VS90COMNTOOLS goto vc-set-notfound
+if not exist "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-notfound
+call "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat"
+set GYP_MSVS_VERSION=2008
+goto vc-set-end
+
+:vc-set-notfound
+echo Warning: Visual Studio not found
+:vc-set-end
+
+
 :next-arg
 if "%1"=="" goto args-done
 if /i "%1"=="debug"        set config=Debug&goto arg-ok
@@ -64,12 +85,7 @@ echo Project files generated.
 @rem Skip project generation if requested.
 if defined nobuild goto run
 
-@rem If not running in the VS build env, try to start it. If that fails, bail
-@rem out.
-if defined VCINSTALLDIR goto msbuild-found
-if not defined VS100COMNTOOLS goto msbuild-not-found
-if not exist "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" goto msbuild-not-found
-call "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat"
+@rem Check if VS build env is available
 if not defined VCINSTALLDIR goto msbuild-not-found
 goto msbuild-found
 
