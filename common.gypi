@@ -115,6 +115,14 @@
           # POSIX names
           '_CRT_NONSTDC_NO_DEPRECATE',
         ],
+        'target_conditions': [
+          ['library=="shared_library"', {
+            'defines': ['BUILDING_UV_SHARED=1'],
+          }],
+		  ['target_arch=="x64"', {
+			'msvs_configuration_platform': 'x64'
+		  }],
+		],
       }],
       [ 'OS=="linux" or OS=="freebsd" or OS=="openbsd" or OS=="solaris"', {
         'variables': {
