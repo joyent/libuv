@@ -88,7 +88,7 @@ if NEEDEV
 libuv_la_CPPFLAGS += -I../unix/ev -DEV_CONFIG_H=\"@EV_CONFIG@\"
 libuv_la_SOURCES += ../unix/ev/ev.c
 else
-libuv_la_LDFLAGS += -levent
+libuv_la_LDFLAGS += -lev
 endif
 
 #</extra>
