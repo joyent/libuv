@@ -7,5 +7,6 @@ Name: uv
 Description: libuv is a new platform layer for Node.
 Requires:
 Version: @PACKAGE_VERSION@
-Libs: @LINKFLAGS@
+Libs: -L${libdir} -luv
+Libs.private: @LINKFLAGS@
 Cflags: -I${includedir}/libuv/compat -I${includedir}/libuv
