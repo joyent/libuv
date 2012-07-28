@@ -32,17 +32,25 @@ if test "x$GCC" = "xyes"; then
    UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter -D_GNU_SOURCE "
 fi
 
-#determine whether or not we need internal lib resources
-AC_CHECK_HEADERS([event.h],
-    AC_TRY_COMPILE([#include <event.h>],
-        [switch (EVLOOP_NONBLOCK) { case EVLOOP_NONBLOCK: break; }],
-        [needev=0], [needev=1]), [needev=1]
-)
-AM_CONDITIONAL([NEEDEV], [test $needev==1])
-#FIXME detect this
+AM_CONDITIONAL([NEEDEV], [true])
 AM_CONDITIONAL([NEEDEIO], [true])
-#FIXME detect this
 AM_CONDITIONAL([NEEDARES], [true])
+
+AC_CHECK_HEADERS([libev/ev.h],
+    AC_CHECK_LIB(ev, ev__run, AM_CONDITIONAL([NEEDEV], [false]),
+        AC_WARN(Using builtin libev... libuv may not be redistributable)
+    )
+)
+AC_CHECK_HEADERS([eio.h],
+    AC_CHECK_LIB(eio, eio_channel_init, AM_CONDITIONAL([NEEDEIO], [false]),
+        AC_WARN(Using builtin libeio... libuv may not be redistributable)
+    )
+)
+AC_CHECK_HEADERS([ares.h],
+    AC_CHECK_LIB(cares, ares_inet_pton, AM_CONDITIONAL([NEEDARES], [false]),
+        AC_WARN(Using builtin libcares... libuv may not be redistributable)
+    )
+)
 
 SUN_RUNNER_LIBS=''
 #os specific setup goes here
@@ -82,7 +90,6 @@ case $host_os in
         AM_CONDITIONAL([NetBSD], [true])
         ;;
   solaris*)
-#FIXME support the sunpro compiler
         if test "x$GCC" = "xyes"; then
             UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500 "
             SUN_RUNNER_LIBS='-pthreads'
