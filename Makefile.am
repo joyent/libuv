@@ -9,7 +9,7 @@ if Cygwin
 E = .exe
 endif
 
-test: all
+check: all
 	@test/runtest$(E)
 
 bench: all
