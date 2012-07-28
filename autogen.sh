@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -x
 
 #fix for solaris
 if [ ! -d m4 ]; then
