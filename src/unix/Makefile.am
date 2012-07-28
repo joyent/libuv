@@ -111,7 +111,7 @@ if NEEDEV
 libuv_la_CPPFLAGS += -Iev -DEV_CONFIG_H=\"@EV_CONFIG@\"
 libuv_la_SOURCES += ev/ev.c
 else
-libuv_la_LDFLAGS += -levent
+libuv_la_LDFLAGS += -lev
 endif
 #</extra>
 endif #/UNIXLIKE
