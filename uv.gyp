@@ -358,10 +358,7 @@
         'test/test-tcp-write-error.c',
         'test/test-tcp-write-to-half-open-connection.c',
         'test/test-tcp-writealot.c',
-<<<<<<< HEAD
         'test/test-tcp-unexpected-read.c',
-=======
->>>>>>> re-adding removed files based on this comment 486#issuecomment-7119441
         'test/test-threadpool.c',
         'test/test-mutexes.c',
         'test/test-thread.c',
