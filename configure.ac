@@ -91,7 +91,9 @@ case $host in
         ;;
   *-*-solaris*)
         if test "x$GCC" = "xyes"; then
-            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500 "
+            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=600 "
+            UV_CPPFLAGS+="-D_BSD_SOURCE -D_POSIX_C_SOURCE=200112 "
+            UV_CPPFLAGS+="-D__POSIX__ -D_ALL_SOURCE "
             SUN_RUNNER_LIBS='-pthreads'
         else
             dnl sunpro compiler support
