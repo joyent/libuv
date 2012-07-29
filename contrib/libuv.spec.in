@@ -1,5 +1,5 @@
-Name:		libuv
-Version:	0.8.0
+Name:		@PACKAGE_NAME@
+Version:	@PACKAGE_VERSION@
 Release:	1%{?dist}
 Summary:	libuv is a new platform layer for Node.
 

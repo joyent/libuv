@@ -75,3 +75,6 @@ test_file_symlink2
 test_file_symlink_symlink
 test_symlink
 watch_file
+
+contrib/libuv.spec
+contrib/libuv_sun.sh
