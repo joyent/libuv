@@ -1,10 +1,6 @@
 if Cygwin
 ACLOCAL_AMFLAGS = -I ../../m4
 
-include_HEADERS = ../../include/uv.h
-privateincludedir = $(includedir)/uv-private
-privateinclude_HEADERS = ../../include/uv-private/uv-win.h
-
 lib_LTLIBRARIES = libuv.la
 libuv_la_CPPFLAGS = @UV_CPPFLAGS@ $(CFLAGS) --std=gnu89 -D_WIN32_WINNT=0x0600
 libuv_la_LDFLAGS = -version-info @LIBUVABI@ @LINKFLAGS@ $(LDFLAGS)

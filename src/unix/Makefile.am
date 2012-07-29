@@ -1,10 +1,6 @@
 if UNIXLIKE
 ACLOCAL_AMFLAGS = -I ../../m4
 
-include_HEADERS = ../../include/uv.h
-privateincludedir = $(includedir)/uv-private
-privateinclude_HEADERS = ../../include/uv-private/uv-unix.h
-
 lib_LTLIBRARIES = libuv.la
 libuv_la_CPPFLAGS = @UV_CPPFLAGS@ $(CFLAGS) -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64
 libuv_la_LDFLAGS = -version-info @LIBUVABI@ @LINKFLAGS@ $(LDFLAGS)
