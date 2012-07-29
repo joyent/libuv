@@ -50,7 +50,8 @@ Static library for %{name}
 %build
 %configure
 make %{?_smp_mflags}
-make check
+#don't use make check it breaks mock
+# make check
 
 
 %install
