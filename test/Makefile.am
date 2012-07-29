@@ -53,6 +53,7 @@ UVTESTS = blackhole-server.c \
           test-tcp-connect-timeout.c \
           test-tcp-flags.c \
           test-tcp-shutdown-after-write.c \
+          test-tcp-unexpected-read.c \
           test-tcp-writealot.c \
           test-tcp-write-error.c \
           test-tcp-write-to-half-open-connection.c \
