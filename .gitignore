@@ -40,7 +40,15 @@ compile
 install-sh
 ltmain.sh
 missing
-m4
+
+m4/libtool.m4
+m4/lt~obsolete.m4
+m4/ltoptions.m4
+m4/ltsugar.m4
+m4/ltversion.m4
+
+libuv.pc
+
 Makefile
 Makefile.in
 COPYING
@@ -67,4 +75,3 @@ test_file_symlink2
 test_file_symlink_symlink
 test_symlink
 watch_file
-libuv.pc
