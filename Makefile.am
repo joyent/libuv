@@ -2,7 +2,7 @@ ACLOCAL_AMFLAGS = -I m4
 EXTRA_DIST = src m4 test LICENSE README.md AUTHORS
 
 #run the following make files
-SUBDIRS = src/unix src/win test .
+SUBDIRS = src/unix src/win src test .
 
 #handle pkg config setup here, this will take care of
 #some of the system compatibility issues we may have.

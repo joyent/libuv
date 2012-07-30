@@ -5,15 +5,16 @@ AC_CONFIG_HEADERS([config.h]) dnl maybe useful in the future
 AM_MAINTAINER_MODE
 dnl no LT_INIT -- on purpose
 AC_CONFIG_MACRO_DIR([m4])
-AC_PROG_CC
-AC_PROG_CC_STDC
+dnl AC_PROG_CC
+AC_PROG_CC_C89
+NO_MINUS_C_MINUS_O
 AM_PROG_CC_C_O
 dnl do not use LT_INIT, because not all platforms support it.
 AC_PROG_LIBTOOL
 
-AC_CONFIG_FILES([src/unix/Makefile src/win/Makefile test/Makefile Makefile libuv.pc])
+AC_CONFIG_FILES([src/unix/Makefile src/win/Makefile src/Makefile test/Makefile Makefile libuv.pc])
 
-UV_CPPFLAGS="-I../ -I../../include -I../../include/uv-private "
+UV_CPPFLAGS="-I. -I../include -I../include/uv-private "
 LINKFLAGS="-lm "
 
 dnl platform conditionals
@@ -29,7 +30,10 @@ AM_CONDITIONAL([Cygwin], [false])
 AM_CONDITIONAL([UNIXLIKE], [true])
 dnl if the compiler is gcc add some extra options
 if test "x$GCC" = "xyes"; then
-   UV_CPPFLAGS+="-pedantic -Wextra -Wno-unused-parameter -D_GNU_SOURCE "
+   UV_CPPFLAGS+="--std=c89 -pedantic -Wextra -Wno-unused-parameter -D_GNU_SOURCE "
+   AM_CONDITIONAL([USING_GCC], [true])
+else
+   AM_CONDITIONAL([USING_GCC], [false])
 fi
 
 AM_CONDITIONAL([NEEDEV], [true])
@@ -53,72 +57,75 @@ AC_CHECK_HEADERS([ares.h],
 )
 
 SUN_RUNNER_LIBS=''
+EIO_STACK_SIZE="262144"
+PLATFORM_CPPFLAGS="-D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 "
+PLATFORM_INCLUDES="-I. -I../ -I../../include -I../../include/uv-private"
 dnl os specific setup goes here
 case $host in
   *-*-darwin*)
         UV_CPPFLAGS+="-D_DARWIN_USE_64_BIT_INODE=1"
-        ARES_CONFIG="-I../ares/config_darwin"
+        ARES_CONFIG="-Iares/config_darwin"
         EV_CONFIG="config_darwin.h"
         EIO_CONFIG="config_darwin.h"
         LINKFLAGS+="-framework CoreServices"
         AM_CONDITIONAL([Darwin], [true])
         ;;
   *-*-linux*)
-        ARES_CONFIG="-I../ares/config_linux"
+        ARES_CONFIG="-Iares/config_linux"
         EV_CONFIG="config_linux.h"
         EIO_CONFIG="config_linux.h"
         LINKFLAGS+="-ldl -lrt"
         AM_CONDITIONAL([Linux], [true])
         ;;
   *-*-freebsd*)
-        ARES_CONFIG="-I../ares/config_freebsd"
+        ARES_CONFIG="-Iares/config_freebsd"
         EV_CONFIG="config_freebsd.h"
         EIO_CONFIG="config_freebsd.h"
         LINKFLAGS+="-lkvm"
         AM_CONDITIONAL([FreeBSD], [true])
         ;;
   *-*-dragonfly*)
-        ARES_CONFIG="-I../ares/config_freebsd"
+        ARES_CONFIG="-Iares/config_freebsd"
         EV_CONFIG="config_freebsd.h"
         EIO_CONFIG="config_freebsd.h"
         AM_CONDITIONAL([DragonFly], [true])
         ;;
   *-*-netbsd*)
-        ARES_CONFIG="-I../ares/config_netbsd"
+        ARES_CONFIG="-Iares/config_netbsd"
         EV_CONFIG="config_netbsd.h"
         EIO_CONFIG="config_netbsd.h"
         AM_CONDITIONAL([NetBSD], [true])
         ;;
   *-*-solaris*)
+dnl work around line 61 include/uv.h
+        CPPFLAGS="-D_SSIZE_T_"
         if test "x$GCC" = "xyes"; then
-            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=600 "
-            UV_CPPFLAGS+="-D_BSD_SOURCE -D_POSIX_C_SOURCE=200112 "
-            UV_CPPFLAGS+="-D__POSIX__ -D_ALL_SOURCE "
             SUN_RUNNER_LIBS='-pthreads'
+            LINKFLAGS+=' -pthreads '
+            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_XOPEN_SOURCE=500 -D_REENTRANT "
         else
-            dnl sunpro compiler support
             SUN_RUNNER_LIBS='-lpthread'
-            UV_CPPFLAGS+="-D__EXTENSIONS__ -D_GNU_SOURCE -D__POSIX__ -xc99 "
-            UV_CPPFLAGS+="-D_BSD_SOURCE -D_POSIX_C_SOURCE=200112 "
-            UV_CPPFLAGS+="-D_XOPEN_SOURCE=600 -D_ALL_SOURCE "
-            dnl work around line 61 include/uv.h
-            UV_CPPFLAGS+="-D_SSIZE_T_ "
+            LINKFLAGS+=' -lpthread '
+dnl sunpro compiler support
+            UV_CPPFLAGS+="-xc99=all -xCC -fast -D__EXTENSIONS__ -D_XOPEN_SOURCE=600 -D_REENTRANT"
+dnl work around to prevent include/uv-private/uv-win.h from being included
+            CPPFLAGS+=" -D__unix__"
         fi
-        ARES_CONFIG="-I../ares/config_sunos"
+        ARES_CONFIG="-Iares/config_sunos"
         EV_CONFIG="config_sunos.h"
         EIO_CONFIG="config_sunos.h"
-        LINKFLAGS+="-lsocket -lnsl -lkstat"
+        LINKFLAGS+="-mt -lsocket -lnsl -lkstat"
         AM_CONDITIONAL([SunOS], [true])
         ;;
   *-*-openbsd*)
-        ARES_CONFIG="-I../ares/config_openbsd"
+        ARES_CONFIG="-Iares/config_openbsd"
         EV_CONFIG="config_openbsd.h"
         EIO_CONFIG="config_openbsd.h"
         LINKFLAGS+="-lkvm"
         AM_CONDITIONAL([OpenBSD], [true])
         ;;
   *-*-win32*):
-        ARES_CONFIG="-Isrc/ares/config_win32"
+        ARES_CONFIG="-Iares/config_win32"
         EV_CONFIG="config_cygwin.h"
         EIO_CONFIG="config_cygwin.h"
         AM_CONDITIONAL([Cygwin], [true])
@@ -126,7 +133,7 @@ dnl used to guard the makefiles
         AM_CONDITIONAL([UNIXLIKE], [false])
         ;;
   *-*-mingw*):
-        ARES_CONFIG="-Isrc/ares/config_win32"
+        ARES_CONFIG="-Iares/config_win32"
         EV_CONFIG="config_cygwin.h"
         EIO_CONFIG="config_cygwin.h"
         AM_CONDITIONAL([Cygwin], [true])
@@ -142,6 +149,10 @@ dnl create packaging resources in contrib directory
 AC_CONFIG_FILES([contrib/libuv.spec])
 AC_CONFIG_FILES([contrib/libuv_sun.sh])
 
+AC_SUBST(PLATFORM_INCLUDES)
+AC_SUBST(PLATFORM_CPPFLAGS)
+AC_SUBST(EIO_STACK_SIZE)
+AC_SUBST(CPPFLAGS)
 AC_SUBST(SUN_RUNNER_LIBS)
 AC_SUBST(ARES_CONFIG)
 AC_SUBST(EV_CONFIG)

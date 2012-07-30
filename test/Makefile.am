@@ -71,34 +71,28 @@ UVTESTS = blackhole-server.c \
           test-util.c \
           test-walk-handles.c
 
-BENCHMARKS = blackhole-server.c \
-             echo-server.c \
-             dns-server.c \
-             benchmark-ares.c \
-             benchmark-async.c \
-             benchmark-async-pummel.c \
-             benchmark-fs-stat.c \
-             benchmark-getaddrinfo.c \
-             benchmark-loop-count.c \
-             benchmark-million-timers.c \
-             benchmark-ping-pongs.c \
-             benchmark-pound.c \
-             benchmark-pump.c \
-             benchmark-sizes.c \
-             benchmark-spawn.c \
-             benchmark-tcp-write-batch.c \
-             benchmark-thread.c \
-             benchmark-udp-packet-storm.c 
+AM_CFLAGS = -D_GNU_SOURCE
+if SunOS
+AM_CFLAGS += -D_XOPEN_SOURCE=600 -D__EXTENSIONS__ -D_REENTRANT
+endif
+
+if USING_GCC
+AM_CFLAGS += --std=c99
+else
+if SunOS
+AM_CFLAGS += -xc99=all -xCC -fast -D__unix__
+endif
+endif
 
 RUNNER_SRC = runner.c
-RUNNER_FLAGS = -I. -I../include $(CFLAGS) @UV_CPPFLAGS@
-#RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
-RUNNER_LINKFLAGS = $(LDFLAGS)
+RUNNER_FLAGS = -I. -I../include -I../include/uv-private $(CFLAGS)
+RUNNER_LINKFLAGS = @LINKFLAGS@ $(LDFLAGS)
+RUNNER_LIBS = -L../src -luv
+
 if Cygwin
-RUNNER_LIBS = -lws2_32 -lpsapi -liphlpapi -L../src/win -luv 
+RUNNER_LIBS += -lws2_32 -lpsapi -liphlpapi
 RUNNER_SRC += runner-win.c
 else #unix
-RUNNER_LIBS = -L../src/unix -luv
 if SunOS
 RUNNER_LIBS += @SUN_RUNNER_LIBS@
 else
@@ -108,12 +102,36 @@ RUNNER_SRC += runner-unix.c
 endif
 
 # Actually build the tests
+noinst_LTLIBRARIES = librunner.la
+librunner_la_SOURCES = $(RUNNER_SRC)
+librunner_la_CPPFLAGS = $(RUNNER_FLAGS)
+librunner_la_LDFLAGS = $(RUNNER_LINKFLAGS) $(RUNNER_LIBS)
+
 noinst_PROGRAMS = runtest runbenchmark
-
-runtest_SOURCES = run-tests.c $(RUNNER_SRC) $(UVTESTS)
+runtest_SOURCES = run-tests.c $(UVTESTS)
+runtest_DEPENDENCY = librunner.la
 runtest_CPPFLAGS = $(RUNNER_FLAGS)
-runtest_LDFLAGS = $(RUNNER_LINKFLAGS) $(RUNNER_LIBS)
+runtest_LDFLAGS = -lrunner
 
-runbenchmark_SOURCES = run-benchmarks.c $(RUNNER_SRC) $(BENCHMARKS)
+runbenchmark_SOURCES = run-benchmarks.c \
+                       blackhole-server.c \
+                       echo-server.c \
+                       dns-server.c \
+                       benchmark-ares.c \
+                       benchmark-async.c \
+                       benchmark-async-pummel.c \
+                       benchmark-fs-stat.c \
+                       benchmark-getaddrinfo.c \
+                       benchmark-loop-count.c \
+                       benchmark-million-timers.c \
+                       benchmark-ping-pongs.c \
+                       benchmark-pound.c \
+                       benchmark-pump.c \
+                       benchmark-sizes.c \
+                       benchmark-spawn.c \
+                       benchmark-tcp-write-batch.c \
+                       benchmark-thread.c \
+                       benchmark-udp-packet-storm.c 
+runbenchmark_DEPENDENCY = librunner.la
 runbenchmark_CPPFLAGS = $(RUNNER_FLAGS)
-runbenchmark_LDFLAGS = $(RUNNER_LINKFLAGS) $(RUNNER_LIBS)
+runbenchmark_LDFLAGS = -lrunner
