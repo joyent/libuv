@@ -57,7 +57,7 @@ extern "C" {
 
 #include "ares.h"
 
-#if !defined(_SSIZE_T_) && !defined(_SSIZE_T_DEFINED)
+#if !defined(_SSIZE_T_) && !defined(_SSIZE_T_DEFINED) && !defined(_SSIZE_T)
   typedef intptr_t ssize_t;
 # define _SSIZE_T_
 # define _SSIZE_T_DEFINED
