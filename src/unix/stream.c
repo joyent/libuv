@@ -102,6 +102,11 @@ int uv__stream_open(uv_stream_t* stream, int fd, int flags) {
         uv__tcp_keepalive((uv_tcp_t*)stream, 1, 60)) {
       return -1;
     }
+
+    if ((stream->flags & UV_TCP_RESET_TIMED) &&
+        uv__tcp_reset_timed((uv_tcp_t*)stream, 1)) {
+      return -1;
+    }
   }
 
   /* Associate the fd with each watcher. */

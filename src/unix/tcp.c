@@ -325,6 +325,19 @@ int uv__tcp_keepalive(uv_tcp_t* handle, int enable, unsigned int delay) {
 }
 
 
+int uv__tcp_reset_timed(uv_tcp_t* handle, int enable) {
+  struct linger opt;
+  opt.l_onoff = enable;
+  opt.l_linger = 0;
+  if (setsockopt(handle->fd, SOL_SOCKET, SO_LINGER, &opt, sizeof opt) == -1) {
+    uv__set_sys_error(handle->loop, errno);
+    return -1;
+  }
+
+  return 0;
+}
+
+
 int uv_tcp_nodelay(uv_tcp_t* handle, int enable) {
   if (handle->fd != -1 && uv__tcp_nodelay(handle, enable))
     return -1;
@@ -350,6 +363,19 @@ int uv_tcp_keepalive(uv_tcp_t* handle, int enable, unsigned int delay) {
   /* TODO Store delay if handle->fd == -1 but don't want to enlarge
    *       uv_tcp_t with an int that's almost never used...
    */
+
+  return 0;
+}
+
+
+int uv_tcp_reset_timed(uv_tcp_t* handle, int enable) {
+  if (handle->fd != -1 && uv__tcp_reset_timed(handle, enable))
+    return -1;
+
+  if (enable)
+    handle->flags |= UV_TCP_RESET_TIMED;
+  else
+    handle->flags &= ~UV_TCP_RESET_TIMED;
 
   return 0;
 }
