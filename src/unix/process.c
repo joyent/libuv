@@ -257,6 +257,11 @@ static int uv__read_int(int fd) {
     n = read(fd, &val, sizeof(val));
   while (n == -1 && errno == EINTR);
 
+#ifdef __APPLE__
+  /* OSX sets POLLIN even if there are no data available on fd */
+  if (n == 0) return 0;
+#endif /* __APPLE__ */
+
   assert(n == sizeof(val));
   return val;
 }
