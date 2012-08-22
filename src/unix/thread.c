@@ -175,20 +175,25 @@ int uv_sem_init(uv_sem_t* sem, unsigned int value) {
 
 
 void uv_sem_destroy(uv_sem_t* sem) {
-  if (semaphore_destroy(mach_task_self(), *sem))
+  if (semaphore_destroy(mach_task_self(), *sem) != KERN_SUCCESS)
     abort();
 }
 
 
 void uv_sem_post(uv_sem_t* sem) {
-  if (semaphore_signal(*sem))
+  if (semaphore_signal(*sem) != KERN_SUCCESS)
     abort();
 }
 
 
 void uv_sem_wait(uv_sem_t* sem) {
-  if (semaphore_wait(*sem))
-    abort();
+  int r;
+
+  do
+    r = semaphore_wait(*sem);
+  while (r == KERN_ABORTED);
+
+  if (r != KERN_SUCCESS) abort();
 }
 
 
