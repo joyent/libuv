@@ -1845,14 +1845,14 @@ struct uv_counters_s {
 
 
 struct uv_loop_s {
+  /* User data - use this for whatever. */
+  void* data;
   /* The last error */
   uv_err_t last_err;
   /* Loop reference counting */
   unsigned int active_handles;
   ngx_queue_t handle_queue;
   ngx_queue_t active_reqs;
-  /* User data - use this for whatever. */
-  void* data;
   UV_LOOP_PRIVATE_FIELDS
 };
 
