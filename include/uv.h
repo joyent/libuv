@@ -927,8 +927,8 @@ UV_EXTERN uv_handle_type uv_guess_handle(uv_file file);
 struct uv_pipe_s {
   UV_HANDLE_FIELDS
   UV_STREAM_FIELDS
-  UV_PIPE_PRIVATE_FIELDS
   int ipc; /* non-zero if this pipe is used for passing handles */
+  UV_PIPE_PRIVATE_FIELDS
 };
 
 /*
@@ -1627,8 +1627,8 @@ UV_EXTERN int uv_fs_poll_stop(uv_fs_poll_t* handle);
 struct uv_signal_s {
   UV_HANDLE_FIELDS
   uv_signal_cb signal_cb;
-  UV_SIGNAL_PRIVATE_FIELDS
   int signum;
+  UV_SIGNAL_PRIVATE_FIELDS
 };
 
 /* These functions are no-ops on Windows. */
@@ -1846,7 +1846,6 @@ struct uv_counters_s {
 
 
 struct uv_loop_s {
-  UV_LOOP_PRIVATE_FIELDS
   /* The last error */
   uv_err_t last_err;
   /* Loop reference counting */
@@ -1855,6 +1854,7 @@ struct uv_loop_s {
   ngx_queue_t active_reqs;
   /* User data - use this for whatever. */
   void* data;
+  UV_LOOP_PRIVATE_FIELDS
 };
 
 
