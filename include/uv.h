@@ -352,13 +352,13 @@ UV_EXTERN const char* uv_err_name(uv_err_t err);
   void* data;                                                                 \
   /* private */                                                               \
   ngx_queue_t active_queue;                                                   \
-  UV_REQ_PRIVATE_FIELDS                                                       \
   /* read-only */                                                             \
   uv_req_type type;                                                           \
 
 /* Abstract base class of all requests. */
 struct uv_req_s {
   UV_REQ_FIELDS
+  UV_REQ_PRIVATE_FIELDS
 };
 
 
@@ -381,6 +381,7 @@ struct uv_shutdown_s {
   UV_REQ_FIELDS
   uv_stream_t* handle;
   uv_shutdown_cb cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_SHUTDOWN_PRIVATE_FIELDS
 };
 
@@ -565,6 +566,7 @@ struct uv_write_s {
   uv_write_cb cb;
   uv_stream_t* send_handle;
   uv_stream_t* handle;
+  UV_REQ_PRIVATE_FIELDS
   UV_WRITE_PRIVATE_FIELDS
 };
 
@@ -642,6 +644,7 @@ struct uv_connect_s {
   UV_REQ_FIELDS
   uv_connect_cb cb;
   uv_stream_t* handle;
+  UV_REQ_PRIVATE_FIELDS
   UV_CONNECT_PRIVATE_FIELDS
 };
 
@@ -694,6 +697,7 @@ struct uv_udp_send_s {
   UV_REQ_FIELDS
   uv_udp_t* handle;
   uv_udp_send_cb cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_UDP_SEND_PRIVATE_FIELDS
 };
 
@@ -1164,6 +1168,7 @@ struct uv_getaddrinfo_s {
   UV_REQ_FIELDS
   /* read-only */
   uv_loop_t* loop;
+  UV_REQ_PRIVATE_FIELDS
   UV_GETADDRINFO_PRIVATE_FIELDS
 };
 
@@ -1336,6 +1341,7 @@ struct uv_work_s {
   uv_loop_t* loop;
   uv_work_cb work_cb;
   uv_after_work_cb after_work_cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_WORK_PRIVATE_FIELDS
 };
 
@@ -1441,6 +1447,7 @@ struct uv_fs_s {
   void* ptr;
   const char* path;
   uv_err_code errorno;
+  UV_REQ_PRIVATE_FIELDS
   UV_FS_PRIVATE_FIELDS
 };
 
