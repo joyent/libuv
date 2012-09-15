@@ -358,7 +358,6 @@ UV_EXTERN const char* uv_err_name(uv_err_t err);
 /* Abstract base class of all requests. */
 struct uv_req_s {
   UV_REQ_FIELDS
-  UV_REQ_PRIVATE_FIELDS
 };
 
 
