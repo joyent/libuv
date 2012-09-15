@@ -477,8 +477,7 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   uv_idle_cb idle_cb;
 
 #define UV_HANDLE_PRIVATE_FIELDS                                              \
-  uv_handle_t* endgame_next;                                                  \
-  unsigned int flags;
+  uv_handle_t* endgame_next;
 
 #define UV_GETADDRINFO_PRIVATE_FIELDS                                         \
   uv_getaddrinfo_cb getaddrinfo_cb;                                           \
