@@ -955,9 +955,16 @@ done:
 
 static uv_err_t uv__kill(HANDLE process_handle, int signum) {
   switch (signum) {
+    case SIGINT:
+    case SIGBREAK:
+    case SIGHUP: {
+      if ((process_handle == GetCurrentProcess()) && uv__signal_dispatch(signum)) {
+        return uv_ok_;
+      }
+    }
+
     case SIGTERM:
-    case SIGKILL:
-    case SIGINT: {
+    case SIGKILL: {
       /* Unconditionally terminate the process. On Windows, killed processes */
       /* normally return 1. */
       DWORD error, status;
