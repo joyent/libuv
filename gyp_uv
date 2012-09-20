@@ -45,6 +45,9 @@ if __name__ == '__main__':
     args.append(os.path.join(uv_root, 'uv.gyp'))
     common_fn  = os.path.join(uv_root, 'common.gypi')
     options_fn = os.path.join(uv_root, 'options.gypi')
+    # we force vs 2010 over 2008 which would otherwise be the default for gyp
+    if not os.environ.get('GYP_MSVS_VERSION'):
+      os.environ['GYP_MSVS_VERSION'] = '2010'
   else:
     args.append(os.path.join(os.path.abspath(uv_root), 'uv.gyp'))
     common_fn  = os.path.join(os.path.abspath(uv_root), 'common.gypi')
