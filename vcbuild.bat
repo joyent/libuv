@@ -17,6 +17,8 @@ set target=Build
 set noprojgen=
 set nobuild=
 set run=
+set platform=x86
+set library=static
 
 :next-arg
 if "%1"=="" goto args-done
@@ -27,10 +29,38 @@ if /i "%1"=="bench"        set run=run-benchmarks.exe&goto arg-ok
 if /i "%1"=="clean"        set target=Clean&goto arg-ok
 if /i "%1"=="noprojgen"    set noprojgen=1&goto arg-ok
 if /i "%1"=="nobuild"      set nobuild=1&goto arg-ok
+if /i "%1"=="x64"		   set platform=x64&goto arg-ok
+if /i "%1"=="x86"		   set platform=x86&goto arg-ok
+if /i "%1"=="shared"	   set library=shared&goto arg-ok
+if /i "%1"=="static"	   set library=static&goto arg-ok
 :arg-ok
 shift
 goto next-arg
 :args-done
+
+set vcplatform=x86
+if "%platform%"=="x64" set vcplatform=amd64
+
+:vc-set-2010
+if not defined VS100COMNTOOLS goto vc-set-2008
+if not exist "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2008
+call "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" %vcplatform%
+set GYP_MSVS_VERSION=2010
+goto vc-set-end
+
+:vc-set-2008
+@rem libuv doesn't build on Visual Studio 2008 :-(
+@rem anyway if it will ever will, this script support it
+if not defined VS90COMNTOOLS goto vc-set-notfound
+if not exist "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-notfound
+call "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" %vcplatform%
+set GYP_MSVS_VERSION=2008
+goto vc-set-end
+
+:vc-set-notfound
+echo Warning: Visual Studio not found
+:vc-set-end
+
 
 if not "%config%"=="" goto project-gen
 if "%run%"=="run-tests.exe" set config=Debug& goto project-gen
@@ -55,7 +85,15 @@ echo manually install gyp into %~dp0build\gyp.
 goto exit
 
 :have_gyp
-python gyp_uv
+set gypplatform=ia32
+if "%platform%"=="x64" set gypplatform=x64
+set gyplibrary=static_library
+if "%library%"=="shared" set gyplibrary=shared_library
+
+del *.vcproj
+del *.sln
+del %config%
+python gyp_uv -Dtarget_arch=%gypplatform% -Dlibrary=%gyplibrary%
 if errorlevel 1 goto create-msvs-files-failed
 if not exist uv.sln goto create-msvs-files-failed
 echo Project files generated.
@@ -64,12 +102,7 @@ echo Project files generated.
 @rem Skip project generation if requested.
 if defined nobuild goto run
 
-@rem If not running in the VS build env, try to start it. If that fails, bail
-@rem out.
-if defined VCINSTALLDIR goto msbuild-found
-if not defined VS100COMNTOOLS goto msbuild-not-found
-if not exist "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" goto msbuild-not-found
-call "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat"
+@rem Check if VS build env is available
 if not defined VCINSTALLDIR goto msbuild-not-found
 goto msbuild-found
 
@@ -79,7 +112,9 @@ goto run
 
 @rem Build the sln with msbuild.
 :msbuild-found
-msbuild uv.sln /t:%target% /p:Configuration=%config% /clp:NoSummary;NoItemAndPropertyList;Verbosity=minimal /nologo
+set buildplatform=WIN32
+if "%platform%"=="x64" set buildplatform=x64
+msbuild uv.sln /t:%target% /p:Configuration=%config% /p:Platform="%buildplatform%" /clp:NoSummary;NoItemAndPropertyList;Verbosity=minimal /nologo
 if errorlevel 1 goto exit
 
 :run
@@ -95,7 +130,7 @@ echo Failed to create vc project files.
 goto exit
 
 :help
-echo vcbuild.bat [debug/release] [test/bench] [clean] [noprojgen] [nobuild]
+echo vcbuild.bat [debug/release] [test/bench] [clean] [noprojgen] [nobuild] [x86/x64] [static/shared]
 echo Examples:
 echo   vcbuild.bat              : builds debug build
 echo   vcbuild.bat test         : builds debug build and runs tests
