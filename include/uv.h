@@ -352,7 +352,6 @@ UV_EXTERN const char* uv_err_name(uv_err_t err);
   void* data;                                                                 \
   /* private */                                                               \
   ngx_queue_t active_queue;                                                   \
-  UV_REQ_PRIVATE_FIELDS                                                       \
   /* read-only */                                                             \
   uv_req_type type;                                                           \
 
@@ -381,6 +380,7 @@ struct uv_shutdown_s {
   UV_REQ_FIELDS
   uv_stream_t* handle;
   uv_shutdown_cb cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_SHUTDOWN_PRIVATE_FIELDS
 };
 
@@ -395,7 +395,8 @@ struct uv_shutdown_s {
   uv_handle_type type;                                                        \
   /* private */                                                               \
   ngx_queue_t handle_queue;                                                   \
-  UV_HANDLE_PRIVATE_FIELDS                                                    \
+  int flags;                                                                  \
+  uv_handle_t* next_closing;
 
 /* The abstract base class of all handles.  */
 struct uv_handle_s {
@@ -565,6 +566,7 @@ struct uv_write_s {
   uv_write_cb cb;
   uv_stream_t* send_handle;
   uv_stream_t* handle;
+  UV_REQ_PRIVATE_FIELDS
   UV_WRITE_PRIVATE_FIELDS
 };
 
@@ -594,6 +596,7 @@ UV_EXTERN int uv_is_closing(const uv_handle_t* handle);
 struct uv_tcp_s {
   UV_HANDLE_FIELDS
   UV_STREAM_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_TCP_PRIVATE_FIELDS
 };
 
@@ -647,6 +650,7 @@ struct uv_connect_s {
   UV_REQ_FIELDS
   uv_connect_cb cb;
   uv_stream_t* handle;
+  UV_REQ_PRIVATE_FIELDS
   UV_CONNECT_PRIVATE_FIELDS
 };
 
@@ -691,6 +695,7 @@ typedef void (*uv_udp_recv_cb)(uv_udp_t* handle, ssize_t nread, uv_buf_t buf,
 /* uv_udp_t is a subclass of uv_handle_t */
 struct uv_udp_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_UDP_PRIVATE_FIELDS
 };
 
@@ -699,6 +704,7 @@ struct uv_udp_send_s {
   UV_REQ_FIELDS
   uv_udp_t* handle;
   uv_udp_send_cb cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_UDP_SEND_PRIVATE_FIELDS
 };
 
@@ -888,6 +894,7 @@ UV_EXTERN int uv_udp_recv_stop(uv_udp_t* handle);
 struct uv_tty_s {
   UV_HANDLE_FIELDS
   UV_STREAM_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_TTY_PRIVATE_FIELDS
 };
 
@@ -937,8 +944,9 @@ UV_EXTERN uv_handle_type uv_guess_handle(uv_file file);
 struct uv_pipe_s {
   UV_HANDLE_FIELDS
   UV_STREAM_FIELDS
-  UV_PIPE_PRIVATE_FIELDS
   int ipc; /* non-zero if this pipe is used for passing handles */
+  UV_HANDLE_PRIVATE_FIELDS
+  UV_PIPE_PRIVATE_FIELDS
 };
 
 /*
@@ -997,6 +1005,7 @@ UV_EXTERN void uv_pipe_pending_instances(uv_pipe_t* handle, int count);
 struct uv_poll_s {
   UV_HANDLE_FIELDS
   uv_poll_cb poll_cb;
+  UV_HANDLE_PRIVATE_FIELDS
   UV_POLL_PRIVATE_FIELDS
 };
 
@@ -1042,6 +1051,7 @@ UV_EXTERN int uv_poll_stop(uv_poll_t* handle);
  */
 struct uv_prepare_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_PREPARE_PRIVATE_FIELDS
 };
 
@@ -1060,6 +1070,7 @@ UV_EXTERN int uv_prepare_stop(uv_prepare_t* prepare);
  */
 struct uv_check_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_CHECK_PRIVATE_FIELDS
 };
 
@@ -1080,6 +1091,7 @@ UV_EXTERN int uv_check_stop(uv_check_t* check);
  */
 struct uv_idle_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_IDLE_PRIVATE_FIELDS
 };
 
@@ -1102,6 +1114,7 @@ UV_EXTERN int uv_idle_stop(uv_idle_t* idle);
  */
 struct uv_async_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_ASYNC_PRIVATE_FIELDS
 };
 
@@ -1123,6 +1136,7 @@ UV_EXTERN int uv_async_send(uv_async_t* async);
  */
 struct uv_timer_s {
   UV_HANDLE_FIELDS
+  UV_HANDLE_PRIVATE_FIELDS
   UV_TIMER_PRIVATE_FIELDS
 };
 
@@ -1174,6 +1188,7 @@ struct uv_getaddrinfo_s {
   UV_REQ_FIELDS
   /* read-only */
   uv_loop_t* loop;
+  UV_REQ_PRIVATE_FIELDS
   UV_GETADDRINFO_PRIVATE_FIELDS
 };
 
@@ -1319,6 +1334,7 @@ struct uv_process_s {
   UV_HANDLE_FIELDS
   uv_exit_cb exit_cb;
   int pid;
+  UV_HANDLE_PRIVATE_FIELDS
   UV_PROCESS_PRIVATE_FIELDS
 };
 
@@ -1346,6 +1362,7 @@ struct uv_work_s {
   uv_loop_t* loop;
   uv_work_cb work_cb;
   uv_after_work_cb after_work_cb;
+  UV_REQ_PRIVATE_FIELDS
   UV_WORK_PRIVATE_FIELDS
 };
 
@@ -1451,6 +1468,7 @@ struct uv_fs_s {
   void* ptr;
   const char* path;
   uv_err_code errorno;
+  UV_REQ_PRIVATE_FIELDS
   UV_FS_PRIVATE_FIELDS
 };
 
@@ -1553,6 +1571,7 @@ enum uv_fs_event {
 struct uv_fs_event_s {
   UV_HANDLE_FIELDS
   char* filename;
+  UV_HANDLE_PRIVATE_FIELDS
   UV_FS_EVENT_PRIVATE_FIELDS
 };
 
@@ -1574,6 +1593,7 @@ struct uv_fs_poll_s {
              + sizeof(uv_fs_t*)
              + sizeof(uv_statbuf_t)
              - sizeof(void*)];
+  UV_HANDLE_PRIVATE_FIELDS
 };
 
 UV_EXTERN int uv_fs_poll_init(uv_loop_t* loop, uv_fs_poll_t* handle);
@@ -1637,8 +1657,9 @@ UV_EXTERN int uv_fs_poll_stop(uv_fs_poll_t* handle);
 struct uv_signal_s {
   UV_HANDLE_FIELDS
   uv_signal_cb signal_cb;
-  UV_SIGNAL_PRIVATE_FIELDS
   int signum;
+  UV_HANDLE_PRIVATE_FIELDS
+  UV_SIGNAL_PRIVATE_FIELDS
 };
 
 /* These functions are no-ops on Windows. */
