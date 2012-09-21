@@ -115,6 +115,7 @@ TEST_DECLARE   (pipe_ref4)
 TEST_DECLARE   (process_ref)
 TEST_DECLARE   (active)
 TEST_DECLARE   (async)
+TEST_DECLARE   (embed)
 TEST_DECLARE   (get_currentexe)
 TEST_DECLARE   (process_title)
 TEST_DECLARE   (cwd_and_chdir)
@@ -340,6 +341,7 @@ TASK_LIST_START
   TEST_ENTRY  (active)
 
   TEST_ENTRY  (async)
+  TEST_ENTRY  (embed)
 
   TEST_ENTRY  (get_currentexe)
 

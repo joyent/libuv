@@ -571,3 +571,20 @@ void uv_free_interface_addresses(uv_interface_address_t* addresses,
 
   free(addresses);
 }
+
+
+void uv_wait(uv_loop_t* loop, int64_t timeout) {
+  unsigned int max_timeout;
+  int r;
+  int fd;
+
+  max_timeout = uv__poll_timeout(loop);
+
+  if (max_timeout != UINT_MAX && (timeout == -1 || timeout > max_timeout))
+    timeout = max_timeout;
+
+  fd = ev_backend_fd(loop->ev);
+  do {
+    r = uv__epoll_wait(fd, NULL, 0, timeout);
+  } while (r == -1 && errno == EINTR);
+}

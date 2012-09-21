@@ -29,6 +29,7 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <sys/event.h>
+#include <sys/time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <time.h>
@@ -142,4 +143,27 @@ void uv__fs_event_close(uv_fs_event_t* handle) {
   free(handle->filename);
   close(handle->fd);
   handle->fd = -1;
+}
+
+
+void uv_wait(uv_loop_t* loop, int64_t timeout) {
+  struct timespec ts;
+  unsigned int max_timeout;
+  int r;
+  int fd;
+
+  max_timeout = uv__poll_timeout(loop);
+
+  if (max_timeout != UINT_MAX && (timeout == -1 || timeout > max_timeout))
+    timeout = max_timeout;
+
+  ts.tv_sec = timeout / 1000;
+  ts.tv_nsec = (timeout % 1000) * 1000000;
+
+  fd = ev_backend_fd(loop->ev);
+  do {
+    r = kevent(fd, NULL, 0, NULL, 0, timeout == -1 ? NULL : &ts);
+  } while (r == -1 && errno == EINTR);
+
+  // Ignore other errors
 }

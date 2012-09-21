@@ -282,3 +282,8 @@ int uv_run(uv_loop_t* loop) {
   assert(!UV_LOOP_ALIVE((loop)));
   return 0;
 }
+
+
+void uv_wait(uv_loop_t* loop, int64_t timeout) {
+  assert(0 && "implement me");
+}

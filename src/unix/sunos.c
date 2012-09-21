@@ -492,3 +492,8 @@ void uv_free_interface_addresses(uv_interface_address_t* addresses,
 
   free(addresses);
 }
+
+
+void uv_wait(uv_loop_t* loop, int64_t timeout) {
+  assert(0 && "implement me");
+}
