@@ -208,6 +208,28 @@ typedef HANDLE uv_sem_t;
 
 typedef CRITICAL_SECTION uv_mutex_t;
 
+/* This condition variable implementation is based on the SetEvent solution
+ * (section 3.2) at http://www.cs.wustl.edu/~schmidt/win32-cv-1.html
+ * We could not use the SignalObjectAndWait solution (section 3.4) because
+ * it want the 2nd argument (type uv_mutex_t) of uv_cond_wait() and
+ * uv_cond_timedwait() to be HANDLEs, but we use CRITICAL_SECTIONs.
+ */
+
+#define UV_COND_SIGNAL     0
+#define UV_COND_BROADCAST  1
+#define UV_COND_MAX_EVENTS 2
+
+typedef struct uv_cond_t {
+  /* Count of the number of waiters. */
+  unsigned int waiters_count;
+
+  /* Serialize access to <waiters_count>. */
+  HANDLE waiters_count_lock;
+
+  /* Signal and broadcast event HANDLEs. */
+  HANDLE events[UV_COND_MAX_EVENTS];
+} uv_cond_t;
+
 typedef union {
   /* srwlock_ has type SRWLOCK, but not all toolchains define this type in */
   /* windows.h. */

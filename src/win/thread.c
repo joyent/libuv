@@ -365,3 +365,141 @@ inline static int uv__rwlock_fallback_trywrlock(uv_rwlock_t* rwlock) {
 inline static void uv__rwlock_fallback_wrunlock(uv_rwlock_t* rwlock) {
   uv_mutex_unlock(&rwlock->fallback_.write_mutex_);
 }
+
+
+/* This condition variable implementation is based on the SetEvent solution
+ * (section 3.2) at http://www.cs.wustl.edu/~schmidt/win32-cv-1.html
+ * We could not use the SignalObjectAndWait solution (section 3.4) because
+ * it want the 2nd argument (type uv_mutex_t) of uv_cond_wait() and
+ * uv_cond_timedwait() to be HANDLEs, but we use CRITICAL_SECTIONs.
+ */
+
+void uv_cond_init(uv_cond_t* cond) {
+  /* Initialize the count to 0.
+  cond->waiters_count = 0;
+
+  cond->waiters_count_lock = CreateMutex(NULL, FALSE, NULL);
+  if (!cond->waiters_count_lock)
+    abort();
+
+  /* Create an auto-reset event. */
+  cond->events[UV_COND_SIGNAL] = CreateEvent(
+      NULL,  /* no security */
+      FALSE, /* auto-reset event */
+      FALSE, /* non-signaled initially */
+      NULL); /* unnamed */
+  if (!cond->events[UV_COND_SIGNAL])
+    abort();
+
+  /* Create a manual-reset event. */
+  cond->events[UV_COND_BROADCAST] = CreateEvent(
+      NULL,  /* no security */
+      TRUE,  /* manual-reset */
+      FALSE, /* non-signaled initially */
+      NULL); /* unnamed */
+  if (!cond->events[UV_COND_BROADCAST])
+    abort();
+}
+
+
+void uv_cond_destroy(uv_cond_t* cond) {
+  if (!CloseHandle(cond->events[UV_COND_BROADCAST]))
+    abort();
+  if (!CloseHandle(cond->events[UV_COND_SIGNAL]))
+    abort();
+  if (!CloseHandle(cond->waiters_count_lock)) {
+    /* Note: I don't know why but I always get ERROR_INVALID_HANDLE here.
+     * I neglect it.
+     */
+    if (GetLastError() != ERROR_INVALID_HANDLE)
+      abort();
+  }
+}
+
+
+void uv_cond_signal(uv_cond_t* cond) {
+  int have_waiters;
+  /* Avoid race conditions. */
+  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  have_waiters = cond->waiters_count > 0;
+  ReleaseMutex(cond->waiters_count_lock);
+
+  if (have_waiters)
+    SetEvent(cond->events[UV_COND_SIGNAL]);
+}
+
+
+void uv_cond_broadcast(uv_cond_t* cond) {
+  int have_waiters;
+  /* Avoid race conditions. */
+  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  have_waiters = cond->waiters_count > 0;
+  ReleaseMutex(cond->waiters_count_lock);
+
+  if (have_waiters)
+    SetEvent(cond->events[UV_COND_BROADCAST]);
+}
+
+
+static int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
+    DWORD dwMilliseconds) {
+  DWORD result;
+  int last_waiter;
+
+  /* Avoid race conditions. */
+  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  cond->waiters_count++;
+  ReleaseMutex(cond->waiters_count_lock);
+
+  /* It's ok to release the <mutex> here since Win32
+   * manual-reset events maintain state when used with
+   * <SetEvent>.  This avoids the "lost wakeup" bug...
+   */
+  uv_mutex_unlock(mutex);
+
+  /* Wait for either event to become signaled due to <pthread_cond_signal>
+   * being called or <pthread_cond_broadcast> being called.
+   */
+  result = WaitForMultipleObjects(2, cond->events, FALSE, dwMilliseconds);
+
+  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  cond->waiters_count--;
+  last_waiter = result == WAIT_OBJECT_0 + UV_COND_BROADCAST
+      && cond->waiters_count == 0;
+  ReleaseMutex(cond->waiters_count_lock);
+
+  /* Some thread called <pthread_cond_broadcast>. */
+  if (last_waiter) {
+    /* We're the last waiter to be notified or to stop waiting, so
+     * reset the manual event.
+     */
+    ResetEvent(cond->events[UV_COND_BROADCAST]);
+  }
+
+  /* Reacquire the <mutex>. */
+  uv_mutex_lock(mutex);
+
+  if (result == WAIT_FAILED)
+    return UV_UNKNOWN;
+  else if (result == WAIT_TIMEOUT)
+    return UV_ETIMEDOUT;
+  else
+    return UV_OK;
+}
+
+
+void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
+  int r;
+
+  r = uv_cond_wait_helper(cond, mutex, INFINITE);
+  if (r)
+    abort();
+}
+
+
+int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
+    uint64_t timeout) {
+  int r;
+  r = uv_cond_wait_helper(cond, mutex, (DWORD)(timeout / 1e6));
+  return r;
+}
