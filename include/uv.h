@@ -1807,15 +1807,22 @@ UV_EXTERN int uv_cond_init(uv_cond_t* cond);
 UV_EXTERN void uv_cond_destroy(uv_cond_t* cond);
 UV_EXTERN void uv_cond_signal(uv_cond_t* cond);
 UV_EXTERN void uv_cond_broadcast(uv_cond_t* cond);
-UV_EXTERN void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex);
-/*
- * uv_cond_timedwait returns 0 for success or -1 on timeout,
- * aborts when other errors happen.
+/* Waits on a condition variable without a timeout.
  *
- * Note: uv_cond_timedwait takes a relative timeout, not an absolute time.
- * pthread_cond_timedwait takes an absolute time so that it is handy to
- * call pthread_cond_timedwait in a loop. However, SleepConditionVariableCS
- * in Windows takes an relative time.
+ * Note:
+ * 1. callers should be prepared to deal with spurious wakeups.
+ */
+UV_EXTERN void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex);
+/* Waits on a condition variable with a timeout.
+ * Returns 0 for success or -1 on timeout, * aborts when other errors happen.
+ *
+ * Note:
+ * 1. callers should be prepared to deal with spurious wakeups.
+ * 2. the granularity of timeout on Windows is never less than one millisecond.
+ * 3. uv_cond_timedwait takes a relative timeout, not an absolute time.
+ *    pthread_cond_timedwait takes an absolute time so that it is handy to
+ *    call pthread_cond_timedwait in a loop. However, SleepConditionVariableCS
+ *    in Windows takes an relative time.
  */
 UV_EXTERN int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
     uint64_t timeout);
