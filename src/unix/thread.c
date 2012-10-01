@@ -262,10 +262,25 @@ int uv_sem_trywait(uv_sem_t* sem) {
 #endif /* defined(__APPLE__) && defined(__MACH__) */
 
 int uv_cond_init(uv_cond_t* cond) {
-  if (pthread_cond_init(cond, NULL))
+  pthread_condattr_t attr;
+
+  if (pthread_condattr_init(&attr))
+    return -1;
+
+  if (pthread_condattr_setclock(&attr, CLOCK_MONOTONIC))
+    goto error;
+
+  if (pthread_cond_init(cond, &attr))
+    goto error;
+
+  if (pthread_condattr_destroy(&attr))
     return -1;
   else
     return 0;
+
+error:
+  pthread_condattr_destroy(&attr);
+  return -1;
 }
 
 void uv_cond_destroy(uv_cond_t* cond) {
@@ -293,7 +308,7 @@ int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex, uint64_t timeout) {
   struct timespec ts;
   uint64_t abstime;
 
-  abstime = uv_realtime() + timeout;
+  abstime = uv_hrtime() + timeout;
   ts.tv_sec = abstime / NANOSEC;
   ts.tv_nsec = abstime % NANOSEC;
   r = pthread_cond_timedwait(cond, mutex, &ts);

@@ -264,6 +264,4 @@ typedef struct {
   uv_fs_event_cb cb;                                                          \
   UV_PLATFORM_FS_EVENT_FIELDS                                                 \
 
-UV_EXTERN extern uint64_t uv_realtime(void);
-
 #endif /* UV_UNIX_H */

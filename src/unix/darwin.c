@@ -207,12 +207,6 @@ uint64_t uv_hrtime() {
 }
 #endif
 
-uint64_t uv_realtime() {
-  CFAbsoluteTime seconds;
-  seconds = CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970;
-  return (uint64_t)(seconds * NANOSEC);
-}
-
 int uv_exepath(char* buffer, size_t* size) {
   uint32_t usize;
   int result;
