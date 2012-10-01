@@ -232,21 +232,13 @@ typedef RTL_CONDITION_VARIABLE CONDITION_VARIABLE, *PCONDITION_VARIABLE;
  * uv_cond_timedwait() to be HANDLEs, but we use CRITICAL_SECTIONs.
  */
 
-#define UV_COND_SIGNAL     0
-#define UV_COND_BROADCAST  1
-#define UV_COND_MAX_EVENTS 2
-
 typedef union {
   CONDITION_VARIABLE cond_var;
   struct {
-    /* Count of the number of waiters. */
     unsigned int waiters_count;
-
-    /* Serialize access to <waiters_count>. */
     CRITICAL_SECTION waiters_count_lock;
-
-    /* Signal and broadcast event HANDLEs. */
-    HANDLE events[UV_COND_MAX_EVENTS];
+    HANDLE signal_event;
+    HANDLE broadcast_event;
   } fallback;
 } uv_cond_t;
 

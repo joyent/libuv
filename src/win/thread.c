@@ -381,27 +381,27 @@ inline int uv_cond_fallback_init(uv_cond_t* cond) {
   InitializeCriticalSection(&cond->fallback.waiters_count_lock);
 
   /* Create an auto-reset event. */
-  cond->fallback.events[UV_COND_SIGNAL] = CreateEvent(
+  cond->fallback.signal_event = CreateEvent(
       NULL,  /* no security */
       FALSE, /* auto-reset event */
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
-  if (!cond->fallback.events[UV_COND_SIGNAL])
+  if (!cond->fallback.signal_event)
     return -1;
 
   /* Create a manual-reset event. */
-  cond->fallback.events[UV_COND_BROADCAST] = CreateEvent(
+  cond->fallback.broadcast_event = CreateEvent(
       NULL,  /* no security */
       TRUE,  /* manual-reset */
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
-  if (!cond->fallback.events[UV_COND_BROADCAST])
+  if (!cond->fallback.broadcast_event)
     goto error;
 
   return 0;
 
 error:
-  CloseHandle(cond->fallback.events[UV_COND_SIGNAL]);
+  CloseHandle(cond->fallback.signal_event);
   return -1;
 }
 
@@ -415,9 +415,9 @@ int uv_cond_init(uv_cond_t* cond) {
 
 
 inline void uv_cond_fallback_destroy(uv_cond_t* cond) {
-  if (!CloseHandle(cond->fallback.events[UV_COND_BROADCAST]))
+  if (!CloseHandle(cond->fallback.broadcast_event))
     abort();
-  if (!CloseHandle(cond->fallback.events[UV_COND_SIGNAL]))
+  if (!CloseHandle(cond->fallback.signal_event))
     abort();
   DeleteCriticalSection(&cond->fallback.waiters_count_lock);
 }
@@ -440,7 +440,7 @@ inline void uv_cond_fallback_signal(uv_cond_t* cond) {
   LeaveCriticalSection(&cond->fallback.waiters_count_lock);
 
   if (have_waiters)
-    SetEvent(cond->fallback.events[UV_COND_SIGNAL]);
+    SetEvent(cond->fallback.signal_event);
 }
 
 void uv_cond_signal(uv_cond_t* cond) {
@@ -461,7 +461,7 @@ inline void uv_cond_fallback_broadcast(uv_cond_t* cond) {
   LeaveCriticalSection(&cond->fallback.waiters_count_lock);
 
   if (have_waiters)
-    SetEvent(cond->fallback.events[UV_COND_BROADCAST]);
+    SetEvent(cond->fallback.broadcast_event);
 }
 
 void uv_cond_broadcast(uv_cond_t* cond) {
@@ -493,12 +493,15 @@ inline int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
   /* Wait for either event to become signaled due to <pthread_cond_signal>
    * being called or <pthread_cond_broadcast> being called.
    */
-  result = WaitForMultipleObjects(2, cond->fallback.events, FALSE,
-      dwMilliseconds);
+  HANDLE handles[2] = {
+    cond->fallback.signal_event,
+    cond->fallback.broadcast_event
+  };
+  result = WaitForMultipleObjects(2, handles, FALSE, dwMilliseconds);
 
   EnterCriticalSection(&cond->fallback.waiters_count_lock);
   cond->fallback.waiters_count--;
-  last_waiter = result == WAIT_OBJECT_0 + UV_COND_BROADCAST
+  last_waiter = result == WAIT_OBJECT_0 + 1
       && cond->fallback.waiters_count == 0;
   LeaveCriticalSection(&cond->fallback.waiters_count_lock);
 
@@ -507,13 +510,13 @@ inline int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
     /* We're the last waiter to be notified or to stop waiting, so
      * reset the manual event.
      */
-    ResetEvent(cond->fallback.events[UV_COND_BROADCAST]);
+    ResetEvent(cond->fallback.broadcast_event);
   }
 
   /* Reacquire the <mutex>. */
   uv_mutex_lock(mutex);
 
-  if (result == WAIT_OBJECT_0 || result == WAIT_OBJECT_0 + UV_COND_BROADCAST)
+  if (result == WAIT_OBJECT_0 || result == WAIT_OBJECT_0 + 1)
     return 0;
 
   if (result == WAIT_TIMEOUT)
