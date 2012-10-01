@@ -1803,7 +1803,7 @@ UV_EXTERN int uv_sem_trywait(uv_sem_t* sem);
 /*
  * Same goes for the condition variable functions.
  */
-UV_EXTERN void uv_cond_init(uv_cond_t* cond);
+UV_EXTERN int uv_cond_init(uv_cond_t* cond);
 UV_EXTERN void uv_cond_destroy(uv_cond_t* cond);
 UV_EXTERN void uv_cond_signal(uv_cond_t* cond);
 UV_EXTERN void uv_cond_broadcast(uv_cond_t* cond);

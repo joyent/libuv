@@ -374,13 +374,13 @@ inline static void uv__rwlock_fallback_wrunlock(uv_rwlock_t* rwlock) {
  * uv_cond_timedwait() to be HANDLEs, but we use CRITICAL_SECTIONs.
  */
 
-void uv_cond_init(uv_cond_t* cond) {
-  /* Initialize the count to 0.
+int uv_cond_init(uv_cond_t* cond) {
+  /* Initialize the count to 0. */
   cond->waiters_count = 0;
 
   cond->waiters_count_lock = CreateMutex(NULL, FALSE, NULL);
   if (!cond->waiters_count_lock)
-    abort();
+    return -1;
 
   /* Create an auto-reset event. */
   cond->events[UV_COND_SIGNAL] = CreateEvent(
@@ -389,7 +389,7 @@ void uv_cond_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->events[UV_COND_SIGNAL])
-    abort();
+    return -1;
 
   /* Create a manual-reset event. */
   cond->events[UV_COND_BROADCAST] = CreateEvent(
@@ -398,7 +398,9 @@ void uv_cond_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->events[UV_COND_BROADCAST])
-    abort();
+    return -1;
+
+  return 0;
 }
 
 

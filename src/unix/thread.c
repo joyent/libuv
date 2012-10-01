@@ -261,9 +261,11 @@ int uv_sem_trywait(uv_sem_t* sem) {
 
 #endif /* defined(__APPLE__) && defined(__MACH__) */
 
-void uv_cond_init(uv_cond_t* cond) {
+int uv_cond_init(uv_cond_t* cond) {
   if (pthread_cond_init(cond, NULL))
-    abort();
+    return -1;
+  else
+    return 0;
 }
 
 void uv_cond_destroy(uv_cond_t* cond) {

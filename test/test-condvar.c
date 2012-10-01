@@ -57,7 +57,7 @@ TEST_IMPL(condvar_1) {
 
   memset(&wc, 0, sizeof(wc));
 
-  uv_cond_init(&wc.cond);
+  ASSERT(0 == uv_cond_init(&wc.cond));
   ASSERT(0 == uv_mutex_init(&wc.mutex));
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
@@ -82,7 +82,7 @@ TEST_IMPL(condvar_2) {
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
 
-  uv_cond_init(&wc.cond);
+  ASSERT(0 == uv_cond_init(&wc.cond));
   ASSERT(0 == uv_mutex_init(&wc.mutex));
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
@@ -106,7 +106,7 @@ TEST_IMPL(condvar_3) {
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
 
-  uv_cond_init(&wc.cond);
+  ASSERT(0 == uv_cond_init(&wc.cond));
   ASSERT(0 == uv_mutex_init(&wc.mutex));
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
@@ -131,7 +131,7 @@ TEST_IMPL(condvar_4) {
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
 
-  uv_cond_init(&wc.cond);
+  ASSERT(0 == uv_cond_init(&wc.cond));
   ASSERT(0 == uv_mutex_init(&wc.mutex));
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
@@ -155,7 +155,7 @@ TEST_IMPL(condvar_5) {
   memset(&wc, 0, sizeof(wc));
   wc.use_broadcast = 1;
 
-  uv_cond_init(&wc.cond);
+  ASSERT(0 == uv_cond_init(&wc.cond));
   ASSERT(0 == uv_mutex_init(&wc.mutex));
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
