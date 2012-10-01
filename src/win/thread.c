@@ -378,9 +378,7 @@ int uv_cond_init(uv_cond_t* cond) {
   /* Initialize the count to 0. */
   cond->waiters_count = 0;
 
-  cond->waiters_count_lock = CreateMutex(NULL, FALSE, NULL);
-  if (!cond->waiters_count_lock)
-    return -1;
+  InitializeCriticalSection(&cond->waiters_count_lock);
 
   /* Create an auto-reset event. */
   cond->events[UV_COND_SIGNAL] = CreateEvent(
@@ -389,7 +387,7 @@ int uv_cond_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->events[UV_COND_SIGNAL])
-    goto error2;
+    return -1;
 
   /* Create a manual-reset event. */
   cond->events[UV_COND_BROADCAST] = CreateEvent(
@@ -404,8 +402,6 @@ int uv_cond_init(uv_cond_t* cond) {
 
 error:
   CloseHandle(cond->events[UV_COND_SIGNAL]);
-error2:
-  CloseHandle(cond->waiters_count_lock);
   return -1;
 }
 
@@ -415,22 +411,16 @@ void uv_cond_destroy(uv_cond_t* cond) {
     abort();
   if (!CloseHandle(cond->events[UV_COND_SIGNAL]))
     abort();
-  if (!CloseHandle(cond->waiters_count_lock)) {
-    /* Note: I don't know why but I always get ERROR_INVALID_HANDLE here.
-     * I neglect it.
-     */
-    if (GetLastError() != ERROR_INVALID_HANDLE)
-      abort();
-  }
+  DeleteCriticalSection(&cond->waiters_count_lock);
 }
 
 
 void uv_cond_signal(uv_cond_t* cond) {
   int have_waiters;
   /* Avoid race conditions. */
-  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  EnterCriticalSection(&cond->waiters_count_lock);
   have_waiters = cond->waiters_count > 0;
-  ReleaseMutex(cond->waiters_count_lock);
+  LeaveCriticalSection(&cond->waiters_count_lock);
 
   if (have_waiters)
     SetEvent(cond->events[UV_COND_SIGNAL]);
@@ -440,9 +430,9 @@ void uv_cond_signal(uv_cond_t* cond) {
 void uv_cond_broadcast(uv_cond_t* cond) {
   int have_waiters;
   /* Avoid race conditions. */
-  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  EnterCriticalSection(&cond->waiters_count_lock);
   have_waiters = cond->waiters_count > 0;
-  ReleaseMutex(cond->waiters_count_lock);
+  LeaveCriticalSection(&cond->waiters_count_lock);
 
   if (have_waiters)
     SetEvent(cond->events[UV_COND_BROADCAST]);
@@ -455,9 +445,9 @@ static int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
   int last_waiter;
 
   /* Avoid race conditions. */
-  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  EnterCriticalSection(&cond->waiters_count_lock);
   cond->waiters_count++;
-  ReleaseMutex(cond->waiters_count_lock);
+  LeaveCriticalSection(&cond->waiters_count_lock);
 
   /* It's ok to release the <mutex> here since Win32
    * manual-reset events maintain state when used with
@@ -470,11 +460,11 @@ static int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
    */
   result = WaitForMultipleObjects(2, cond->events, FALSE, dwMilliseconds);
 
-  WaitForSingleObject(cond->waiters_count_lock, INFINITE);
+  EnterCriticalSection(&cond->waiters_count_lock);
   cond->waiters_count--;
   last_waiter = result == WAIT_OBJECT_0 + UV_COND_BROADCAST
       && cond->waiters_count == 0;
-  ReleaseMutex(cond->waiters_count_lock);
+  LeaveCriticalSection(&cond->waiters_count_lock);
 
   /* Some thread called <pthread_cond_broadcast>. */
   if (last_waiter) {

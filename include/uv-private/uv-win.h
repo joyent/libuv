@@ -224,7 +224,7 @@ typedef struct uv_cond_t {
   unsigned int waiters_count;
 
   /* Serialize access to <waiters_count>. */
-  HANDLE waiters_count_lock;
+  CRITICAL_SECTION waiters_count_lock;
 
   /* Signal and broadcast event HANDLEs. */
   HANDLE events[UV_COND_MAX_EVENTS];
