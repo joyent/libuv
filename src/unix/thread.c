@@ -297,15 +297,13 @@ int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex, uint64_t timeout) {
   ts.tv_sec = abstime / NANOSEC;
   ts.tv_nsec = abstime % NANOSEC;
   r = pthread_cond_timedwait(cond, mutex, &ts);
-  switch (r) {
-  case 0:
-    return UV_OK;
-  case ETIMEDOUT:
-    return UV_ETIMEDOUT;
-  case EINTR:
-    return UV_EINTR;
-  default:
-    abort();
-    return r;
-  }
+
+  if (r == 0)
+    return 0;
+
+  if (r == ETIMEDOUT)
+    return -1;
+
+  abort();
+  return -1; /* Satisfy the compiler. */
 }

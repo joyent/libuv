@@ -481,27 +481,23 @@ static int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
   /* Reacquire the <mutex>. */
   uv_mutex_lock(mutex);
 
-  if (result == WAIT_FAILED)
-    return UV_UNKNOWN;
-  else if (result == WAIT_TIMEOUT)
-    return UV_ETIMEDOUT;
-  else
-    return UV_OK;
+  if (result == WAIT_OBJECT_0 || result == WAIT_OBJECT_0 + UV_COND_BROADCAST)
+    return 0;
+
+  if (result == WAIT_TIMEOUT)
+    return -1;
+
+  abort();
+  return -1; /* Satisfy the compiler. */
 }
 
 
 void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
-  int r;
-
-  r = uv_cond_wait_helper(cond, mutex, INFINITE);
-  if (r)
-    abort();
+  uv_cond_wait_helper(cond, mutex, INFINITE);
 }
 
 
 int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
     uint64_t timeout) {
-  int r;
-  r = uv_cond_wait_helper(cond, mutex, (DWORD)(timeout / 1e6));
-  return r;
+  return uv_cond_wait_helper(cond, mutex, (DWORD)(timeout / 1e6));
 }

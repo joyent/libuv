@@ -1809,8 +1809,8 @@ UV_EXTERN void uv_cond_signal(uv_cond_t* cond);
 UV_EXTERN void uv_cond_broadcast(uv_cond_t* cond);
 UV_EXTERN void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex);
 /*
- * uv_cond_timedwait returns UV_OK, UV_ETIMEDOUT or UV_EINTR and aborts if
- * other errors happen.
+ * uv_cond_timedwait returns 0 for success or -1 on timeout,
+ * aborts when other errors happen.
  *
  * Note: uv_cond_timedwait takes a relative timeout, not an absolute time.
  * pthread_cond_timedwait takes an absolute time so that it is handy to
