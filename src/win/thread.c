@@ -499,7 +499,8 @@ static int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
 
 
 void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
-  uv_cond_wait_helper(cond, mutex, INFINITE);
+  if (uv_cond_wait_helper(cond, mutex, INFINITE))
+    abort();
 }
 
 
