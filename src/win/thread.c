@@ -389,7 +389,7 @@ int uv_cond_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->events[UV_COND_SIGNAL])
-    return -1;
+    goto error2;
 
   /* Create a manual-reset event. */
   cond->events[UV_COND_BROADCAST] = CreateEvent(
@@ -398,9 +398,15 @@ int uv_cond_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->events[UV_COND_BROADCAST])
-    return -1;
+    goto error;
 
   return 0;
+
+error:
+  CloseHandle(cond->events[UV_COND_SIGNAL]);
+error2:
+  CloseHandle(cond->waiters_count_lock);
+  return -1;
 }
 
 
