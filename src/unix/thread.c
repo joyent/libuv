@@ -268,17 +268,19 @@ int uv_cond_init(uv_cond_t* cond) {
     return -1;
 
   if (pthread_condattr_setclock(&attr, CLOCK_MONOTONIC))
-    goto error;
+    goto error2;
 
   if (pthread_cond_init(cond, &attr))
-    goto error;
+    goto error2;
 
   if (pthread_condattr_destroy(&attr))
-    return -1;
-  else
-    return 0;
+    goto error;
+
+  return 0;
 
 error:
+  pthread_cond_destroy(cond);
+error2:
   pthread_condattr_destroy(&attr);
   return -1;
 }
