@@ -425,7 +425,7 @@ error:
 }
 
 inline static int uv_cond_condvar_init(uv_cond_t* cond) {
-  pInitializeConditionVariable(cond->cond_var);
+  pInitializeConditionVariable(&cond->cond_var);
   return 0;
 }
 
@@ -469,7 +469,7 @@ inline static void uv_cond_fallback_signal(uv_cond_t* cond) {
 }
 
 inline static void uv_cond_condvar_signal(uv_cond_t* cond) {
-  pWakeConditionVariable(cond->cond_var);
+  pWakeConditionVariable(&cond->cond_var);
 }
 
 void uv_cond_signal(uv_cond_t* cond) {
@@ -492,7 +492,7 @@ inline static void uv_cond_fallback_broadcast(uv_cond_t* cond) {
 }
 
 inline static void uv_cond_condvar_broadcast(uv_cond_t* cond) {
-  pWakeAllConditionVariable(cond->cond_var);
+  pWakeAllConditionVariable(&cond->cond_var);
 }
 
 void uv_cond_broadcast(uv_cond_t* cond) {
@@ -562,7 +562,7 @@ inline static void uv_cond_fallback_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
 }
 
 inline static void uv_cond_condvar_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
-  if (!pSleepConditionVariableCS(cond->cond_var, mutex, INFINITE))
+  if (!pSleepConditionVariableCS(&cond->cond_var, mutex, INFINITE))
     abort();
 }
 
@@ -581,7 +581,7 @@ inline static int uv_cond_fallback_timedwait(uv_cond_t* cond,
 
 inline static int uv_cond_condvar_timedwait(uv_cond_t* cond,
     uv_mutex_t* mutex, uint64_t timeout) {
-  if (pSleepConditionVariableCS(cond->cond_var, mutex, (DWORD)(timeout / 1e6)))
+  if (pSleepConditionVariableCS(&cond->cond_var, mutex, (DWORD)(timeout / 1e6)))
     return 0;
   if (GetLastError() != ERROR_TIMEOUT)
     abort();
