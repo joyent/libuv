@@ -27,6 +27,7 @@
 
 
 #define HAVE_SRWLOCK_API() (pTryAcquireSRWLockShared != NULL)
+#define HAVE_CONDVAR_API() (pInitializeConditionVariable != NULL)
 
 #ifdef _MSC_VER /* msvc */
 # define inline __inline
@@ -54,6 +55,23 @@ inline static void uv__rwlock_fallback_rdunlock(uv_rwlock_t* rwlock);
 inline static void uv__rwlock_fallback_wrlock(uv_rwlock_t* rwlock);
 inline static int uv__rwlock_fallback_trywrlock(uv_rwlock_t* rwlock);
 inline static void uv__rwlock_fallback_wrunlock(uv_rwlock_t* rwlock);
+
+
+inline static int uv_cond_fallback_init(uv_cond_t* cond);
+inline static void uv_cond_fallback_destroy(uv_cond_t* cond);
+inline static void uv_cond_fallback_signal(uv_cond_t* cond);
+inline static void uv_cond_fallback_broadcast(uv_cond_t* cond);
+inline static void uv_cond_fallback_wait(uv_cond_t* cond, uv_mutex_t* mutex);
+inline static int uv_cond_fallback_timedwait(uv_cond_t* cond,
+    uv_mutex_t* mutex, uint64_t timeout);
+
+inline static int uv_cond_condvar_init(uv_cond_t* cond);
+inline static void uv_cond_condvar_destroy(uv_cond_t* cond);
+inline static void uv_cond_condvar_signal(uv_cond_t* cond);
+inline static void uv_cond_condvar_broadcast(uv_cond_t* cond);
+inline static void uv_cond_condvar_wait(uv_cond_t* cond, uv_mutex_t* mutex);
+inline static int uv_cond_condvar_timedwait(uv_cond_t* cond,
+    uv_mutex_t* mutex, uint64_t timeout);
 
 
 static NOINLINE void uv__once_inner(uv_once_t* guard,
@@ -367,6 +385,7 @@ inline static void uv__rwlock_fallback_wrunlock(uv_rwlock_t* rwlock) {
 }
 
 
+
 /* This condition variable implementation is based on the SetEvent solution
  * (section 3.2) at http://www.cs.wustl.edu/~schmidt/win32-cv-1.html
  * We could not use the SignalObjectAndWait solution (section 3.4) because
@@ -374,7 +393,7 @@ inline static void uv__rwlock_fallback_wrunlock(uv_rwlock_t* rwlock) {
  * uv_cond_timedwait() to be HANDLEs, but we use CRITICAL_SECTIONs.
  */
 
-inline int uv_cond_fallback_init(uv_cond_t* cond) {
+inline static int uv_cond_fallback_init(uv_cond_t* cond) {
   /* Initialize the count to 0. */
   cond->fallback.waiters_count = 0;
 
@@ -405,16 +424,20 @@ error:
   return -1;
 }
 
-int uv_cond_init(uv_cond_t* cond) {
-  if (!pInitializeConditionVariable)
-    return uv_cond_fallback_init(cond);
-
+inline static int uv_cond_condvar_init(uv_cond_t* cond) {
   pInitializeConditionVariable(cond->cond_var);
   return 0;
 }
 
+int uv_cond_init(uv_cond_t* cond) {
+  if (HAVE_CONDVAR_API())
+    return uv_cond_condvar_init(cond);
+  else
+    return uv_cond_fallback_init(cond);
+}
 
-inline void uv_cond_fallback_destroy(uv_cond_t* cond) {
+
+inline static void uv_cond_fallback_destroy(uv_cond_t* cond) {
   if (!CloseHandle(cond->fallback.broadcast_event))
     abort();
   if (!CloseHandle(cond->fallback.signal_event))
@@ -422,17 +445,19 @@ inline void uv_cond_fallback_destroy(uv_cond_t* cond) {
   DeleteCriticalSection(&cond->fallback.waiters_count_lock);
 }
 
-void uv_cond_destroy(uv_cond_t* cond) {
-  if (!pInitializeConditionVariable) {
-    uv_cond_fallback_destroy(cond);
-    return;
-  }
-
+inline static void uv_cond_condvar_destroy(uv_cond_t* cond) {
   /* nothing to do */
 }
 
+void uv_cond_destroy(uv_cond_t* cond) {
+  if (HAVE_CONDVAR_API())
+    return uv_cond_condvar_destroy(cond);
+  else
+    return uv_cond_fallback_destroy(cond);
+}
 
-inline void uv_cond_fallback_signal(uv_cond_t* cond) {
+
+inline static void uv_cond_fallback_signal(uv_cond_t* cond) {
   int have_waiters;
   /* Avoid race conditions. */
   EnterCriticalSection(&cond->fallback.waiters_count_lock);
@@ -443,17 +468,19 @@ inline void uv_cond_fallback_signal(uv_cond_t* cond) {
     SetEvent(cond->fallback.signal_event);
 }
 
-void uv_cond_signal(uv_cond_t* cond) {
-  if (!pInitializeConditionVariable) {
-    uv_cond_fallback_signal(cond);
-    return;
-  }
-
+inline static void uv_cond_condvar_signal(uv_cond_t* cond) {
   pWakeConditionVariable(cond->cond_var);
 }
 
+void uv_cond_signal(uv_cond_t* cond) {
+  if (HAVE_CONDVAR_API())
+    uv_cond_condvar_signal(cond);
+  else
+    uv_cond_fallback_signal(cond);
+}
 
-inline void uv_cond_fallback_broadcast(uv_cond_t* cond) {
+
+inline static void uv_cond_fallback_broadcast(uv_cond_t* cond) {
   int have_waiters;
   /* Avoid race conditions. */
   EnterCriticalSection(&cond->fallback.waiters_count_lock);
@@ -464,13 +491,15 @@ inline void uv_cond_fallback_broadcast(uv_cond_t* cond) {
     SetEvent(cond->fallback.broadcast_event);
 }
 
-void uv_cond_broadcast(uv_cond_t* cond) {
-  if (!pInitializeConditionVariable) {
-    uv_cond_fallback_broadcast(cond);
-    return;
-  }
-
+inline static void uv_cond_condvar_broadcast(uv_cond_t* cond) {
   pWakeAllConditionVariable(cond->cond_var);
+}
+
+void uv_cond_broadcast(uv_cond_t* cond) {
+  if (HAVE_CONDVAR_API())
+    uv_cond_condvar_broadcast(cond);
+  else
+    uv_cond_fallback_broadcast(cond);
 }
 
 
@@ -527,37 +556,42 @@ inline int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
 }
 
 
-inline void uv_cond_fallback_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
+inline static void uv_cond_fallback_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
   if (uv_cond_wait_helper(cond, mutex, INFINITE))
     abort();
 }
 
-void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
-  if (!pInitializeConditionVariable) {
-    uv_cond_fallback_wait(cond, mutex);
-    return;
-  }
-
+inline static void uv_cond_condvar_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
   if (!pSleepConditionVariableCS(cond->cond_var, mutex, INFINITE))
     abort();
 }
 
+void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
+  if (HAVE_CONDVAR_API())
+    uv_cond_condvar_wait(cond, mutex);
+  else
+    uv_cond_fallback_wait(cond, mutex);
+}
 
-inline int uv_cond_fallback_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
-    uint64_t timeout) {
+
+inline static int uv_cond_fallback_timedwait(uv_cond_t* cond,
+    uv_mutex_t* mutex, uint64_t timeout) {
   return uv_cond_wait_helper(cond, mutex, (DWORD)(timeout / 1e6));
 }
 
-int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
-    uint64_t timeout) {
-  if (!pInitializeConditionVariable) {
-    uv_cond_fallback_timedwait(cond, mutex, timeout);
-    return;
-  }
-
+inline static int uv_cond_condvar_timedwait(uv_cond_t* cond,
+    uv_mutex_t* mutex, uint64_t timeout) {
   if (pSleepConditionVariableCS(cond->cond_var, mutex, (DWORD)(timeout / 1e6)))
     return 0;
   if (GetLastError() != ERROR_TIMEOUT)
     abort();
   return -1;
+}
+
+int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex,
+    uint64_t timeout) {
+  if (HAVE_CONDVAR_API())
+    return uv_cond_condvar_timedwait(cond, mutex, timeout);
+  else
+    return uv_cond_fallback_timedwait(cond, mutex, timeout);
 }
