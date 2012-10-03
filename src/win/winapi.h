@@ -4429,16 +4429,16 @@ typedef VOID (WINAPI* sReleaseSRWLockExclusive)
 typedef VOID (WINAPI* sInitializeConditionVariable)
              (PCONDITION_VARIABLE ConditionVariable);
 
-typedef WINBOOL (WINAPI* sSleepConditionVariableCS)
-                (PCONDITION_VARIABLE ConditionVariable,
-                 PCRITICAL_SECTION CriticalSection,
-                 DWORD dwMilliseconds);
+typedef BOOL (WINAPI* sSleepConditionVariableCS)
+             (PCONDITION_VARIABLE ConditionVariable,
+              PCRITICAL_SECTION CriticalSection,
+              DWORD dwMilliseconds);
 
-typedef WINBOOL (WINAPI* sSleepConditionVariableSRW)
-                (PCONDITION_VARIABLE ConditionVariable,
-                 PSRWLOCK SRWLock,
-                 DWORD dwMilliseconds,
-                 ULONG Flags);
+typedef BOOL (WINAPI* sSleepConditionVariableSRW)
+             (PCONDITION_VARIABLE ConditionVariable,
+              PSRWLOCK SRWLock,
+              DWORD dwMilliseconds,
+              ULONG Flags);
 
 typedef VOID (WINAPI* sWakeAllConditionVariable)
              (PCONDITION_VARIABLE ConditionVariable);
