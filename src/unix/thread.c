@@ -261,6 +261,18 @@ int uv_sem_trywait(uv_sem_t* sem) {
 
 #endif /* defined(__APPLE__) && defined(__MACH__) */
 
+
+#if defined(__APPLE__) && defined(__MACH__)
+
+int uv_cond_init(uv_cond_t* cond) {
+  if (pthread_cond_init(cond, NULL))
+    return -1;
+  else
+    return 0;
+}
+
+#else /* !(defined(__APPLE__) && defined(__MACH__)) */
+
 int uv_cond_init(uv_cond_t* cond) {
   pthread_condattr_t attr;
 
@@ -284,6 +296,8 @@ error2:
   pthread_condattr_destroy(&attr);
   return -1;
 }
+
+#endif /* defined(__APPLE__) && defined(__MACH__) */
 
 void uv_cond_destroy(uv_cond_t* cond) {
   if (pthread_cond_destroy(cond))
