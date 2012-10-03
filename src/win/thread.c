@@ -432,6 +432,8 @@ inline static int uv_cond_condvar_init(uv_cond_t* cond) {
 }
 
 int uv_cond_init(uv_cond_t* cond) {
+  uv__once_init();
+
   if (HAVE_CONDVAR_API())
     return uv_cond_condvar_init(cond);
   else

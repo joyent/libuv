@@ -55,10 +55,6 @@ TEST_IMPL(condvar_1) {
   uv_thread_t thread;
   worker_config wc;
 
-#ifdef _WIN32
-  uv__once_init(); /* for uv_winapi_init() to be called. */
-#endif
-
   memset(&wc, 0, sizeof(wc));
 
   ASSERT(0 == uv_cond_init(&wc.cond));
@@ -83,10 +79,6 @@ TEST_IMPL(condvar_2) {
   uv_thread_t thread;
   worker_config wc;
 
-#ifdef _WIN32
-  uv__once_init(); /* for uv_winapi_init() to be called. */
-#endif
-
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
 
@@ -110,10 +102,6 @@ TEST_IMPL(condvar_3) {
   uv_thread_t thread;
   worker_config wc;
   int r;
-
-#ifdef _WIN32
-  uv__once_init(); /* for uv_winapi_init() to be called. */
-#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
@@ -140,10 +128,6 @@ TEST_IMPL(condvar_4) {
   worker_config wc;
   int r;
 
-#ifdef _WIN32
-  uv__once_init(); /* for uv_winapi_init() to be called. */
-#endif
-
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
 
@@ -167,10 +151,6 @@ TEST_IMPL(condvar_4) {
 TEST_IMPL(condvar_5) {
   uv_thread_t thread;
   worker_config wc;
-
-#ifdef _WIN32
-  uv__once_init(); /* for uv_winapi_init() to be called. */
-#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.use_broadcast = 1;
