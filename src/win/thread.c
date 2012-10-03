@@ -406,7 +406,7 @@ inline static int uv_cond_fallback_init(uv_cond_t* cond) {
       FALSE, /* non-signaled initially */
       NULL); /* unnamed */
   if (!cond->fallback.signal_event)
-    return -1;
+    goto error2;
 
   /* Create a manual-reset event. */
   cond->fallback.broadcast_event = CreateEvent(
@@ -421,6 +421,8 @@ inline static int uv_cond_fallback_init(uv_cond_t* cond) {
 
 error:
   CloseHandle(cond->fallback.signal_event);
+error2:
+  DeleteCriticalSection(&cond->fallback.waiters_count_lock);
   return -1;
 }
 
@@ -451,9 +453,9 @@ inline static void uv_cond_condvar_destroy(uv_cond_t* cond) {
 
 void uv_cond_destroy(uv_cond_t* cond) {
   if (HAVE_CONDVAR_API())
-    return uv_cond_condvar_destroy(cond);
+    uv_cond_condvar_destroy(cond);
   else
-    return uv_cond_fallback_destroy(cond);
+    uv_cond_fallback_destroy(cond);
 }
 
 
@@ -507,6 +509,10 @@ inline int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
     DWORD dwMilliseconds) {
   DWORD result;
   int last_waiter;
+  HANDLE handles[2] = {
+    cond->fallback.signal_event,
+    cond->fallback.broadcast_event
+  };
 
   /* Avoid race conditions. */
   EnterCriticalSection(&cond->fallback.waiters_count_lock);
@@ -522,10 +528,6 @@ inline int uv_cond_wait_helper(uv_cond_t* cond, uv_mutex_t* mutex,
   /* Wait for either event to become signaled due to <pthread_cond_signal>
    * being called or <pthread_cond_broadcast> being called.
    */
-  HANDLE handles[2] = {
-    cond->fallback.signal_event,
-    cond->fallback.broadcast_event
-  };
   result = WaitForMultipleObjects(2, handles, FALSE, dwMilliseconds);
 
   EnterCriticalSection(&cond->fallback.waiters_count_lock);
