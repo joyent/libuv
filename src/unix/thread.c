@@ -25,6 +25,9 @@
 #include <pthread.h>
 #include <assert.h>
 #include <errno.h>
+#if defined(__APPLE__) && defined(__MACH__)
+#include <sys/time.h>
+#endif /* defined(__APPLE__) && defined(__MACH__) */
 
 #undef NANOSEC
 #define NANOSEC ((uint64_t) 1e9)
@@ -319,6 +322,32 @@ void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex) {
     abort();
 }
 
+#if defined(__APPLE__) && defined(__MACH__)
+
+int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex, uint64_t timeout) {
+  int r;
+  struct timeval tv;
+  struct timespec ts;
+  uint64_t abstime;
+
+  gettimeofday(&tv, NULL);
+  abstime = tv.tv_sec * 1e9 + tv.tv_usec * 1e3 + timeout;
+  ts.tv_sec = abstime / NANOSEC;
+  ts.tv_nsec = abstime % NANOSEC;
+  r = pthread_cond_timedwait(cond, mutex, &ts);
+
+  if (r == 0)
+    return 0;
+
+  if (r == ETIMEDOUT)
+    return -1;
+
+  abort();
+  return -1; /* Satisfy the compiler. */
+}
+
+#else /* !(defined(__APPLE__) && defined(__MACH__)) */
+
 int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex, uint64_t timeout) {
   int r;
   struct timespec ts;
@@ -338,3 +367,5 @@ int uv_cond_timedwait(uv_cond_t* cond, uv_mutex_t* mutex, uint64_t timeout) {
   abort();
   return -1; /* Satisfy the compiler. */
 }
+
+#endif /* defined(__APPLE__) && defined(__MACH__) */
