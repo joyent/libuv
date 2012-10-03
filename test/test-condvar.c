@@ -55,7 +55,9 @@ TEST_IMPL(condvar_1) {
   uv_thread_t thread;
   worker_config wc;
 
-  uv_loop_new(); /* for uv_winapi_init */
+#ifdef _WIN32
+  uv__once_init(); /* for uv_winapi_init() to be called. */
+#endif
 
   memset(&wc, 0, sizeof(wc));
 
@@ -81,7 +83,9 @@ TEST_IMPL(condvar_2) {
   uv_thread_t thread;
   worker_config wc;
 
-  uv_loop_new(); /* for uv_winapi_init */
+#ifdef _WIN32
+  uv__once_init(); /* for uv_winapi_init() to be called. */
+#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
@@ -107,7 +111,9 @@ TEST_IMPL(condvar_3) {
   worker_config wc;
   int r;
 
-  uv_loop_new(); /* for uv_winapi_init */
+#ifdef _WIN32
+  uv__once_init(); /* for uv_winapi_init() to be called. */
+#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
@@ -134,7 +140,9 @@ TEST_IMPL(condvar_4) {
   worker_config wc;
   int r;
 
-  uv_loop_new(); /* for uv_winapi_init */
+#ifdef _WIN32
+  uv__once_init(); /* for uv_winapi_init() to be called. */
+#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.delay = 100;
@@ -160,7 +168,9 @@ TEST_IMPL(condvar_5) {
   uv_thread_t thread;
   worker_config wc;
 
-  uv_loop_new(); /* for uv_winapi_init */
+#ifdef _WIN32
+  uv__once_init(); /* for uv_winapi_init() to be called. */
+#endif
 
   memset(&wc, 0, sizeof(wc));
   wc.use_broadcast = 1;
