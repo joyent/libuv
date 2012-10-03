@@ -1813,7 +1813,7 @@ UV_EXTERN void uv_cond_broadcast(uv_cond_t* cond);
  * 1. callers should be prepared to deal with spurious wakeups.
  */
 UV_EXTERN void uv_cond_wait(uv_cond_t* cond, uv_mutex_t* mutex);
-/* Waits on a condition variable with a timeout (nano seconds).
+/* Waits on a condition variable with a timeout in nano seconds.
  * Returns 0 for success or -1 on timeout, * aborts when other errors happen.
  *
  * Note:
