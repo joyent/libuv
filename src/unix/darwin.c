@@ -41,9 +41,6 @@
 #include <sys/sysctl.h>
 #include <unistd.h>  /* sysconf */
 
-#undef NANOSEC
-#define NANOSEC ((uint64_t) 1e9)
-
 static char *process_title;
 
 /* Forward declarations */
