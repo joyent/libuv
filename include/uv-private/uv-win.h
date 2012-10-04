@@ -169,11 +169,10 @@ typedef int (WSAAPI* LPFN_WSARECVFROM)
 #ifndef _NTDEF_
   typedef LONG NTSTATUS;
   typedef NTSTATUS *PNTSTATUS;
+#endif
 
 #ifndef RTL_CONDITION_VARIABLE_INIT
   typedef PVOID CONDITION_VARIABLE, *PCONDITION_VARIABLE;
-#endif
-
 #endif
 
 typedef struct _AFD_POLL_HANDLE_INFO {
