@@ -111,7 +111,7 @@ TEST_IMPL(condvar_3) {
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
   uv_mutex_lock(&wc.mutex);
-  r = uv_cond_timedwait(&wc.cond, &wc.mutex, 50 * 1e6);
+  r = uv_cond_timedwait(&wc.cond, &wc.mutex, (uint64_t)(50 * 1e6));
   ASSERT(r == -1);
   uv_mutex_unlock(&wc.mutex);
 
@@ -136,7 +136,7 @@ TEST_IMPL(condvar_4) {
   ASSERT(0 == uv_thread_create(&thread, worker, &wc));
 
   uv_mutex_lock(&wc.mutex);
-  r = uv_cond_timedwait(&wc.cond, &wc.mutex, 150 * 1e6);
+  r = uv_cond_timedwait(&wc.cond, &wc.mutex, (uint64_t)(150 * 1e6));
   ASSERT(r == 0);
   uv_mutex_unlock(&wc.mutex);
 
