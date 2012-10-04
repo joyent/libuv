@@ -169,6 +169,11 @@ typedef int (WSAAPI* LPFN_WSARECVFROM)
 #ifndef _NTDEF_
   typedef LONG NTSTATUS;
   typedef NTSTATUS *PNTSTATUS;
+
+#ifndef RTL_CONDITION_VARIABLE_INIT
+  typedef PVOID CONDITION_VARIABLE, *PCONDITION_VARIABLE;
+#endif
+
 #endif
 
 typedef struct _AFD_POLL_HANDLE_INFO {
@@ -207,23 +212,6 @@ typedef HANDLE uv_thread_t;
 typedef HANDLE uv_sem_t;
 
 typedef CRITICAL_SECTION uv_mutex_t;
-
-#ifndef RTL_CONDITION_VARIABLE_INIT
-/* These API declarations on Condition Variables were copied from
- * winbase.h and winnt.h in mingw-w64-v2.0.7.tar.gz downloaded from
- * http://sourceforge.net/projects/mingw-w64/
- */
-/* FIXME: Opaque structs !!! */
-/* FIXME: Also see winbase.h */
-typedef PVOID RTL_CONDITION_VARIABLE;
-#define RTL_CONDITION_VARIABLE_INIT 0
-#define RTL_CONDITION_VARIABLE_LOCKMODE_SHARED 1
-#define CONDITION_VARIABLE_INIT RTL_CONDITION_VARIABLE_INIT
-#define CONDITION_VARIABLE_LOCKMODE_SHARED RTL_CONDITION_VARIABLE_LOCKMODE_SHARED
-/* Condition Variables http://msdn.microsoft.com/en-us/library/ms682052%28VS.85%29.aspx  */
-/* FIXME: These need their data types actually fixed in winnt.h !!! */
-typedef RTL_CONDITION_VARIABLE CONDITION_VARIABLE, *PCONDITION_VARIABLE;
-#endif
 
 /* This condition variable implementation is based on the SetEvent solution
  * (section 3.2) at http://www.cs.wustl.edu/~schmidt/win32-cv-1.html
