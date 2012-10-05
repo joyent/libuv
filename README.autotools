@@ -1,0 +1,7 @@
+To build libuv as a shared library on Linux, take the following steps
+
+autoreconf -if
+mkdir linux; cd linux
+../configure [--enable-static]
+make
+sudo make install
