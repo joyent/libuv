@@ -1691,6 +1691,10 @@ UV_EXTERN struct sockaddr_in6 uv_ip6_addr(const char* ip, int port);
 UV_EXTERN int uv_ip4_name(struct sockaddr_in* src, char* dst, size_t size);
 UV_EXTERN int uv_ip6_name(struct sockaddr_in6* src, char* dst, size_t size);
 
+/* Convert a sockaddr_in* or sockaddr_in6* to a string in the form "host:port"
+ * for IPv4 and "[host]:port" for IPv6. */
+UV_EXTERN int uv_sockaddr_name(int af, const void* src, char* dst, size_t size);
+
 /* Cross-platform IPv6-capable implementation of the 'standard' inet_ntop */
 /* and inet_pton functions. On success they return UV_OK. If an error */
 /* the target of the `dst` pointer is unmodified. */

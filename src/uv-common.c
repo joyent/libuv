@@ -196,6 +196,48 @@ int uv_ip6_name(struct sockaddr_in6* src, char* dst, size_t size) {
 }
 
 
+int uv_sockaddr_name(int af, const void* src, char* dst, size_t size) {
+  char tmp[sizeof "ffff:ffff:ffff:ffff:ffff:ffff:12345"];
+  uint16_t port;
+  size_t l = 0;
+  uv_err_t err;
+
+  if (af == AF_INET) {
+    err = uv_inet_ntop(af, &((const struct sockaddr_in *)src)->sin_addr, tmp, sizeof(tmp));
+    if (err.code != UV_OK)
+      return 1;
+    l = strlen(tmp);
+    port = ((const struct sockaddr_in *)src)->sin_port;
+  } else {
+    tmp[0] = '[';
+    l = 1;
+    err = uv_inet_ntop(af, &((const struct sockaddr_in6 *)src)->sin6_addr, tmp+l, sizeof(tmp)-l);
+    if (err.code != UV_OK)
+      return 1;
+    l = strlen(tmp);
+    if (l+1 >= sizeof(tmp))
+      return 1;
+    tmp[l] = ']';
+    l++;
+    port = ((const struct sockaddr_in6 *)src)->sin6_port;
+  }
+
+  if (l >= sizeof(tmp))
+    return 1;
+
+#ifndef _WIN32
+  l += snprintf(tmp+l, sizeof(tmp)-l, ":%hu", ntohs(port));
+#else
+  l += _snprintf(tmp+l, sizeof(tmp)-l, ":%hu", ntohs(port));
+#endif
+
+  if(l >= sizeof(tmp) || l > size)
+    return 1;
+  strcpy(dst, tmp);
+  return 0;
+}
+
+
 int uv_tcp_bind(uv_tcp_t* handle, struct sockaddr_in addr) {
   if (handle->type != UV_TCP || addr.sin_family != AF_INET) {
     uv__set_artificial_error(handle->loop, UV_EFAULT);
