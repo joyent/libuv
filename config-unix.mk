@@ -141,7 +141,11 @@ libuv.a: $(OBJS)
 
 libuv.so:	CFLAGS += -fPIC
 libuv.so:	$(OBJS)
+ifeq (Darwin,$(uname_S))
+	$(CC) -shared -o $@ $(LINKFLAGS) $^
+else
 	$(CC) -shared -o $@ $^
+endif
 
 src/%.o: src/%.c include/uv.h include/uv-private/uv-unix.h
 	$(CC) $(CSTDFLAG) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
