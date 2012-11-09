@@ -121,7 +121,11 @@ endif
 
 # Need _GNU_SOURCE for strdup?
 RUNNER_CFLAGS=$(CFLAGS) -D_GNU_SOURCE -Itest
+ifeq (Darwin,$(uname_S))
+RUNNER_LINKFLAGS=$(LINKFLAGS) -L"$(PWD)" -luv
+else
 RUNNER_LINKFLAGS=$(LINKFLAGS) -Wl,-rpath="$(PWD)" -L"$(PWD)" -luv
+endif
 
 ifeq (SunOS,$(uname_S))
 RUNNER_LINKFLAGS += -pthreads
@@ -137,7 +141,11 @@ libuv.a: $(OBJS)
 
 libuv.so:	CFLAGS += -fPIC
 libuv.so:	$(OBJS)
+ifeq (Darwin,$(uname_S))
+	$(CC) -shared -o $@ $(LINKFLAGS) $^
+else
 	$(CC) -shared -o $@ $^
+endif
 
 src/%.o: src/%.c include/uv.h include/uv-private/uv-unix.h
 	$(CC) $(CSTDFLAG) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
