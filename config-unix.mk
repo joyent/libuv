@@ -121,7 +121,11 @@ endif
 
 # Need _GNU_SOURCE for strdup?
 RUNNER_CFLAGS=$(CFLAGS) -D_GNU_SOURCE -Itest
+ifeq (Darwin,$(uname_S))
+RUNNER_LINKFLAGS=$(LINKFLAGS) -L"$(PWD)" -luv
+else
 RUNNER_LINKFLAGS=$(LINKFLAGS) -Wl,-rpath="$(PWD)" -L"$(PWD)" -luv
+endif
 
 ifeq (SunOS,$(uname_S))
 RUNNER_LINKFLAGS += -pthreads
