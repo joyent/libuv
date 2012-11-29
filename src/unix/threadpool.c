@@ -76,6 +76,10 @@ static void post(ngx_queue_t* q) {
 static void init_once(void) {
   unsigned int i;
 
+  if (uv_mutex_init(&mutex))
+    abort();
+  if (uv_cond_init(&cond))
+    abort();
   ngx_queue_init(&wq);
 
   for (i = 0; i < ARRAY_SIZE(threads); i++)
@@ -101,6 +105,8 @@ static void cleanup(void) {
       abort();
 
   initialized = 0;
+  uv_mutex_destroy(&mutex);
+  uv_cond_destroy(&cond);
 }
 #endif
 
