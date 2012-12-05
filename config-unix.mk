@@ -81,6 +81,7 @@ ifeq (Linux,$(uname_S))
 CSTDFLAG += -D_GNU_SOURCE
 LINKFLAGS+=-ldl -lrt
 RUNNER_CFLAGS += -D_GNU_SOURCE
+RUNNER_LINKFLAGS += -ldl -lrt
 OBJS += src/unix/linux/linux-core.o \
         src/unix/linux/inotify.o    \
         src/unix/linux/syscalls.o
@@ -88,24 +89,28 @@ endif
 
 ifeq (FreeBSD,$(uname_S))
 LINKFLAGS+=-lkvm
+RUNNER_LINKFLAGS += -lkvm
 OBJS += src/unix/freebsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (DragonFly,$(uname_S))
 LINKFLAGS+=-lkvm
+RUNNER_LINKFLAGS += -lkvm
 OBJS += src/unix/freebsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (NetBSD,$(uname_S))
 LINKFLAGS+=-lkvm
+RUNNER_LINKFLAGS += -lkvm
 OBJS += src/unix/netbsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (OpenBSD,$(uname_S))
 LINKFLAGS+=-lkvm
+RUNNER_LINKFLAGS += -lkvm
 OBJS += src/unix/openbsd.o
 OBJS += src/unix/kqueue.o
 endif
