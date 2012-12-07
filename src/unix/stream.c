@@ -199,8 +199,8 @@ void uv__stream_osx_select(void* arg) {
 
 void uv__stream_osx_interrupt_select(uv_stream_t* stream) {
   /* Notify select() thread about state change */
-  int r;
   uv__stream_select_t* s;
+  int r;
 
   s = stream->select;
 
@@ -208,12 +208,14 @@ void uv__stream_osx_interrupt_select(uv_stream_t* stream) {
   do
     r = write(s->int_fd, "x", 1);
   while (r == -1 && errno == EINTR);
+
+  assert(r == 1);
 }
 
 
 void uv__stream_osx_select_cb(uv_async_t* handle, int status) {
-  uv_stream_t* stream;
   uv__stream_select_t* s;
+  uv_stream_t* stream;
   int events;
 
   s = container_of(handle, uv__stream_select_t, async);
@@ -225,23 +227,22 @@ void uv__stream_osx_select_cb(uv_async_t* handle, int status) {
   s->events = 0;
   uv_mutex_unlock(&s->mutex);
 
-  /* Invoke callback on event-loop */
-  if ((events & UV__POLLIN) &&
-      uv__io_active(&stream->io_watcher, UV__POLLIN))
-    uv__stream_io(stream->loop, &stream->io_watcher, UV__POLLIN);
-  if ((events & UV__POLLOUT) &&
-      uv__io_active(&stream->io_watcher, UV__POLLOUT))
-    uv__stream_io(stream->loop, &stream->io_watcher, UV__POLLOUT);
+  assert(0 == (events & UV__POLLERR));
 
-  /* XXX: Handle it! */
-  if (events & UV__POLLERR)
-    uv__stream_io(stream->loop, NULL, UV__POLLERR);
+  /* Invoke callback on event-loop */
+  if ((events & UV__POLLIN) && uv__io_active(&stream->io_watcher, UV__POLLIN))
+    uv__stream_io(stream->loop, &stream->io_watcher, UV__POLLIN);
+
+  if ((events & UV__POLLOUT) && uv__io_active(&stream->io_watcher, UV__POLLOUT))
+    uv__stream_io(stream->loop, &stream->io_watcher, UV__POLLOUT);
 }
 
 
 void uv__stream_osx_cb_close(uv_handle_t* async) {
-  /* Free container */
-  free(container_of(async, uv__stream_select_t, async));
+  uv__stream_select_t* s;
+
+  s = container_of(async, uv__stream_select_t, async);
+  free(s);
 }
 
 
@@ -251,15 +252,16 @@ int uv__stream_try_select(uv_stream_t* stream, int fd) {
    * select(2) in separate thread for those fds
    */
 
-  int kq;
-  int ret;
   struct kevent filter[1];
   struct kevent events[1];
   struct timespec timeout;
   uv__stream_select_t* s;
+  int fds[2];
+  int ret;
+  int kq;
 
   kq = kqueue();
-  if (kq < 0) {
+  if (kq == -1) {
     fprintf(stderr, "(libuv) Failed to create kqueue (%d)\n", errno);
     return uv__set_sys_error(stream->loop, errno);
   }
@@ -271,11 +273,13 @@ int uv__stream_try_select(uv_stream_t* stream, int fd) {
   timeout.tv_nsec = 1;
 
   ret = kevent(kq, filter, 1, events, 1, &timeout);
-  close(kq);
-  if (ret < 1)
-    return -1;
+  SAVE_ERRNO(close(kq));
+
+  if (ret == -1)
+    return uv__set_sys_error(stream->loop, errno);
+
   if ((events[0].flags & EV_ERROR) == 0 || events[0].data != EINVAL)
-    return -1;
+    return 0;
 
   /* At this point we definitely know that this fd won't work with kqueue */
   s = malloc(sizeof(*s));
@@ -284,55 +288,46 @@ int uv__stream_try_select(uv_stream_t* stream, int fd) {
 
   s->fd = fd;
 
-  if (uv_async_init(stream->loop,
-                    &s->async,
-                    uv__stream_osx_select_cb)) {
-    goto fatal0;
+  if (uv_async_init(stream->loop, &s->async, uv__stream_osx_select_cb)) {
+    SAVE_ERRNO(free(s));
+    return uv__set_sys_error(stream->loop, errno);
   }
+
   s->async.flags |= UV__HANDLE_INTERNAL;
   uv__handle_unref(&s->async);
 
   if (uv_sem_init(&s->sem, 0))
     goto fatal1;
+
   if (uv_mutex_init(&s->mutex))
     goto fatal2;
 
-  /* Create fake fd for io watcher */
-  s->fake_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-  if (s->fake_fd == -1)
+  /* Create fds for io watcher and to interrupt the select() loop. */
+  if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds))
     goto fatal3;
 
-  /* fd to interrupt select() loop when needed */
-  s->int_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-  if (s->int_fd == -1)
-    goto fatal4;
+  s->fake_fd = fds[0];
+  s->int_fd = fds[0];
 
   if (uv_thread_create(&s->thread, uv__stream_osx_select, stream))
-    goto fatal5;
+    goto fatal4;
 
   s->stream = stream;
   stream->select = s;
 
   return 0;
 
-fatal5:
-  close(s->int_fd);
 fatal4:
   close(s->fake_fd);
+  close(s->int_fd);
+  s->fake_fd = -1;
+  s->int_fd = -1;
 fatal3:
   uv_mutex_destroy(&s->mutex);
 fatal2:
   uv_sem_destroy(&s->sem);
 fatal1:
-  /*
-   * uv__stream_osx_cb_close - frees memory, so no need to continue to next
-   * free() call.
-   */
   uv_close((uv_handle_t*) &s->async, uv__stream_osx_cb_close);
-  return uv__set_sys_error(stream->loop, errno);
-
-fatal0:
-  free(s);
   return uv__set_sys_error(stream->loop, errno);
 }
 #endif /* defined(__APPLE__) */
@@ -352,12 +347,17 @@ int uv__stream_open(uv_stream_t* stream, int fd, int flags) {
   }
 
 #if defined(__APPLE__)
-  r = uv__stream_try_select(stream, fd);
-  if (r == 0) {
-    /* Use fake fd */
-    fd = ((uv__stream_select_t*) stream->select)->fake_fd;
-  } else if (r > 0) {
-    return r;
+  {
+    uv__stream_select_t* s;
+    int r;
+
+    r = uv__stream_try_select(stream, fd);
+    if (r == -1)
+      return r;
+
+    s = stream->select;
+    if (s != NULL)
+      fd = s->fake_fd;
   }
 #endif /* defined(__APPLE__) */
 
@@ -1295,12 +1295,12 @@ int uv_is_writable(const uv_stream_t* stream) {
 
 #if defined(__APPLE__)
 int uv___stream_fd(uv_stream_t* handle) {
-  if (handle->select != NULL) {
-    uv__stream_select_t* s;
+  uv__stream_select_t* s;
 
-    s = handle->select;
+  s = handle->select;
+  if (s != NULL)
     return s->fd;
-  }
+
   return handle->io_watcher.fd;
 }
 #endif /* defined(__APPLE__) */
