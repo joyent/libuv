@@ -168,8 +168,8 @@ static int uv__bind(uv_udp_t* handle,
   int r;
   DWORD no = 0, yes = 1;
 
-  if ((flags & UV_UDP_IPV6ONLY) && domain != AF_INET6) {
-    /* UV_UDP_IPV6ONLY is supported only for IPV6 sockets */
+  if (flags & UV_UDP_DUALSTACK && domain != AF_INET6) {
+    /* UV_UDP_DUALSTACK is supported only for IPV6 sockets */
     uv__set_artificial_error(handle->loop, UV_EINVAL);
     return -1;
   }
@@ -187,9 +187,9 @@ static int uv__bind(uv_udp_t* handle,
     }
   }
 
-  if (domain == AF_INET6 && !(flags & UV_UDP_IPV6ONLY)) {
+  if (domain == AF_INET6 && flags & UV_UDP_DUALSTACK) {
     /* On windows IPV6ONLY is on by default. */
-    /* If the user doesn't specify it libuv turns it off. */
+    /* So we have to turn it off if dual stack is set. */
 
     /* TODO: how to handle errors? This may fail if there is no ipv4 stack */
     /* available, or when run on XP/2003 which have no support for dualstack */
