@@ -687,7 +687,7 @@ struct uv_connect_s {
 
 enum uv_udp_flags {
   /* Disables dual stack mode. Used with uv_udp_bind6(). */
-  UV_UDP_IPV6ONLY = 1,
+  UV_UDP_DUALSTACK = 1,
   /*
    * Indicates message was truncated because read buffer was too small. The
    * remainder was discarded by the OS. Used in uv_udp_recv_cb.
@@ -763,7 +763,7 @@ UV_EXTERN int uv_udp_bind(uv_udp_t* handle, struct sockaddr_in addr,
  * Arguments:
  *  handle    UDP handle. Should have been initialized with `uv_udp_init`.
  *  addr      struct sockaddr_in with the address and port to bind to.
- *  flags     Should be 0 or UV_UDP_IPV6ONLY.
+ *  flags     Should be 0 or UV_UDP_DUALSTACK.
  *
  * Returns:
  *  0 on success, -1 on error.

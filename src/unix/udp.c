@@ -297,13 +297,13 @@ static int uv__bind(uv_udp_t* handle,
   fd = -1;
 
   /* Check for bad flags. */
-  if (flags & ~UV_UDP_IPV6ONLY) {
+  if (flags & ~UV_UDP_DUALSTACK) {
     uv__set_sys_error(handle->loop, EINVAL);
     goto out;
   }
 
-  /* Cannot set IPv6-only mode on non-IPv6 socket. */
-  if ((flags & UV_UDP_IPV6ONLY) && domain != AF_INET6) {
+  /* Cannot set dual stack mode on non-IPv6 socket. */
+  if (flags & UV_UDP_DUALSTACK && domain != AF_INET6) {
     uv__set_sys_error(handle->loop, EINVAL);
     goto out;
   }
@@ -339,17 +339,21 @@ static int uv__bind(uv_udp_t* handle,
   }
 #endif
 
-  if (flags & UV_UDP_IPV6ONLY) {
-#ifdef IPV6_V6ONLY
-    yes = 1;
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &yes, sizeof yes) == -1) {
-      uv__set_sys_error(handle->loop, errno);
+  if (domain == AF_INET6) {
+    if (flags & UV_UDP_DUALSTACK) {
+#ifndef IPV6_V6ONLY
+      uv__set_sys_error(handle->loop, ENOTSUP);
       goto out;
-    }
-#else
-    uv__set_sys_error(handle->loop, ENOTSUP);
-    goto out;
 #endif
+    } else {
+#ifdef IPV6_V6ONLY
+      yes = 1;
+      if (setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &yes, sizeof yes) == -1) {
+        uv__set_sys_error(handle->loop, errno);
+        goto out;
+      }
+#endif
+    }
   }
 
   if (bind(fd, addr, len) == -1) {
