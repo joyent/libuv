@@ -282,11 +282,11 @@ static void uv__udp_sendmsg(uv_loop_t* loop,
 }
 
 
-static int uv__bind(uv_udp_t* handle,
-                    int domain,
-                    struct sockaddr* addr,
-                    socklen_t len,
-                    unsigned flags) {
+int uv__udp_bind(uv_udp_t* handle,
+                 int domain,
+                 struct sockaddr* addr,
+                 socklen_t len,
+                 unsigned flags) {
   int saved_errno;
   int status;
   int yes;
@@ -404,7 +404,7 @@ static int uv__udp_maybe_deferred_bind(uv_udp_t* handle, int domain) {
     abort();
   }
 
-  return uv__bind(handle, domain, (struct sockaddr*)&taddr, addrlen, 0);
+  return uv__udp_bind(handle, domain, (struct sockaddr*)&taddr, addrlen, 0);
 }
 
 
@@ -455,24 +455,6 @@ int uv_udp_init(uv_loop_t* loop, uv_udp_t* handle) {
   uv__io_init(&handle->io_watcher, uv__udp_io, -1);
 
   return 0;
-}
-
-
-int uv__udp_bind(uv_udp_t* handle, struct sockaddr_in addr, unsigned flags) {
-  return uv__bind(handle,
-                  AF_INET,
-                  (struct sockaddr*)&addr,
-                  sizeof addr,
-                  flags);
-}
-
-
-int uv__udp_bind6(uv_udp_t* handle, struct sockaddr_in6 addr, unsigned flags) {
-  return uv__bind(handle,
-                  AF_INET6,
-                  (struct sockaddr*)&addr,
-                  sizeof addr,
-                  flags);
 }
 
 
