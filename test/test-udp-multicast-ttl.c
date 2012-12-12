@@ -62,7 +62,7 @@ TEST_IMPL(udp_multicast_ttl) {
   r = uv_udp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_udp_bind(&server, uv_ip4_addr("0.0.0.0", 0), 0);
+  r = uv_udp_bind4(&server, uv_ip4_addr("0.0.0.0", 0));
   ASSERT(r == 0);
 
   r = uv_udp_set_multicast_ttl(&server, 32);

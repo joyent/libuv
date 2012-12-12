@@ -273,7 +273,7 @@ static int udp_listener() {
     return 1;
   }
 
-  r = uv_udp_bind(&udpServer, addr, 0);
+  r = uv_udp_bind4(&udpServer, addr);
   if (r) {
     fprintf(stderr, "Bind error\n");
     return 1;
