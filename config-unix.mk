@@ -123,9 +123,9 @@ else
 RUNNER_LDFLAGS += -pthread
 endif
 
-OBJDIR := build
+OBJDIR := out
 ifeq ($(MAKECMDGOALS), test)
-	OBJDIR := build/test
+	OBJDIR := $(OBJDIR)/test
 endif
 
 OBJS := $(addprefix $(OBJDIR)/,$(OBJS))
@@ -137,20 +137,18 @@ libuv.$(SOEXT):	override CFLAGS += -fPIC
 libuv.$(SOEXT):	$(OBJS)
 	$(CC) -shared -o $@ $^ $(LDFLAGS)
 
-$(OBJDIR)/%.o : %.c
+$(OBJDIR)/src/unix/%.o: src/unix/%.c include/uv.h include/uv-private/uv-unix.h src/unix/internal.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CSTDFLAG) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-src/%.o: src/%.c include/uv.h include/uv-private/uv-unix.h
-	$(CC) $(CSTDFLAG) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
-src/unix/%.o: src/unix/%.c include/uv.h include/uv-private/uv-unix.h src/unix/internal.h
+$(OBJDIR)/src/%.o: src/%.c include/uv.h include/uv-private/uv-unix.h
+	@mkdir -p $(dir $@)
 	$(CC) $(CSTDFLAG) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 clean-platform:
-	-rm -rf build
+	-rm -rf $(OBJDIR)
 	-rm -rf test/run-tests.dSYM run-benchmarks.dSYM
 
 distclean-platform:
-	-rm -rf build
+	-rm -rf $(OBJDIR)
 	-rm -rf test/run-tests.dSYM run-benchmarks.dSYM
