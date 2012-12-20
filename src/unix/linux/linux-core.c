@@ -547,6 +547,7 @@ static void read_models(unsigned int numcpus, uv_cpu_info_t* ci) {
   static const char model_marker[] = "";
   static const char speed_marker[] = "";
 #endif
+  static const char bogus_model[] = "unknown";
   unsigned int model_idx;
   unsigned int speed_idx;
   char buf[1024];
@@ -580,6 +581,27 @@ static void read_models(unsigned int numcpus, uv_cpu_info_t* ci) {
     }
   }
   fclose(fp);
+
+  /* Now we want to make sure that all the models contain *something*:
+   * it's not safe to leave them as null.
+   */
+  if (model_idx == 0) {
+    /* no models at all: fake up the first one */
+    ci[0].model = strndup(bogus_model, strlen(bogus_model));
+    model_idx = 1;
+  }
+
+  if (model_idx < numcpus - 1) {
+    /* not enough models, but we do have at least one.  So we'll just
+     * copy the rest down: it might be better to indicate somehow that
+     * the remaining ones have been guessed.
+     */
+    char* inferred_model = ci[model_idx -1].model;
+    unsigned int i;
+    for (i = model_idx; i < numcpus; i++) {
+      ci[i].model = strndup(inferred_model, strlen(inferred_model));
+    }
+  }
 }
 
 
