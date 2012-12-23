@@ -571,6 +571,32 @@ void fs__read(uv_fs_t* req) {
 }
 
 
+void fs__skip(uv_fs_t* req) {
+  int fd = req->fd;
+  int64_t offset = req->offset;
+  HANDLE handle;
+  LARGE_INTEGER offset_, newfd;
+  DWORD error;
+
+  VERIFY_FD(fd, req);
+
+  handle = (HANDLE) _get_osfhandle(fd);
+  if (handle == INVALID_HANDLE_VALUE) {
+    SET_REQ_RESULT(req, -1);
+    return;
+  }
+
+  offset_.QuadPart = offset;
+
+  if (SetFilePointerEx(handle, offset_, &newfd, FILE_CURRENT)) {
+    SET_REQ_RESULT(req, 0);
+  } else {
+    error = GetLastError();
+    SET_REQ_WIN32_ERROR(req, error);
+  }
+}
+
+
 void fs__write(uv_fs_t* req) {
   int fd = req->fd;
   size_t length = req->length;
@@ -1424,6 +1450,7 @@ static DWORD WINAPI uv_fs_thread_proc(void* parameter) {
     XX(OPEN, open)
     XX(CLOSE, close)
     XX(READ, read)
+    XX(SKIP, skip)
     XX(WRITE, write)
     XX(SENDFILE, sendfile)
     XX(STAT, stat)
@@ -1506,6 +1533,24 @@ int uv_fs_read(uv_loop_t* loop, uv_fs_t* req, uv_file fd, void* buf,
     return 0;
   } else {
     fs__read(req);
+    SET_UV_LAST_ERROR_FROM_REQ(req);
+    return req->result;
+  }
+}
+
+
+int uv_fs_skip(uv_loop_t* loop, uv_fs_t* req, uv_file fd, int64_t offset,
+    uv_fs_cb cb) {
+  uv_fs_req_init(loop, req, UV_FS_SKIP, cb);
+
+  req->fd = fd;
+  req->offset = offset;
+
+  if (cb) {
+    QUEUE_FS_TP_JOB(loop, req);
+    return 0;
+  } else {
+    fs__skip(req);
     SET_UV_LAST_ERROR_FROM_REQ(req);
     return req->result;
   }

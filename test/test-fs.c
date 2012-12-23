@@ -1812,6 +1812,7 @@ TEST_IMPL(fs_file_open_append) {
 
   r = uv_fs_read(loop, &read_req, open_req1.result, buf, sizeof(buf), -1,
       NULL);
+  printf("read = %d\n", r);
   ASSERT(r == 26);
   ASSERT(read_req.result == 26);
   ASSERT(memcmp(buf,
