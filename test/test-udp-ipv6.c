@@ -139,7 +139,7 @@ static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
 
 
 TEST_IMPL(udp_dual_stack) {
-  do_test(ipv6_recv_ok, 0);
+  do_test(ipv6_recv_ok, UV_UDP_DUALSTACK);
 
   ASSERT(recv_cb_called == 1);
   ASSERT(send_cb_called == 1);
@@ -149,7 +149,7 @@ TEST_IMPL(udp_dual_stack) {
 
 
 TEST_IMPL(udp_ipv6_only) {
-  do_test(ipv6_recv_fail, UV_UDP_IPV6ONLY);
+  do_test(ipv6_recv_fail, 0);
 
   ASSERT(recv_cb_called == 0);
   ASSERT(send_cb_called == 1);
