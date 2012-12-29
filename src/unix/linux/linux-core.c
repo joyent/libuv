@@ -553,6 +553,7 @@ static void read_models(unsigned int numcpus, uv_cpu_info_t* ci) {
   char buf[1024];
   char* model;
   FILE* fp;
+  char* inferred_model;
 
   fp = fopen("/proc/cpuinfo", "r");
   if (fp == NULL)
@@ -596,10 +597,11 @@ static void read_models(unsigned int numcpus, uv_cpu_info_t* ci) {
      * copy the rest down: it might be better to indicate somehow that
      * the remaining ones have been guessed.
      */
-    char* inferred_model = ci[model_idx -1].model;
-    unsigned int i;
-    for (i = model_idx; i < numcpus; i++) {
-      ci[i].model = strndup(inferred_model, strlen(inferred_model));
+    inferred_model = ci[model_idx -1].model;
+
+    while (model_idx < numcpus) {
+      ci[model_idx].model = strndup(inferred_model, strlen(inferred_model));
+      model_idx++;
     }
   }
 }
