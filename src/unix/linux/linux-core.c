@@ -588,7 +588,7 @@ static void read_models(unsigned int numcpus, uv_cpu_info_t* ci) {
    */
   if (model_idx == 0) {
     /* no models at all: fake up the first one */
-    ci[0].model = strndup(bogus_model, strlen(bogus_model));
+    ci[0].model = strndup(bogus_model, sizeof(bogus_model) - 1);
     model_idx = 1;
   }
 
