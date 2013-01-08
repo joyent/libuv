@@ -478,6 +478,11 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
   kstat_t       *ksp;
   kstat_named_t *knp;
   uv_cpu_info_t* cpu_info;
+  unsigned long clock_ticks;
+
+  clock_ticks = sysconf(_SC_CLK_TCK);
+  assert(clock_ticks != (unsigned long) -1);
+  assert(clock_ticks != 0);
 
   if ((kc = kstat_open()) == NULL) {
     return uv__new_sys_error(errno);
@@ -530,21 +535,28 @@ uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
       cpu_info->cpu_times.idle = 0;
       cpu_info->cpu_times.irq = 0;
     } else {
+      /* conversions to ms below have good rounding but potential
+       * overflow */
       knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"cpu_ticks_user");
       assert(knp->data_type == KSTAT_DATA_UINT64);
-      cpu_info->cpu_times.user = knp->value.ui64;
+      cpu_info->cpu_times.user = (1000 * knp->value.ui64 + clock_ticks/2)
+	/ clock_ticks;
 
       knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"cpu_ticks_kernel");
       assert(knp->data_type == KSTAT_DATA_UINT64);
-      cpu_info->cpu_times.sys = knp->value.ui64;
+      cpu_info->cpu_times.sys = (1000 * knp->value.ui64 + clock_ticks/2)
+	/ clock_ticks;
 
       knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"cpu_ticks_idle");
       assert(knp->data_type == KSTAT_DATA_UINT64);
-      cpu_info->cpu_times.idle = knp->value.ui64;
+      cpu_info->cpu_times.idle = (1000 * knp->value.ui64 + clock_ticks/2)
+	/ clock_ticks;
 
       knp = (kstat_named_t *) kstat_data_lookup(ksp, (char *)"intr");
       assert(knp->data_type == KSTAT_DATA_UINT64);
-      cpu_info->cpu_times.irq = knp->value.ui64;
+      cpu_info->cpu_times.irq = (1000 * knp->value.ui64 + clock_ticks/2)
+	/ clock_ticks;
+
       cpu_info->cpu_times.nice = 0;
     }
 
