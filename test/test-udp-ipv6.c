@@ -94,7 +94,7 @@ static void timeout_cb(uv_timer_t* timer, int status) {
 }
 
 
-static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
+static void do_test(uv_udp_recv_cb recv_cb, int dual_stack) {
   struct sockaddr_in6 addr6;
   struct sockaddr_in addr;
   uv_buf_t buf;
@@ -105,7 +105,10 @@ static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
   r = uv_udp_init(uv_default_loop(), &server);
   ASSERT(r == 0);
 
-  r = uv_udp_bind6(&server, addr6, bind_flags);
+  if (dual_stack > 0)
+    r = uv_udp_bind(&server, TEST_PORT);
+  else
+    r = uv_udp_bind6(&server, addr6);
   ASSERT(r == 0);
 
   r = uv_udp_recv_start(&server, alloc_cb, recv_cb);
@@ -139,7 +142,7 @@ static void do_test(uv_udp_recv_cb recv_cb, int bind_flags) {
 
 
 TEST_IMPL(udp_dual_stack) {
-  do_test(ipv6_recv_ok, 0);
+  do_test(ipv6_recv_ok, 1);
 
   ASSERT(recv_cb_called == 1);
   ASSERT(send_cb_called == 1);
@@ -149,7 +152,7 @@ TEST_IMPL(udp_dual_stack) {
 
 
 TEST_IMPL(udp_ipv6_only) {
-  do_test(ipv6_recv_fail, UV_UDP_IPV6ONLY);
+  do_test(ipv6_recv_fail, 0);
 
   ASSERT(recv_cb_called == 0);
   ASSERT(send_cb_called == 1);

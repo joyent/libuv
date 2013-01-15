@@ -40,7 +40,7 @@ TEST_IMPL(udp_options) {
 
   uv_unref((uv_handle_t*)&h); /* don't keep the loop alive */
 
-  r = uv_udp_bind(&h, uv_ip4_addr("0.0.0.0", TEST_PORT), 0);
+  r = uv_udp_bind4(&h, uv_ip4_addr("0.0.0.0", TEST_PORT));
   ASSERT(r == 0);
 
   r = uv_udp_set_broadcast(&h, 1);
