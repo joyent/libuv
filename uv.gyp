@@ -34,8 +34,12 @@
             'defines': [
               '_LARGEFILE_SOURCE',
               '_FILE_OFFSET_BITS=64',
-              '_POSIX_C_SOURCE=200112',
             ],
+          }],
+          ['OS != "win" and OS != "freebsd"', {
+            'defines': [
+              '_POSIX_C_SOURCE=200112',
+            ]
           }],
           ['OS == "mac"', {
             'defines': [
