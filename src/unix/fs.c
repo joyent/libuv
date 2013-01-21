@@ -187,6 +187,11 @@ static ssize_t uv__fs_read(uv_fs_t* req) {
 }
 
 
+static ssize_t uv__fs_skip(uv_fs_t* req) {
+  return lseek(req->file, req->off, SEEK_CUR);
+}
+
+
 #if defined(__APPLE__) || defined(__OpenBSD__)
 static int uv__fs_readdir_filter(struct dirent* dent) {
 #else
@@ -533,6 +538,7 @@ static void uv__fs_work(struct uv__work* w) {
     X(MKDIR, mkdir(req->path, req->mode));
     X(OPEN, open(req->path, req->flags, req->mode));
     X(READ, uv__fs_read(req));
+    X(SKIP, uv__fs_skip(req));
     X(READDIR, uv__fs_readdir(req));
     X(READLINK, uv__fs_readlink(req));
     X(RENAME, rename(req->path, req->new_path));
@@ -743,6 +749,17 @@ int uv_fs_read(uv_loop_t* loop, uv_fs_t* req,
   req->file = file;
   req->buf = buf;
   req->len = len;
+  req->off = off;
+  POST;
+}
+
+
+int uv_fs_skip(uv_loop_t* loop, uv_fs_t* req,
+               uv_file file,
+               int64_t off,
+               uv_fs_cb cb) {
+  INIT(SKIP);
+  req->file = file;
   req->off = off;
   POST;
 }

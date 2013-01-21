@@ -58,6 +58,7 @@ static int close_cb_count;
 static int create_cb_count;
 static int open_cb_count;
 static int read_cb_count;
+static int skip_cb_count;
 static int write_cb_count;
 static int unlink_cb_count;
 static int mkdir_cb_count;
@@ -85,6 +86,7 @@ static uv_loop_t* loop;
 static uv_fs_t open_req1;
 static uv_fs_t open_req2;
 static uv_fs_t read_req;
+static uv_fs_t skip_req;
 static uv_fs_t write_req;
 static uv_fs_t unlink_req;
 static uv_fs_t close_req;
@@ -229,7 +231,7 @@ static void close_cb(uv_fs_t* req) {
   ASSERT(req->result != -1);
   close_cb_count++;
   uv_fs_req_cleanup(req);
-  if (close_cb_count == 3) {
+  if (close_cb_count == 4) {
     r = uv_fs_unlink(loop, &unlink_req, "test_file2", unlink_cb);
     ASSERT(r == 0);
   }
@@ -255,7 +257,10 @@ static void read_cb(uv_fs_t* req) {
   ASSERT(req->result != -1);
   read_cb_count++;
   uv_fs_req_cleanup(req);
-  if (read_cb_count == 1) {
+  if (read_cb_count == 3) {
+    ASSERT(strcmp(buf, "bu") == 0);
+    r = uv_fs_close(loop, &close_req, open_req1.result, close_cb);
+  } else if (read_cb_count == 1) {
     ASSERT(strcmp(buf, test_buf) == 0);
     r = uv_fs_ftruncate(loop, &ftruncate_req, open_req1.result, 7,
         ftruncate_cb);
@@ -263,6 +268,20 @@ static void read_cb(uv_fs_t* req) {
     ASSERT(strcmp(buf, "test-bu") == 0);
     r = uv_fs_close(loop, &close_req, open_req1.result, close_cb);
   }
+  ASSERT(r == 0);
+}
+
+
+static void skip_cb(uv_fs_t* req) {
+  int r;
+  ASSERT(req == &skip_req);
+  ASSERT(req->fs_type == UV_FS_SKIP);
+  ASSERT(req->result != -1);
+  skip_cb_count++;
+  uv_fs_req_cleanup(req);
+  memset(buf, 0, sizeof(buf));
+  r = uv_fs_read(loop, &read_req, open_req1.result, buf, sizeof(buf), -1,
+      read_cb);
   ASSERT(r == 0);
 }
 
@@ -280,9 +299,13 @@ static void open_cb(uv_fs_t* req) {
   ASSERT(req->path);
   ASSERT(memcmp(req->path, "test_file2\0", 11) == 0);
   uv_fs_req_cleanup(req);
-  memset(buf, 0, sizeof(buf));
-  r = uv_fs_read(loop, &read_req, open_req1.result, buf, sizeof(buf), -1,
-      read_cb);
+  if (open_cb_count == 3) {
+    r = uv_fs_skip(loop, &skip_req, open_req1.result, 5, skip_cb);
+  } else {
+    memset(buf, 0, sizeof(buf));
+    r = uv_fs_read(loop, &read_req, open_req1.result, buf, sizeof(buf), -1,
+        read_cb);
+  }
   ASSERT(r == 0);
 }
 
@@ -633,6 +656,7 @@ TEST_IMPL(fs_file_async) {
   uv_run(loop, UV_RUN_DEFAULT);
   ASSERT(open_cb_count == 1);
   ASSERT(read_cb_count == 1);
+  ASSERT(skip_cb_count == 0);
   ASSERT(close_cb_count == 2);
   ASSERT(rename_cb_count == 1);
   ASSERT(create_cb_count == 1);
@@ -645,7 +669,22 @@ TEST_IMPL(fs_file_async) {
   uv_run(loop, UV_RUN_DEFAULT);
   ASSERT(open_cb_count == 2);
   ASSERT(read_cb_count == 2);
+  ASSERT(skip_cb_count == 0);
   ASSERT(close_cb_count == 3);
+  ASSERT(rename_cb_count == 1);
+  ASSERT(unlink_cb_count == 0);
+  ASSERT(create_cb_count == 1);
+  ASSERT(write_cb_count == 1);
+  ASSERT(ftruncate_cb_count == 1);
+
+  r = uv_fs_open(loop, &open_req1, "test_file2", O_RDONLY, 0, open_cb);
+  ASSERT(r == 0);
+
+  uv_run(loop);
+  ASSERT(open_cb_count == 3);
+  ASSERT(read_cb_count == 3);
+  ASSERT(skip_cb_count == 1);
+  ASSERT(close_cb_count == 4);
   ASSERT(rename_cb_count == 1);
   ASSERT(unlink_cb_count == 1);
   ASSERT(create_cb_count == 1);
@@ -725,6 +764,27 @@ TEST_IMPL(fs_file_sync) {
   ASSERT(r != -1);
   ASSERT(read_req.result != -1);
   ASSERT(strcmp(buf, "test-bu") == 0);
+  uv_fs_req_cleanup(&read_req);
+
+  r = uv_fs_close(loop, &close_req, open_req1.result, NULL);
+  ASSERT(r != -1);
+  ASSERT(close_req.result != -1);
+  uv_fs_req_cleanup(&close_req);
+
+  r = uv_fs_open(loop, &open_req1, "test_file2", O_RDONLY, 0, NULL);
+  ASSERT(r != -1);
+  ASSERT(open_req1.result != -1);
+  uv_fs_req_cleanup(&open_req1);
+
+  memset(buf, 0, sizeof(buf));
+  r = uv_fs_skip(loop, &skip_req, open_req1.result, 5, NULL);
+  ASSERT(r != -1);
+  ASSERT(skip_req.result != -1);
+  r = uv_fs_read(loop, &read_req, open_req1.result, buf, sizeof(buf), -1,
+      NULL);
+  ASSERT(r != -1);
+  ASSERT(read_req.result != -1);
+  ASSERT(strcmp(buf, "bu") == 0);
   uv_fs_req_cleanup(&read_req);
 
   r = uv_fs_close(loop, &close_req, open_req1.result, NULL);
