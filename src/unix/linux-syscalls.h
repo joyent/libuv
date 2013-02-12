@@ -25,13 +25,14 @@
 #undef  _GNU_SOURCE
 #define _GNU_SOURCE
 
+#include <fcntl.h>
 #include <stdint.h>
 #include <signal.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 
-#define UV__O_NONBLOCK        0x800
-#define UV__O_CLOEXEC         0x80000
+#define UV__O_NONBLOCK        O_NONBLOCK
+#define UV__O_CLOEXEC         O_CLOEXEC
 
 #define UV__EFD_CLOEXEC       UV__O_CLOEXEC
 #define UV__EFD_NONBLOCK      UV__O_NONBLOCK
