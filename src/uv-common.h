@@ -93,6 +93,19 @@ int uv__tcp_connect6(uv_connect_t* req,
                     struct sockaddr_in6 address,
                     uv_connect_cb cb);
 
+int uv__timer_start(uv_timer_t* handle,
+                    uv_timer_cb cb,
+                    int64_t timeout,
+                    int64_t repeat);
+
+int uv__timer_stop(uv_timer_t* handle);
+
+int uv__timer_again(uv_timer_t* handle);
+
+void uv__timer_set_repeat(uv_timer_t* handle, int64_t repeat);
+
+int64_t uv__timer_get_repeat(uv_timer_t* handle);
+
 void uv__fs_poll_close(uv_fs_poll_t* handle);
 
 

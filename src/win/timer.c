@@ -87,7 +87,7 @@ void uv_timer_endgame(uv_loop_t* loop, uv_timer_t* handle) {
 }
 
 
-int uv_timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, int64_t timeout,
+int uv__timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, int64_t timeout,
     int64_t repeat) {
   uv_loop_t* loop = handle->loop;
   uv_timer_t* old;
@@ -112,7 +112,7 @@ int uv_timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, int64_t timeout,
 }
 
 
-int uv_timer_stop(uv_timer_t* handle) {
+int uv__timer_stop(uv_timer_t* handle) {
   uv_loop_t* loop = handle->loop;
 
   if (!(handle->flags & UV_HANDLE_ACTIVE))
@@ -127,14 +127,8 @@ int uv_timer_stop(uv_timer_t* handle) {
 }
 
 
-int uv_timer_again(uv_timer_t* handle) {
+int uv__timer_again(uv_timer_t* handle) {
   uv_loop_t* loop = handle->loop;
-
-  /* If timer_cb is NULL that means that the timer was never started. */
-  if (!handle->timer_cb) {
-    uv__set_sys_error(loop, ERROR_INVALID_DATA);
-    return -1;
-  }
 
   if (handle->flags & UV_HANDLE_ACTIVE) {
     RB_REMOVE(uv_timer_tree_s, &loop->timers, handle);
@@ -157,14 +151,12 @@ int uv_timer_again(uv_timer_t* handle) {
 }
 
 
-void uv_timer_set_repeat(uv_timer_t* handle, int64_t repeat) {
-  assert(handle->type == UV_TIMER);
+void uv__timer_set_repeat(uv_timer_t* handle, int64_t repeat) {
   handle->repeat = repeat;
 }
 
 
-int64_t uv_timer_get_repeat(uv_timer_t* handle) {
-  assert(handle->type == UV_TIMER);
+int64_t uv__timer_get_repeat(uv_timer_t* handle) {
   return handle->repeat;
 }
 

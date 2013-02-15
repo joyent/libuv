@@ -1194,9 +1194,25 @@ UV_EXTERN int uv_timer_again(uv_timer_t* timer);
  * from a timer callback it does not immediately take effect. If the timer was
  * non-repeating before, it will have been stopped. If it was repeating, then
  * the old repeat value will have been used to schedule the next timeout.
+ *
+ * Arguments:
+ *  timer     Timer handle. Should have been initialized with `uv_timer_init`.
+ *  repeat    Repeat time in milliseconds.
+ *
+ * Returns:
+ *  0 on success, -1 on error.
  */
-UV_EXTERN void uv_timer_set_repeat(uv_timer_t* timer, int64_t repeat);
+UV_EXTERN int uv_timer_set_repeat(uv_timer_t* timer, int64_t repeat);
 
+/*
+ * Gets the set repeat value in milliseconds of a handle.
+
+ * Arguments:
+ *  timer     Timer handle.
+ *
+ * Returns:
+ *  greater or equal 0 on success, -1 on error.
+ */
 UV_EXTERN int64_t uv_timer_get_repeat(uv_timer_t* timer);
 
 
