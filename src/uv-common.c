@@ -264,6 +264,56 @@ int uv_tcp_connect6(uv_connect_t* req,
 }
 
 
+int uv_timer_start(uv_timer_t* handle,
+                   uv_timer_cb cb,
+                   int64_t timeout,
+                   int64_t repeat) {
+  if (handle->type != UV_TIMER || timeout < 0 || repeat < 0) {
+    return uv__set_artificial_error(handle->loop, UV_EINVAL);
+  }
+
+  return uv__timer_start(handle, cb, timeout, repeat);
+}
+
+
+int uv_timer_stop(uv_timer_t* handle) {
+  if (handle->type != UV_TIMER) {
+    return uv__set_artificial_error(handle->loop, UV_EINVAL);
+  }
+
+  return uv__timer_stop(handle);
+}
+
+
+int uv_timer_again(uv_timer_t *handle) {
+  /* timer_cb is NULL means that the timer was never started. */
+  if (handle->type != UV_TIMER || handle->timer_cb == NULL) {
+    return uv__set_artificial_error(handle->loop, UV_EINVAL);
+  }
+
+  return uv__timer_again(handle);
+}
+
+
+int uv_timer_set_repeat(uv_timer_t* handle, int64_t repeat) {
+  if (handle->type != UV_TIMER || repeat < 0) {
+    return uv__set_artificial_error(handle->loop, UV_EINVAL);
+  }
+
+  uv__timer_set_repeat(handle, repeat);
+  return 0;
+}
+
+
+int64_t uv_timer_get_repeat(uv_timer_t* handle) {
+  if (handle->type != UV_TIMER) {
+    return uv__set_artificial_error(handle->loop, UV_EINVAL);
+  }
+
+  return uv__timer_get_repeat(handle);
+}
+
+
 #ifdef _WIN32
 static UINT __stdcall uv__thread_start(void *ctx_v)
 #else

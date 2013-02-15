@@ -50,13 +50,10 @@ int uv_timer_init(uv_loop_t* loop, uv_timer_t* handle) {
 }
 
 
-int uv_timer_start(uv_timer_t* handle,
-                   uv_timer_cb cb,
-                   int64_t timeout,
-                   int64_t repeat) {
-  assert(timeout >= 0);
-  assert(repeat >= 0);
-
+int uv__timer_start(uv_timer_t* handle,
+                    uv_timer_cb cb,
+                    int64_t timeout,
+                    int64_t repeat) {
   if (uv__is_active(handle))
     uv_timer_stop(handle);
 
@@ -73,7 +70,7 @@ int uv_timer_start(uv_timer_t* handle,
 }
 
 
-int uv_timer_stop(uv_timer_t* handle) {
+int uv__timer_stop(uv_timer_t* handle) {
   if (!uv__is_active(handle))
     return 0;
 
@@ -84,10 +81,7 @@ int uv_timer_stop(uv_timer_t* handle) {
 }
 
 
-int uv_timer_again(uv_timer_t* handle) {
-  if (handle->timer_cb == NULL)
-    return uv__set_artificial_error(handle->loop, UV_EINVAL);
-
+int uv__timer_again(uv_timer_t* handle) {
   if (handle->repeat) {
     uv_timer_stop(handle);
     uv_timer_start(handle, handle->timer_cb, handle->repeat, handle->repeat);
@@ -97,13 +91,12 @@ int uv_timer_again(uv_timer_t* handle) {
 }
 
 
-void uv_timer_set_repeat(uv_timer_t* handle, int64_t repeat) {
-  assert(repeat >= 0);
+void uv__timer_set_repeat(uv_timer_t* handle, int64_t repeat) {
   handle->repeat = repeat;
 }
 
 
-int64_t uv_timer_get_repeat(uv_timer_t* handle) {
+int64_t uv__timer_get_repeat(uv_timer_t* handle) {
   return handle->repeat;
 }
 
