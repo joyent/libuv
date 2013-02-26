@@ -149,6 +149,8 @@ int uv_getaddrinfo(uv_loop_t* loop,
                   uv__getaddrinfo_work,
                   uv__getaddrinfo_done);
 
+  free(buf);
+
   return 0;
 }
 
