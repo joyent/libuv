@@ -78,8 +78,14 @@ TEST_IMPL(platform_output) {
     } else if (interfaces[i].address.address4.sin_family == AF_INET6) {
       uv_ip6_name(&interfaces[i].address.address6, buffer, sizeof(buffer));
     }
-
     printf("  address: %s\n", buffer);
+
+    if (interfaces[i].netmask.address4.sin_family == AF_INET) {
+      uv_ip4_name(&interfaces[i].netmask.address4, buffer, sizeof(buffer));
+    } else if (interfaces[i].netmask.address4.sin_family == AF_INET6) {
+      uv_ip6_name(&interfaces[i].netmask.address6, buffer, sizeof(buffer));
+    }
+    printf("  netmask: %s\n", buffer);
   }
   uv_free_interface_addresses(interfaces, count);
 
