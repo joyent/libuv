@@ -163,7 +163,7 @@ TEST_IMPL(timer_init) {
   r = uv_timer_init(uv_default_loop(), &handle);
   ASSERT(r == 0);
   ASSERT(uv_timer_get_repeat(&handle) == 0);
-  ASSERT(!uv_is_active((uv_handle_t*)handle));
+  ASSERT(!uv_is_active((uv_handle_t*)&handle));
 
   MAKE_VALGRIND_HAPPY();
   return 0;
