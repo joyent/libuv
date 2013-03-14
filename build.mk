@@ -38,6 +38,7 @@ else
 include $(SRCDIR)/config-unix.mk
 endif
 
+# Files are sorted alphabetically
 BENCHMARKS= \
 	test/benchmark-async-pummel.o \
 	test/benchmark-async.o \
@@ -59,6 +60,7 @@ BENCHMARKS= \
 	test/dns-server.o \
 	test/echo-server.o \
 
+# Files are sorted alphabetically
 TESTS= \
 	test/blackhole-server.o \
 	test/dns-server.o \
@@ -86,6 +88,7 @@ TESTS= \
 	test/test-getsockname.o \
 	test/test-hrtime.o \
 	test/test-idle.o \
+	test/test-ip6-addr.o \
 	test/test-ipc.o \
 	test/test-ipc-send-recv.o \
 	test/test-loop-handles.o \
