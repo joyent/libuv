@@ -156,6 +156,20 @@ TEST_IMPL(timer_start_twice) {
 }
 
 
+TEST_IMPL(timer_init) {
+  uv_timer_t handle;
+  int r;
+
+  r = uv_timer_init(uv_default_loop(), &handle);
+  ASSERT(r == 0);
+  ASSERT(uv_timer_get_repeat(&handle) == 0);
+  ASSERT(!uv_is_active((uv_handle_t*)&handle));
+
+  MAKE_VALGRIND_HAPPY();
+  return 0;
+}
+
+
 static void order_cb_a(uv_timer_t *handle, int status) {
   ASSERT(order_cb_called++ == *(int*)handle->data);
 }
