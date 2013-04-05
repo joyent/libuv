@@ -32,3 +32,5 @@ UpgradeLog*.XML
 Debug
 Release
 ipch
+
+cscope.*
