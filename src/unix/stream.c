@@ -61,6 +61,9 @@ static void uv__read(uv_stream_t* stream);
 static void uv__stream_io(uv_loop_t* loop, uv__io_t* w, unsigned int events);
 
 
+static long uv__iov_max;
+
+
 /* Used by the accept() EMFILE party trick. */
 static int uv__open_cloexec(const char* path, int flags) {
   int fd;
@@ -121,6 +124,16 @@ void uv__stream_init(uv_loop_t* loop,
 #endif /* defined(__APPLE_) */
 
   uv__io_init(&stream->io_watcher, uv__stream_io, -1);
+
+  /* Initialize iov_max */
+  if (uv__iov_max == 0) {
+#if defined(_SC_IOV_MAX)
+    uv__iov_max = sysconf(_SC_IOV_MAX);
+#else
+    /* It's usually bigger than 16 everywhere */
+    uv__iov_max = 16;
+#endif /* defined(__POSIX__) && defined(_SC_IOV_MAX) */
+  }
 }
 
 
@@ -740,6 +753,10 @@ start:
   assert(sizeof(uv_buf_t) == sizeof(struct iovec));
   iov = (struct iovec*) &(req->bufs[req->write_index]);
   iovcnt = req->bufcnt - req->write_index;
+
+  /* Limit iov count to avoid EINVALs from writev() */
+  if (iovcnt > uv__iov_max)
+    iovcnt = uv__iov_max;
 
   /*
    * Now do the actual writev. Note that we've been updating the pointers
