@@ -580,7 +580,7 @@ uv_err_t uv_uptime(double* uptime) {
 
 
 uv_err_t uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
-  SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION* sppi;
+  SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION* sppi = NULL;
   DWORD sppi_size;
   SYSTEM_INFO system_info;
   DWORD cpu_count, i, r;

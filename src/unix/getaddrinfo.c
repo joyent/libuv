@@ -148,7 +148,6 @@ int uv_getaddrinfo(uv_loop_t* loop,
 
   if (hostname) {
     req->hostname = memcpy(buf + len, hostname, hostname_len);
-    len += hostname_len;
   }
 
   uv__work_submit(loop,
