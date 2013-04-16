@@ -426,6 +426,11 @@ void uv_unref(uv_handle_t* handle) {
 }
 
 
+int uv_is_refd(uv_handle_t* handle) {
+  return uv__is_refd(handle);
+}
+
+
 void uv_stop(uv_loop_t* loop) {
   loop->stop_flag = 1;
 }
