@@ -248,6 +248,42 @@ int process_copy_output(process_info_t *p, int fd) {
 }
 
 
+int process_read_last_line(process_info_t *p, char * buffer,
+     size_t buffer_len) {
+  DWORD read;
+  char buf[1024];
+  char *line, *start, *buffer_end;
+  size_t count;
+
+  if (SetFilePointer(p->stdio_out, 0, 0, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+    return -1;
+
+  buffer_end = buffer;
+
+  while (ReadFile(p->stdio_out, (void*)&buf, sizeof(buf), &read, NULL) &&
+         read > 0) {
+    start = buf;
+
+    while ((line = strchr(start, '\n')) != NULL) {
+      count = min(line - start, buffer_len - 1 - (buffer_end - buffer));
+      memcpy(buffer_end, start, count);
+      buffer_end[count] = '\0';
+      start = line + 1;
+      buffer_end = buffer;
+    }
+
+    if (start < buf + read) {
+      count = min(buf + read - start, buffer_len - 1 - (buffer_end - buffer));
+      memcpy(buffer_end, start, count);
+      buffer_end[count] = '\0';
+      buffer_end += count;
+    }
+  }
+
+  return 0;
+}
+
+
 char* process_get_name(process_info_t *p) {
   return p->name;
 }
