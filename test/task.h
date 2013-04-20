@@ -119,22 +119,25 @@ void uv_sleep(int msec);
 /* Format big numbers nicely. WARNING: leaks memory. */
 const char* fmt(double d);
 
+/* Reserved test exit codes. */
 enum test_status {
-  TEST_OK = 0,
-  TEST_TODO = 64,
-  TEST_SKIP = 65
+  TEST_OK,
+  TEST_TODO,
+  TEST_SKIP
 };
 
 #define RETURN_OK return TEST_OK
 
-#define RETURN_TODO(explanation) do { \
-  LOGF("%s\n", explanation); \
-  return TEST_TODO; \
+#define RETURN_TODO(explanation)                                              \
+  do {                                                                        \
+    LOGF("%s\n", explanation);                                                \
+    return TEST_TODO;                                                         \
   } while (0)
 
-#define RETURN_SKIP(explanation) do { \
-  LOGF("%s\n", explanation); \
-  return TEST_SKIP; \
+#define RETURN_SKIP(explanation)                                              \
+  do {                                                                        \
+    LOGF("%s\n", explanation);                                                \
+    return TEST_SKIP;                                                         \
   } while (0)
 
 #endif /* TASK_H_ */

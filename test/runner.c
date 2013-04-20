@@ -38,9 +38,14 @@ static void log_progress(int total, int passed, int failed, int todos,
   if (total == 0)
     total = 1;
 
-  progress = (int) ((passed + failed + todos) / ((double) total) * 100.0);
-  LOGF("[%% %3d|+ %3d|- %3d|T %3d|S %3d]: %s", progress,
-      passed, failed, todos, skipped, name);
+  progress = 100 * (passed + failed + skipped + todos) / total;
+  LOGF("[%% %3d|+ %3d|- %3d|T %3d|S %3d]: %s",
+       progress,
+       passed,
+       failed,
+       todos,
+       skipped,
+       name);
 }
 
 
@@ -116,12 +121,11 @@ int run_tests(int timeout, int benchmark_output) {
     }
 
     test_result = run_test(task->task_name, timeout, benchmark_output, current);
-    switch (test_result)
-    {
-      case TEST_OK: passed++; break;
-      case TEST_TODO: todos++; break;
-      case TEST_SKIP: skipped++; break;
-      default: failed++;
+    switch (test_result) {
+    case TEST_OK: passed++; break;
+    case TEST_TODO: todos++; break;
+    case TEST_SKIP: skipped++; break;
+    default: failed++;
     }
     current++;
   }
@@ -144,21 +148,21 @@ void log_tap_result(int test_count, const char * test, int status,
   char reason[1024];
 
   switch (status) {
-    case TEST_OK:
-      result = "ok";
-      directive = "";
-      break;
-    case TEST_TODO:
-      result = "not ok";
-      directive = " # TODO ";
-      break;
-    case TEST_SKIP:
-      result = "ok";
-      directive = " # SKIP ";
-      break;
-    default:
-      result = "not ok";
-      directive = "";
+  case TEST_OK:
+    result = "ok";
+    directive = "";
+    break;
+  case TEST_TODO:
+    result = "not ok";
+    directive = " # TODO ";
+    break;
+  case TEST_SKIP:
+    result = "ok";
+    directive = " # SKIP ";
+    break;
+  default:
+    result = "not ok";
+    directive = "";
   }
 
   if ((status == TEST_SKIP || status == TEST_TODO)
