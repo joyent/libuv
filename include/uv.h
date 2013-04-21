@@ -438,6 +438,12 @@ struct uv_req_s {
   UV_REQ_FIELDS
 };
 
+/**
+ * Request getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_req_data(uv_req_t *handle) {
+  return &handle->data;
+}
 
 /* Platform-specific request types */
 UV_PRIVATE_REQ_TYPES
@@ -461,6 +467,18 @@ struct uv_shutdown_s {
   UV_SHUTDOWN_PRIVATE_FIELDS
 };
 
+/**
+ * Shutdown getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_shutdown_data(uv_shutdown_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_stream_t** uv_shutdown_handle(uv_handle_t *handle) {
+  return &handle->handle;
+}
+UV_EXTERN uv_shutdown_cb* uv_shutdown_cb(uv_handle_t *handle) {
+  return &handle->cb;
+}
 
 #define UV_HANDLE_FIELDS                                                      \
   /* public */                                                                \
@@ -477,6 +495,19 @@ struct uv_shutdown_s {
 struct uv_handle_s {
   UV_HANDLE_FIELDS
 };
+
+/**
+ * Handle getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_handle_close_cb(uv_handle_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void* uv_handle_data(uv_handle_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_handle_loop(uv_handle_t *handle) {
+  return handle->loop;
+}
 
 /*
  * Returns size of various handle types, useful for FFI
@@ -563,6 +594,31 @@ struct uv_stream_s {
   UV_STREAM_FIELDS
 };
 
+/**
+ * Stream getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_stream_close_cb(uv_stream_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_stream_data(uv_stream_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_stream_loop(uv_stream_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN size_t* uv_stream_write_queue_size(uv_stream_t *handle) {
+  return &handle->write_queue_size;
+}
+UV_EXTERN uv_alloc_cb* uv_stream_alloc_cb(uv_stream_t *handle) {
+  return &handle->alloc_cb;
+}
+UV_EXTERN uv_read_cb* uv_stream_read_cb(uv_stream_t *handle) {
+  return &handle->read_cb;
+}
+UV_EXTERN uv_read2_cb* uv_stream_read2_cb(uv_stream_t *handle) {
+  return &handle->read2_cb;
+}
+
 UV_EXTERN int uv_listen(uv_stream_t* stream, int backlog, uv_connection_cb cb);
 
 /*
@@ -644,6 +700,21 @@ struct uv_write_s {
   UV_WRITE_PRIVATE_FIELDS
 };
 
+/**
+ * Write getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_write_data(uv_write_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_write_cb* uv_write_cb(uv_write_t *handle) {
+  return &handle->cb;
+}
+UV_EXTERN uv_stream_t** uv_write_send_handle(uv_write_t *handle) {
+  return &handle->send_handle;
+}
+UV_EXTERN uv_loop_t* uv_write_handle(uv_write_t *handle) {
+  return &handle->handle
+}
 
 /*
  * Used to determine whether a stream is readable or writable.
@@ -672,6 +743,32 @@ struct uv_tcp_s {
   UV_STREAM_FIELDS
   UV_TCP_PRIVATE_FIELDS
 };
+
+/**
+ * TCP getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_tcp_close_cb(uv_tcp_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_tcp_data(uv_tcp_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_tcp_loop(uv_tcp_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN size_t* uv_tcp_write_queue_size(uv_tcp_t *handle) {
+  return &handle->write_queue_size;
+}
+UV_EXTERN uv_alloc_cb* uv_tcp_alloc_cb(uv_tcp_t *handle) {
+  return &handle->alloc_cb;
+}
+UV_EXTERN uv_read_cb* uv_tcp_read_cb(uv_tcp_t *handle) {
+  return &handle->read_cb;
+}
+UV_EXTERN uv_read2_cb* uv_tcp_read2_cb(uv_tcp_t *handle) {
+  return &handle->read2_cb;
+}
+
 
 UV_EXTERN int uv_tcp_init(uv_loop_t*, uv_tcp_t* handle);
 
@@ -728,6 +825,18 @@ struct uv_connect_s {
   UV_CONNECT_PRIVATE_FIELDS
 };
 
+/**
+ * Connect getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_connect_data(uv_write_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_connect_cb* uv_connect_cb(uv_write_t *handle) {
+  return &handle->cb;
+}
+UV_EXTERN uv_stream_t** uv_connect_handle(uv_write_t *handle) {
+  return &handle->handle
+}
 
 /*
  * UDP support.
@@ -772,6 +881,19 @@ struct uv_udp_s {
   UV_UDP_PRIVATE_FIELDS
 };
 
+/**
+ * UDP getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_udp_close_cb(uv_udp_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void* uv_udp_data(uv_udp_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_udp_loop(uv_udp_t *handle) {
+  return handle->loop;
+}
+
 /* uv_udp_send_t is a subclass of uv_req_t */
 struct uv_udp_send_s {
   UV_REQ_FIELDS
@@ -779,6 +901,19 @@ struct uv_udp_send_s {
   uv_udp_send_cb cb;
   UV_UDP_SEND_PRIVATE_FIELDS
 };
+
+/**
+ * UDP send getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_udp_send_data(uv_udp_send_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_udp_t** uv_udp_send_handle(uv_udp_send_t *handle) {
+  return &handle->handle
+}
+UV_EXTERN uv_udp_send_cb* uv_udp_send_cb(uv_udp_send_t *handle) {
+  return &handle->cb;
+}
 
 /*
  * Initialize a new UDP handle. The actual socket is created lazily.
@@ -975,6 +1110,31 @@ struct uv_tty_s {
   UV_TTY_PRIVATE_FIELDS
 };
 
+/**
+ * TTY getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_tty_close_cb(uv_tty_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_tty_data(uv_tty_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_tty_loop(uv_tty_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN size_t* uv_tty_write_queue_size(uv_tty_t *handle) {
+  return &handle->write_queue_size;
+}
+UV_EXTERN uv_alloc_cb* uv_tty_alloc_cb(uv_tty_t *handle) {
+  return &handle->alloc_cb;
+}
+UV_EXTERN uv_read_cb* uv_tty_read_cb(uv_tty_t *handle) {
+  return &handle->read_cb;
+}
+UV_EXTERN uv_read2_cb* uv_tty_read2_cb(uv_tty_t *handle) {
+  return &handle->read2_cb;
+}
+
 /*
  * Initialize a new TTY stream with the given file descriptor. Usually the
  * file descriptor will be
@@ -1024,6 +1184,31 @@ struct uv_pipe_s {
   int ipc; /* non-zero if this pipe is used for passing handles */
   UV_PIPE_PRIVATE_FIELDS
 };
+
+/**
+ * Pipe getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_pipe_close_cb(uv_pipe_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_pipe_data(uv_pipe_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_pipe_loop(uv_pipe_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN size_t* uv_pipe_write_queue_size(uv_pipe_t *handle) {
+  return &handle->write_queue_size;
+}
+UV_EXTERN uv_alloc_cb* uv_pipe_alloc_cb(uv_pipe_t *handle) {
+  return &handle->alloc_cb;
+}
+UV_EXTERN uv_read_cb* uv_pipe_read_cb(uv_pipe_t *handle) {
+  return &handle->read_cb;
+}
+UV_EXTERN uv_read2_cb* uv_pipe_read2_cb(uv_pipe_t *handle) {
+  return &handle->read2_cb;
+}
 
 /*
  * Initialize a pipe. The last argument is a boolean to indicate if
@@ -1084,6 +1269,22 @@ struct uv_poll_s {
   UV_POLL_PRIVATE_FIELDS
 };
 
+/**
+ * Poll getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_poll_close_cb(uv_poll_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_poll_data(uv_poll_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_poll_loop(uv_poll_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN uv_poll_cb* uv_poll_poll_cb(uv_pipe_t *handle) {
+  return &handle->write_queue_size;
+}
+
 enum uv_poll_event {
   UV_READABLE = 1,
   UV_WRITABLE = 2
@@ -1128,6 +1329,19 @@ struct uv_prepare_s {
   UV_PREPARE_PRIVATE_FIELDS
 };
 
+/**
+ * Prepare getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_prepare_close_cb(uv_prepare_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_prepare_data(uv_prepare_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_prepare_loop(uv_prepare_t *handle) {
+  return handle->loop;
+}
+
 UV_EXTERN int uv_prepare_init(uv_loop_t*, uv_prepare_t* prepare);
 
 UV_EXTERN int uv_prepare_start(uv_prepare_t* prepare, uv_prepare_cb cb);
@@ -1145,6 +1359,19 @@ struct uv_check_s {
   UV_HANDLE_FIELDS
   UV_CHECK_PRIVATE_FIELDS
 };
+
+/**
+ * Check getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_check_close_cb(uv_check_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_check_data(uv_check_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_check_loop(uv_check_t *handle) {
+  return handle->loop;
+}
 
 UV_EXTERN int uv_check_init(uv_loop_t*, uv_check_t* check);
 
@@ -1165,6 +1392,19 @@ struct uv_idle_s {
   UV_HANDLE_FIELDS
   UV_IDLE_PRIVATE_FIELDS
 };
+
+/**
+ * Idle getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_idle_close_cb(uv_idle_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_idle_data(uv_idle_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_idle_loop(uv_idle_t *handle) {
+  return handle->loop;
+}
 
 UV_EXTERN int uv_idle_init(uv_loop_t*, uv_idle_t* idle);
 
@@ -1187,6 +1427,19 @@ struct uv_async_s {
   UV_ASYNC_PRIVATE_FIELDS
 };
 
+/**
+ * Async getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_async_close_cb(uv_async_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_async_data(uv_async_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_async_loop(uv_async_t *handle) {
+  return handle->loop;
+}
+
 UV_EXTERN int uv_async_init(uv_loop_t*, uv_async_t* async,
     uv_async_cb async_cb);
 
@@ -1207,6 +1460,19 @@ struct uv_timer_s {
   UV_HANDLE_FIELDS
   UV_TIMER_PRIVATE_FIELDS
 };
+
+/**
+ * timer getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_timer_close_cb(uv_timer_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_timer_data(uv_timer_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_timer_loop(uv_timer_t *handle) {
+  return handle->loop;
+}
 
 UV_EXTERN int uv_timer_init(uv_loop_t*, uv_timer_t* handle);
 
@@ -1255,6 +1521,15 @@ struct uv_getaddrinfo_s {
   UV_GETADDRINFO_PRIVATE_FIELDS
 };
 
+/**
+ * GetAddrInfo getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_getaddrinfo_data(uv_poll_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_getaddrinfo_loop(uv_poll_t *handle) {
+  return handle->loop;
+}
 
 /*
  * Asynchronous getaddrinfo(3).
@@ -1405,6 +1680,25 @@ struct uv_process_s {
   UV_PROCESS_PRIVATE_FIELDS
 };
 
+/**
+ * Poll getters / setters, useful for FFI
+ */
+UV_EXTERN uv_close_cb* uv_process_close_cb(uv_process_t *handle) {
+  return &handle->close_cb;
+}
+UV_EXTERN void** uv_process_data(uv_process_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_process_loop(uv_process_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN uv_exit_cb* uv_process_exit_cb(uv_process_t *handle) {
+  return &handle->exit_cb;
+}
+UV_EXTERN int uv_process_pid(uv_process_t *handle) {
+  return handle->pid;
+}
+
 /* Initializes uv_process_t and starts the process. */
 UV_EXTERN int uv_spawn(uv_loop_t*, uv_process_t*,
     uv_process_options_t options);
@@ -1431,6 +1725,22 @@ struct uv_work_s {
   uv_after_work_cb after_work_cb;
   UV_WORK_PRIVATE_FIELDS
 };
+
+/**
+ * Work getters / setters, useful for FFI
+ */
+UV_EXTERN void** uv_work_data(uv_work_t *handle) {
+  return &handle->data;
+}
+UV_EXTERN uv_loop_t* uv_work_loop(uv_work_t *handle) {
+  return handle->loop;
+}
+UV_EXTERN uv_exit_cb* uv_work_work_cb(uv_work_t *handle) {
+  return &handle->work_cb;
+}
+UV_EXTERN uv_exit_cb* uv_work_after_work_cb(uv_work_t *handle) {
+  return &handle->after_work_cb;
+}
 
 /* Queues a work request to execute asynchronously on the thread pool. */
 UV_EXTERN int uv_queue_work(uv_loop_t* loop, uv_work_t* req,
@@ -1565,6 +1875,29 @@ struct uv_fs_s {
   uv_stat_t statbuf;  /* Stores the result of uv_fs_stat and uv_fs_fstat. */
   UV_FS_PRIVATE_FIELDS
 };
+
+/**
+ * FS getters / setters, useful for FFI
+ */
+ 
+UV_EXTERN uv_fs_type uv_fs_gettype(uv_fs_t* req) {
+  return req->fs_type;
+}
+UV_EXTERN uv_loop_t* uv_fs_loop(uv_fs_t* req) {
+  return &req->fs_type;
+}
+UV_EXTERN uv_fs_cb* uv_fs_callback(uv_fs_t* req) {
+  return &req->cb;
+}
+UV_EXTERN ssize_t uv_fs_result(uv_fs_t* req) {
+  return req->result;
+}
+UV_EXTERN uv_err_code uv_fs_errno(uv_fs_t* req) {
+  return req->errno;
+}
+UV_EXTERN uv_stat_t uv_fs_statbuf(uv_fs_t* req) {
+  return req->statbuf;
+}
 
 UV_EXTERN void uv_fs_req_cleanup(uv_fs_t* req);
 
@@ -1971,6 +2304,15 @@ struct uv_loop_s {
   UV_LOOP_PRIVATE_FIELDS
 };
 
+/**
+ * Loop getters / setters useful for FFI
+ */
+UV_EXTERN void** uv_loop_data(uv_loop_t *loop) {
+  return &loop->data;
+}
+UV_EXTERN uv_err_t uv_loop_last_err(uv_loop_t *loop) {
+  return loop->last_err;
+}
 
 /* Don't export the private CPP symbols. */
 #undef UV_HANDLE_TYPE_PRIVATE
