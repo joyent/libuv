@@ -473,10 +473,10 @@ struct uv_shutdown_s {
 UV_EXTERN void** uv_shutdown_data(uv_shutdown_t *handle) {
   return &handle->data;
 }
-UV_EXTERN uv_stream_t** uv_shutdown_handle(uv_handle_t *handle) {
+UV_EXTERN uv_stream_t** uv_shutdown_handle(uv_shutdown_t *handle) {
   return &handle->handle;
 }
-UV_EXTERN uv_shutdown_cb* uv_shutdown_cb(uv_handle_t *handle) {
+UV_EXTERN uv_shutdown_cb* uv_shutdown_shutdown_cb(uv_shutdown_t *handle) {
   return &handle->cb;
 }
 
@@ -706,14 +706,14 @@ struct uv_write_s {
 UV_EXTERN void** uv_write_data(uv_write_t *handle) {
   return &handle->data;
 }
-UV_EXTERN uv_write_cb* uv_write_cb(uv_write_t *handle) {
+UV_EXTERN uv_write_cb* uv_write_callback(uv_write_t *handle) {
   return &handle->cb;
 }
 UV_EXTERN uv_stream_t** uv_write_send_handle(uv_write_t *handle) {
   return &handle->send_handle;
 }
-UV_EXTERN uv_loop_t* uv_write_handle(uv_write_t *handle) {
-  return &handle->handle
+UV_EXTERN uv_stream_t** uv_write_handle(uv_write_t *handle) {
+  return &handle->handle;
 }
 
 /*
@@ -831,11 +831,11 @@ struct uv_connect_s {
 UV_EXTERN void** uv_connect_data(uv_write_t *handle) {
   return &handle->data;
 }
-UV_EXTERN uv_connect_cb* uv_connect_cb(uv_write_t *handle) {
+UV_EXTERN uv_connect_cb* uv_connect_callback(uv_connect_t *handle) {
   return &handle->cb;
 }
-UV_EXTERN uv_stream_t** uv_connect_handle(uv_write_t *handle) {
-  return &handle->handle
+UV_EXTERN uv_stream_t** uv_connect_handle(uv_connect_t *handle) {
+  return &handle->handle;
 }
 
 /*
@@ -909,9 +909,9 @@ UV_EXTERN void** uv_udp_send_data(uv_udp_send_t *handle) {
   return &handle->data;
 }
 UV_EXTERN uv_udp_t** uv_udp_send_handle(uv_udp_send_t *handle) {
-  return &handle->handle
+  return &handle->handle;
 }
-UV_EXTERN uv_udp_send_cb* uv_udp_send_cb(uv_udp_send_t *handle) {
+UV_EXTERN uv_udp_send_cb* uv_udp_send_callback(uv_udp_send_t *handle) {
   return &handle->cb;
 }
 
@@ -1281,8 +1281,8 @@ UV_EXTERN void** uv_poll_data(uv_poll_t *handle) {
 UV_EXTERN uv_loop_t* uv_poll_loop(uv_poll_t *handle) {
   return handle->loop;
 }
-UV_EXTERN uv_poll_cb* uv_poll_poll_cb(uv_pipe_t *handle) {
-  return &handle->write_queue_size;
+UV_EXTERN uv_poll_cb* uv_poll_callback(uv_poll_t *handle) {
+  return &handle->poll_cb;
 }
 
 enum uv_poll_event {
@@ -1735,10 +1735,10 @@ UV_EXTERN void** uv_work_data(uv_work_t *handle) {
 UV_EXTERN uv_loop_t* uv_work_loop(uv_work_t *handle) {
   return handle->loop;
 }
-UV_EXTERN uv_exit_cb* uv_work_work_cb(uv_work_t *handle) {
+UV_EXTERN uv_work_cb* uv_work_callback(uv_work_t *handle) {
   return &handle->work_cb;
 }
-UV_EXTERN uv_exit_cb* uv_work_after_work_cb(uv_work_t *handle) {
+UV_EXTERN uv_after_work_cb* uv_work_after_cb(uv_work_t *handle) {
   return &handle->after_work_cb;
 }
 
@@ -1884,7 +1884,7 @@ UV_EXTERN uv_fs_type uv_fs_gettype(uv_fs_t* req) {
   return req->fs_type;
 }
 UV_EXTERN uv_loop_t* uv_fs_loop(uv_fs_t* req) {
-  return &req->fs_type;
+  return req->loop;
 }
 UV_EXTERN uv_fs_cb* uv_fs_callback(uv_fs_t* req) {
   return &req->cb;
@@ -1892,8 +1892,8 @@ UV_EXTERN uv_fs_cb* uv_fs_callback(uv_fs_t* req) {
 UV_EXTERN ssize_t uv_fs_result(uv_fs_t* req) {
   return req->result;
 }
-UV_EXTERN uv_err_code uv_fs_errno(uv_fs_t* req) {
-  return req->errno;
+UV_EXTERN uv_err_code uv_fs_errorno(uv_fs_t* req) {
+  return req->errorno;
 }
 UV_EXTERN uv_stat_t uv_fs_statbuf(uv_fs_t* req) {
   return req->statbuf;
