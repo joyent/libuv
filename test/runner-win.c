@@ -248,11 +248,14 @@ int process_copy_output(process_info_t *p, int fd) {
 }
 
 
-int process_read_last_line(process_info_t *p, char * buffer,
-     size_t buffer_len) {
+int process_read_last_line(process_info_t *p,
+                           char * buffer,
+                           size_t buffer_len) {
   DWORD read;
   char buf[1024];
-  char *line, *start, *buffer_end;
+  const char *line;
+  const char *start;
+  char *buffer_end;
   size_t count;
 
   if (SetFilePointer(p->stdio_out, 0, 0, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
@@ -260,8 +263,7 @@ int process_read_last_line(process_info_t *p, char * buffer,
 
   buffer_end = buffer;
 
-  while (ReadFile(p->stdio_out, (void*)&buf, sizeof(buf), &read, NULL) &&
-         read > 0) {
+  while (ReadFile(p->stdio_out, &buf, sizeof(buf), &read, NULL) && read > 0) {
     start = buf;
 
     while ((line = strchr(start, '\n')) != NULL) {
