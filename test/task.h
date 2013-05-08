@@ -126,9 +126,9 @@ enum test_status {
   TEST_SKIP
 };
 
-#define RETURN_OK ()                                                          \
+#define RETURN_OK()                                                           \
   do {                                                                        \
-  return TEST_OK;                                                             \
+    return TEST_OK;                                                           \
   } while (0)
 
 #define RETURN_TODO(explanation)                                              \
