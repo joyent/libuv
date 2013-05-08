@@ -121,12 +121,15 @@ const char* fmt(double d);
 
 /* Reserved test exit codes. */
 enum test_status {
-  TEST_OK,
+  TEST_OK = 0,
   TEST_TODO,
   TEST_SKIP
 };
 
-#define RETURN_OK return TEST_OK
+#define RETURN_OK ()                                                          \
+  do {                                                                        \
+  return TEST_OK;                                                             \
+  } while (0)
 
 #define RETURN_TODO(explanation)                                              \
   do {                                                                        \

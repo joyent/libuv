@@ -31,8 +31,12 @@ char executable_path[PATHMAX] = { '\0' };
 int tap_output = 0;
 
 
-static void log_progress(int total, int passed, int failed, int todos,
-    int skipped, const char* name) {
+static void log_progress(int total,
+                         int passed,
+                         int failed,
+                         int todos,
+                         int skipped,
+                         const char* name) {
   int progress;
 
   if (total == 0)
@@ -87,7 +91,13 @@ const char* fmt(double d) {
 
 
 int run_tests(int timeout, int benchmark_output) {
-  int total, passed, failed, todos, skipped, current, test_result;
+  int total;
+  int passed;
+  int failed;
+  int todos;
+  int skipped;
+  int current;
+  int test_result;
   task_entry_t* task;
 
   /* Count the number of tests. */
@@ -141,10 +151,12 @@ int run_tests(int timeout, int benchmark_output) {
 }
 
 
-void log_tap_result(int test_count, const char * test, int status,
-    process_info_t * process) {
-  const char * result;
-  const char * directive;
+void log_tap_result(int test_count,
+                    const char* test,
+                    int status,
+                    process_info_t* process) {
+  const char* result;
+  const char* directive;
   char reason[1024];
 
   switch (status) {

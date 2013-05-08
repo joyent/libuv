@@ -288,9 +288,9 @@ int process_copy_output(process_info_t *p, int fd) {
 
 /* Copy the last line of the stdio output buffer to `buffer` */
 int process_read_last_line(process_info_t *p,
-                           char * buffer,
+                           char* buffer,
                            size_t buffer_len) {
-  char * ptr;
+  char* ptr;
 
   int r = fseek(p->stdout_file, 0, SEEK_SET);
   if (r < 0) {
