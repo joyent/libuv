@@ -436,11 +436,12 @@ static ssize_t uv__fs_sendfile(uv_fs_t* req) {
      * non-blocking mode and not all data could be written. If a non-zero
      * number of bytes have been sent, we don't consider it an error.
      */
-    len = 0;
 
 #if defined(__FreeBSD__)
+    len = 0;
     r = sendfile(in_fd, out_fd, req->off, req->len, NULL, &len, 0);
 #else
+    len = req->len;  /* need to specify how many bytes to write - don't assume the caller wants to send to the EOF */
     r = sendfile(in_fd, out_fd, req->off, &len, NULL, 0);
 #endif
 
