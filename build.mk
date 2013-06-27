@@ -24,6 +24,10 @@ else
 PLATFORM = $(shell sh -c 'uname -s | tr "[A-Z]" "[a-z]"')
 endif
 
+ifndef PREFIX
+PREFIX=/usr/local
+endif
+
 CPPFLAGS += -I$(SRCDIR)/include -I$(SRCDIR)/include/uv-private
 
 ifeq (darwin,$(PLATFORM))
@@ -164,3 +168,9 @@ clean distclean: clean-platform
 		test/run-tests.o test/run-benchmarks.o \
 		test/runner.o run-tests$(E) test/run-benchmarks$(E) \
 		$(BENCHMARKS) $(TESTS) $(RUNNER_LIBS)
+
+install: libuv.a
+	install libuv.a $(PREFIX)/lib
+	if [ -a libuv.$(SOEXT) ]; then install libuv.$(SOEXT) $(PREFIX)/lib; fi;
+	install $(SRCDIR)/include/uv.h $(PREFIX)/include
+	cp -r $(SRCDIR)/include/uv-private $(PREFIX)/include/
