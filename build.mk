@@ -39,6 +39,7 @@ INSTALL_HEADER = $(INSTALL_DATA)
 INSTALL_DIR = $(INSTALL) -m 755 -d
 
 PREFIX ?= /usr/local
+LIBDIR ?= lib
 
 ifneq (,$(findstring mingw,$(PLATFORM)))
 include $(SRCDIR)/config-mingw.mk
@@ -174,9 +175,9 @@ clean distclean: clean-platform
 		$(BENCHMARKS) $(TESTS) $(RUNNER_LIBS)
 
 install: all
-	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/lib
-	$(INSTALL_DATA) libuv.a $(DESTDIR)$(PREFIX)/lib
-	$(INSTALL_PROGRAM) libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/lib
+	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/$(LIBDIR)
+	$(INSTALL_DATA) libuv.a $(DESTDIR)$(PREFIX)/$(LIBDIR)
+	$(INSTALL_PROGRAM) libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/$(LIBDIR)
 	$(INSTALL_HEADER) $(SRCDIR)/include/uv.h $(DESTDIR)$(PREFIX)/include
 	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/include/uv-private
 	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/pthread-fixes.h $(DESTDIR)$(PREFIX)/include/uv-private
