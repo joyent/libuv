@@ -176,8 +176,8 @@ clean distclean: clean-platform
 
 install: all
 	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/$(LIBDIR)
-	$(INSTALL_DATA) libuv.a $(DESTDIR)$(PREFIX)/$(LIBDIR)
-	$(INSTALL_PROGRAM) libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/$(LIBDIR)
+	if [ -e libuv.a ] ; then $(INSTALL_DATA) libuv.a $(DESTDIR)$(PREFIX)/$(LIBDIR) ; fi
+	if [ -e libuv.$(SOEXT) ] ; then $(INSTALL_PROGRAM) libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/$(LIBDIR) ; fi
 	$(INSTALL_HEADER) $(SRCDIR)/include/uv.h $(DESTDIR)$(PREFIX)/include
 	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/include/uv-private
 	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/pthread-fixes.h $(DESTDIR)$(PREFIX)/include/uv-private
