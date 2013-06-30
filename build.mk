@@ -32,6 +32,12 @@ else
 SOEXT = so
 endif
 
+INSTALL = install
+INSTALL_PROGRAM = $(INSTALL) -m 755
+INSTALL_DATA = $(INSTALL) -m 644
+INSTALL_HEADER = $(INSTALL_DATA)
+INSTALL_DIR = $(INSTALL) -m 755 -d
+
 PREFIX ?= /usr/local
 
 ifneq (,$(findstring mingw,$(PLATFORM)))
@@ -168,17 +174,17 @@ clean distclean: clean-platform
 		$(BENCHMARKS) $(TESTS) $(RUNNER_LIBS)
 
 install: all
-	install -m 755 -d $(DESTDIR)$(PREFIX)/lib
-	install -m 644 libuv.a $(DESTDIR)$(PREFIX)/lib
-	install -m 755 libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/lib
-	install -m 644 $(SRCDIR)/include/uv.h $(DESTDIR)$(PREFIX)/include
-	install -m 755 -d $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/pthread-fixes.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/stdint-msvc2008.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/tree.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-bsd.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-darwin.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-linux.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-sunos.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-unix.h $(DESTDIR)$(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-win.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/lib
+	$(INSTALL_DATA) libuv.a $(DESTDIR)$(PREFIX)/lib
+	$(INSTALL_PROGRAM) libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/lib
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv.h $(DESTDIR)$(PREFIX)/include
+	$(INSTALL_DIR) $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/pthread-fixes.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/stdint-msvc2008.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/tree.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-bsd.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-darwin.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-linux.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-sunos.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-unix.h $(DESTDIR)$(PREFIX)/include/uv-private
+	$(INSTALL_HEADER) $(SRCDIR)/include/uv-private/uv-win.h $(DESTDIR)$(PREFIX)/include/uv-private
