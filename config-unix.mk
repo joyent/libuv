@@ -22,7 +22,7 @@ E=
 CFLAGS ?= -g
 CFLAGS += -Wall -Wextra -Wno-unused-parameter
 CPPFLAGS += -I$(SRCDIR)/src
-LDFLAGS=-lm
+LIBS += -lm
 
 CPPFLAGS += -D_LARGEFILE_SOURCE
 CPPFLAGS += -D_FILE_OFFSET_BITS=64
@@ -30,6 +30,7 @@ CPPFLAGS += -D_FILE_OFFSET_BITS=64
 RUNNER_SRC=test/runner-unix.c
 RUNNER_CFLAGS=$(CFLAGS) -I$(SRCDIR)/test
 RUNNER_LDFLAGS=
+RUNNER_LIBS=
 
 DTRACE_OBJS=
 DTRACE_HEADER=
@@ -61,7 +62,7 @@ OBJS += src/version.o
 ifeq (sunos,$(PLATFORM))
 HAVE_DTRACE ?= 1
 CPPFLAGS += -D__EXTENSIONS__ -D_XOPEN_SOURCE=500
-LDFLAGS+=-lkstat -lnsl -lsendfile -lsocket
+LIBS+=-lkstat -lnsl -lsendfile -lsocket
 # Library dependencies are not transitive.
 OBJS += src/unix/sunos.o
 ifeq (1, $(HAVE_DTRACE))
@@ -72,7 +73,7 @@ endif
 
 ifeq (aix,$(PLATFORM))
 CPPFLAGS += -D_ALL_SOURCE -D_XOPEN_SOURCE=500
-LDFLAGS+= -lperfstat
+LIBS+= -lperfstat
 OBJS += src/unix/aix.o
 endif
 
@@ -98,7 +99,7 @@ endif
 
 ifeq (linux,$(PLATFORM))
 CFLAGS += -D_GNU_SOURCE
-LDFLAGS+=-ldl -lrt
+LIBS+=-ldl -lrt
 RUNNER_CFLAGS += -D_GNU_SOURCE
 OBJS += src/unix/linux-core.o \
         src/unix/linux-inotify.o \
@@ -108,7 +109,7 @@ endif
 
 ifeq (android,$(PLATFORM))
 CFLAGS += -D_GNU_SOURCE
-LDFLAGS+=-ldl -lrt
+LIBS+=-ldl -lrt
 RUNNER_CFLAGS += -D_GNU_SOURCE
 OBJS += src/unix/linux-core.o \
         src/unix/linux-inotify.o \
@@ -122,34 +123,34 @@ ifeq (freebsd,$(PLATFORM))
 ifeq ($(shell dtrace -l 1>&2 2>/dev/null; echo $$?),0)
 HAVE_DTRACE ?= 1
 endif
-LDFLAGS+=-lkvm
+LIBS+=-lkvm
 OBJS += src/unix/freebsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (dragonfly,$(PLATFORM))
-LDFLAGS+=-lkvm
+LIBS+=-lkvm
 OBJS += src/unix/freebsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (netbsd,$(PLATFORM))
-LDFLAGS+=-lkvm
+LIBS+=-lkvm
 OBJS += src/unix/netbsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (openbsd,$(PLATFORM))
-LDFLAGS+=-lkvm
+LIBS+=-lkvm
 OBJS += src/unix/openbsd.o
 OBJS += src/unix/kqueue.o
 endif
 
 ifeq (sunos,$(PLATFORM))
-RUNNER_LDFLAGS += -pthreads
+RUNNER_LIBS += -pthreads
 else
 ifneq (android, $(PLATFORM))
-RUNNER_LDFLAGS += -pthread
+RUNNER_LIBS += -pthread
 endif
 endif
 
@@ -165,6 +166,7 @@ SO_LDFLAGS = -Wl,-soname,libuv.so.0.11
 endif
 
 RUNNER_LDFLAGS += $(LDFLAGS)
+RUNNER_LIBS += $(LIBS)
 
 all:
 	# Force a sequential build of the static and the shared library.
@@ -178,7 +180,7 @@ libuv.a: $(OBJS)
 
 libuv.$(SOEXT):	override CFLAGS += -fPIC
 libuv.$(SOEXT):	$(OBJS:%.o=%.pic.o)
-	$(CC) -shared -o $@ $^ $(LDFLAGS) $(SO_LDFLAGS)
+	$(CC) -shared -o $@ $^ $(LDFLAGS) $(SO_LDFLAGS) $(LIBS)
 
 include/uv-private/uv-unix.h: \
 	include/uv-private/uv-bsd.h \
