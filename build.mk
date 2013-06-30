@@ -32,9 +32,7 @@ else
 SOEXT = so
 endif
 
-ifndef PREFIX
-PREFIX=/usr/local
-endif
+PREFIX ?= /usr/local
 
 ifneq (,$(findstring mingw,$(PLATFORM)))
 include $(SRCDIR)/config-mingw.mk
