@@ -162,7 +162,8 @@ endif
 
 ifneq (darwin,$(PLATFORM))
 # Must correspond with UV_VERSION_MAJOR and UV_VERSION_MINOR in src/version.c
-SO_LDFLAGS = -Wl,-soname,libuv.so.0.11
+SONAME=.0.11
+SO_LDFLAGS = -Wl,-soname,libuv.so$(SONAME)
 endif
 
 RUNNER_LDFLAGS += $(LDFLAGS)
