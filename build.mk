@@ -170,17 +170,17 @@ clean distclean: clean-platform
 		$(BENCHMARKS) $(TESTS) $(RUNNER_LIBS)
 
 install: all
-	install -m 755 -d $(PREFIX)/lib
-	install -m 644 libuv.a $(PREFIX)/lib
-	install -m 755 libuv.$(SOEXT) $(PREFIX)/lib
-	install -m 644 $(SRCDIR)/include/uv.h $(PREFIX)/include
-	install -m 755 -d $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/pthread-fixes.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/stdint-msvc2008.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/tree.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-bsd.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-darwin.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-linux.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-sunos.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-unix.h $(PREFIX)/include/uv-private
-	install -m 644 $(SRCDIR)/include/uv-private/uv-win.h $(PREFIX)/include/uv-private
+	install -m 755 -d $(DESTDIR)$(PREFIX)/lib
+	install -m 644 libuv.a $(DESTDIR)$(PREFIX)/lib
+	install -m 755 libuv.$(SOEXT) $(DESTDIR)$(PREFIX)/lib
+	install -m 644 $(SRCDIR)/include/uv.h $(DESTDIR)$(PREFIX)/include
+	install -m 755 -d $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/pthread-fixes.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/stdint-msvc2008.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/tree.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-bsd.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-darwin.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-linux.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-sunos.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-unix.h $(DESTDIR)$(PREFIX)/include/uv-private
+	install -m 644 $(SRCDIR)/include/uv-private/uv-win.h $(DESTDIR)$(PREFIX)/include/uv-private
