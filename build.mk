@@ -170,6 +170,7 @@ clean distclean: clean-platform
 		$(BENCHMARKS) $(TESTS) $(RUNNER_LIBS)
 
 install: all
+	install -m 755 -d $(PREFIX)/lib
 	install -m 644 libuv.a $(PREFIX)/lib
 	install -m 755 libuv.$(SOEXT) $(PREFIX)/lib
 	install -m 644 $(SRCDIR)/include/uv.h $(PREFIX)/include
