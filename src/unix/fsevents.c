@@ -50,7 +50,6 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
 typedef struct uv__fsevents_event_s uv__fsevents_event_t;
 typedef struct uv__cf_loop_signal_s uv__cf_loop_signal_t;
 typedef struct uv__cf_loop_state_s uv__cf_loop_state_t;
-typedef void (*cf_loop_signal_cb)(void* arg);
 
 struct uv__cf_loop_state_s {
   CFRunLoopRef loop;
@@ -64,7 +63,7 @@ struct uv__cf_loop_state_s {
 };
 
 struct uv__cf_loop_signal_s {
-  cf_loop_signal_cb cb;
+  int last;
   QUEUE member;
   void* arg;
 };
@@ -94,9 +93,7 @@ static const int kFSEventsSystem = kFSEventStreamEventFlagUserDropped |
 /* Forward declarations */
 static void uv__cf_loop_cb(void* arg);
 static void* uv__cf_loop_runner(void* arg);
-static void uv__cf_loop_signal(uv_loop_t* loop,
-                               cf_loop_signal_cb cb,
-                               void* arg);
+static int uv__cf_loop_signal(uv_loop_t* loop, int last, void* arg);
 
 #define UV__FSEVENTS_PROCESS(handle, block)                                   \
     {                                                                         \
@@ -109,7 +106,7 @@ static void uv__cf_loop_signal(uv_loop_t* loop,
       while (event != NULL) {                                                 \
         /* Invoke callback */                                                 \
         /* Invoke block code, but only if handle wasn't closed */             \
-        if (((handle)->flags & (UV_CLOSING | UV_CLOSED)) == 0)                \
+        if (!uv__is_closing((handle)))                                        \
           block                                                               \
         /* Free allocated data */                                             \
         next = event->next;                                                   \
@@ -119,6 +116,7 @@ static void uv__cf_loop_signal(uv_loop_t* loop,
     }
 
 
+/* Runs in UV loop's thread, when there're events to report to handle */
 static void uv__fsevents_cb(uv_async_t* cb, int status) {
   uv_fs_event_t* handle;
 
@@ -129,13 +127,12 @@ static void uv__fsevents_cb(uv_async_t* cb, int status) {
       handle->cb(handle, event->path[0] ? event->path : NULL, event->events, 0);
   });
 
-  if ((handle->flags & (UV_CLOSING | UV_CLOSED)) == 0 &&
-      handle->event_watcher.fd == -1) {
+  if (!uv__is_closing(handle) && handle->event_watcher.fd == -1)
     uv__fsevents_close(handle);
-  }
 }
 
 
+/* Runs in CF loop, when there're events in FSEventStream */
 static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
                                   void* info,
                                   size_t numEvents,
@@ -173,8 +170,8 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
       path = paths[i];
       len = strlen(path);
 
-      /* Filter out paths that are outside hanlde's request */
-      if (strstr(path, handle->realpath) != path)
+      /* Filter out paths that are outside handle's request */
+      if (strncmp(path, handle->realpath, handle->realpath_len) != 0)
         continue;
 
       path += handle->realpath_len;
@@ -193,11 +190,11 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
 #endif /* MAC_OS_X_VERSION_10_7 */
 
       /* Do not emit events from subdirectories (without option set) */
-      pos = strchr(path, '/');
-      if ((handle->cf_flags & UV_FS_EVENT_RECURSIVE) == 0 &&
-          pos != NULL &&
-          pos != path + 1)
-        continue;
+      if ((handle->cf_flags & UV_FS_EVENT_RECURSIVE) == 0) {
+        pos = strchr(path, '/');
+        if (pos != NULL && pos != path + 1)
+          continue;
+      }
 
 #ifndef MAC_OS_X_VERSION_10_7
       path = "";
@@ -234,6 +231,7 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
 }
 
 
+/* Runs in CF loop */
 static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   uv__cf_loop_state_t* state;
   FSEventStreamContext ctx;
@@ -254,9 +252,10 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   flags = kFSEventStreamCreateFlagFileEvents;
 
   /*
-   * NOTE: While we definitely could remember last event id,
-   * this will not be a right solution here. Because we might be watching
-   * different paths after reschedule.
+   * NOTE: It might sound like a good idea to remember last seen StreamEventId,
+   * but in reality one dir might have last StreamEventId less than, the other
+   * that is being watched now. Which will cause FSEventStream API to report
+   * changes to files from the past.
    */
   ref = FSEventStreamCreate(NULL,
                             &uv__fsevents_event_cb,
@@ -278,6 +277,7 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
 }
 
 
+/* Runs in CF loop */
 static void uv__fsevents_destroy_stream(uv_loop_t* loop) {
   uv__cf_loop_state_t* state;
 
@@ -299,6 +299,7 @@ static void uv__fsevents_destroy_stream(uv_loop_t* loop) {
 }
 
 
+/* Runs in CF loop, when there're new fsevent handles to add to stream */
 static void uv__fsevents_reschedule(void* arg) {
   uv__cf_loop_state_t* state;
   uv_fs_event_t* handle;
@@ -325,22 +326,24 @@ static void uv__fsevents_reschedule(void* arg) {
   /* Create list of all watched paths */
   uv_mutex_lock(&state->fsevent_mutex);
   path_count = state->fsevent_handle_count;
-  paths = malloc(sizeof(*paths) * path_count);
-  if (paths == NULL)
-    abort();
-
-  q = &state->fsevent_handles;
-  for (i = 0; i < path_count; i++) {
-    q = QUEUE_NEXT(q);
-    assert(q != &state->fsevent_handles);
-    curr = QUEUE_DATA(q, uv_fs_event_t, cf_member);
-
-    assert(curr->realpath != NULL);
-    paths[i] = CFStringCreateWithCString(NULL,
-                                         curr->realpath,
-                                         CFStringGetSystemEncoding());
-    if (paths[i] == NULL)
+  if (path_count != 0) {
+    paths = malloc(sizeof(*paths) * path_count);
+    if (paths == NULL)
       abort();
+
+    q = &state->fsevent_handles;
+    for (i = 0; i < path_count; i++) {
+      q = QUEUE_NEXT(q);
+      assert(q != &state->fsevent_handles);
+      curr = QUEUE_DATA(q, uv_fs_event_t, cf_member);
+
+      assert(curr->realpath != NULL);
+      paths[i] = CFStringCreateWithCString(NULL,
+                                           curr->realpath,
+                                           CFStringGetSystemEncoding());
+      if (paths[i] == NULL)
+        abort();
+    }
   }
   uv_mutex_unlock(&state->fsevent_mutex);
 
@@ -352,12 +355,16 @@ static void uv__fsevents_reschedule(void* arg) {
     uv__fsevents_create_stream(handle->loop, cf_paths);
   }
 
-  /* Notify main thread that we're done here */
-  if ((handle->flags & (UV_CLOSING | UV_CLOSED)) != 0)
+  /*
+   * Main thread will block until the removal of handle from the list,
+   * we must tell it when we're ready
+   */
+  if (uv__is_closing(handle))
     uv_sem_post(&state->fsevent_sem);
 }
 
 
+/* Runs in UV loop */
 static int uv__fsevents_loop_init(uv_loop_t* loop) {
   CFRunLoopSourceContext ctx;
   uv__cf_loop_state_t* state;
@@ -368,10 +375,9 @@ static int uv__fsevents_loop_init(uv_loop_t* loop) {
   if (loop->cf_state != NULL)
     return 0;
 
-  state = malloc(sizeof(*state));
+  state = calloc(1, sizeof(*state));
   if (state == NULL)
     return -ENOMEM;
-  memset(state, 0, sizeof(*state));
 
   err = uv_mutex_init(&loop->cf_mutex);
   if (err)
@@ -450,6 +456,7 @@ fail_sem_init:
 }
 
 
+/* Runs in UV loop */
 void uv__fsevents_loop_delete(uv_loop_t* loop) {
   uv__cf_loop_signal_t* s;
   uv__cf_loop_state_t* state;
@@ -458,7 +465,9 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
   if (loop->cf_state == NULL)
     return;
 
-  uv__cf_loop_signal(loop, NULL, NULL);
+  if (uv__cf_loop_signal(loop, 1, NULL) != 0)
+    abort();
+
   uv_thread_join(&loop->cf_thread);
   uv_sem_destroy(&loop->cf_sem);
   uv_mutex_destroy(&loop->cf_mutex);
@@ -481,6 +490,7 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
 }
 
 
+/* Runs in CF loop. This is a CF loop's body */
 static void* uv__cf_loop_runner(void* arg) {
   uv_loop_t* loop;
   uv__cf_loop_state_t* state;
@@ -504,6 +514,7 @@ static void* uv__cf_loop_runner(void* arg) {
 }
 
 
+/* Runs in CF loop, executed after `uv__cf_loop_signal()` */
 static void uv__cf_loop_cb(void* arg) {
   uv_loop_t* loop;
   uv__cf_loop_state_t* state;
@@ -513,9 +524,9 @@ static void uv__cf_loop_cb(void* arg) {
 
   loop = arg;
   state = loop->cf_state;
+  QUEUE_INIT(&split_head);
 
   uv_mutex_lock(&loop->cf_mutex);
-  QUEUE_INIT(&split_head);
   if (!QUEUE_EMPTY(&loop->cf_signals)) {
     QUEUE* split_pos = QUEUE_HEAD(&loop->cf_signals);
     QUEUE_SPLIT(&loop->cf_signals, split_pos, &split_head);
@@ -528,10 +539,10 @@ static void uv__cf_loop_cb(void* arg) {
     s = QUEUE_DATA(item, uv__cf_loop_signal_t, member);
 
     /* This was a termination signal */
-    if (s->cb == NULL)
+    if (s->last)
       CFRunLoopStop(state->loop);
     else
-      s->cb(s->arg);
+      uv__fsevents_reschedule(s->arg);
 
     QUEUE_REMOVE(item);
     free(s);
@@ -539,17 +550,17 @@ static void uv__cf_loop_cb(void* arg) {
 }
 
 
-void uv__cf_loop_signal(uv_loop_t* loop, cf_loop_signal_cb cb, void* arg) {
+/* Runs in UV loop to notify CF loop */
+int uv__cf_loop_signal(uv_loop_t* loop, int last, void* arg) {
   uv__cf_loop_signal_t* item;
   uv__cf_loop_state_t* state;
 
   item = malloc(sizeof(*item));
-  /* XXX: Fail */
   if (item == NULL)
-    abort();
+    return -ENOMEM;
 
   item->arg = arg;
-  item->cb = cb;
+  item->last = last;
 
   uv_mutex_lock(&loop->cf_mutex);
   QUEUE_INSERT_TAIL(&loop->cf_signals, &item->member);
@@ -559,9 +570,12 @@ void uv__cf_loop_signal(uv_loop_t* loop, cf_loop_signal_cb cb, void* arg) {
   assert(state != NULL);
   CFRunLoopSourceSignal(state->signal_source);
   CFRunLoopWakeUp(state->loop);
+
+  return 0;
 }
 
 
+/* Runs in UV loop to initialize handle */
 int uv__fsevents_init(uv_fs_event_t* handle) {
   int err;
   uv__cf_loop_state_t* state;
@@ -576,7 +590,7 @@ int uv__fsevents_init(uv_fs_event_t* handle) {
     return -errno;
   handle->realpath_len = strlen(handle->realpath);
 
-  /* Initialize signly-linked list */
+  /* Initialize singly-linked list */
   handle->cf_event = NULL;
 
   /*
@@ -584,34 +598,53 @@ int uv__fsevents_init(uv_fs_event_t* handle) {
    * Initialize callback for getting them back into event loop's thread
    */
   handle->cf_cb = malloc(sizeof(*handle->cf_cb));
-  if (handle->cf_cb == NULL)
-    return -ENOMEM;
+  if (handle->cf_cb == NULL) {
+    err = -ENOMEM;
+    goto fail_cf_cb_malloc;
+  }
 
   handle->cf_cb->data = handle;
   uv_async_init(handle->loop, handle->cf_cb, uv__fsevents_cb);
   handle->cf_cb->flags |= UV__HANDLE_INTERNAL;
   uv_unref((uv_handle_t*) handle->cf_cb);
 
-  /* TODO(indutny): check return value */
-  uv_mutex_init(&handle->cf_mutex);
+  err = uv_mutex_init(&handle->cf_mutex);
+  if (err)
+    goto fail_cf_mutex_init;
 
   /* Insert handle into the list */
   state = handle->loop->cf_state;
   uv_mutex_lock(&state->fsevent_mutex);
-  QUEUE_INIT(&handle->cf_member);
   QUEUE_INSERT_TAIL(&state->fsevent_handles, &handle->cf_member);
   state->fsevent_handle_count++;
   state->fsevent_need_reschedule = 1;
   uv_mutex_unlock(&state->fsevent_mutex);
 
   /* Reschedule FSEventStream */
-  uv__cf_loop_signal(handle->loop, uv__fsevents_reschedule, handle);
+  err = uv__cf_loop_signal(handle->loop, 0, handle);
+  if (err)
+    goto fail_loop_signal;
 
   return 0;
+
+fail_loop_signal:
+  uv_mutex_destroy(&handle->cf_mutex);
+
+fail_cf_mutex_init:
+  free(handle->cf_cb);
+  handle->cf_cb = NULL;
+
+fail_cf_cb_malloc:
+  free(handle->realpath);
+  handle->realpath = NULL;
+
+  return err;
 }
 
 
+/* Runs in UV loop to de-initialize handle */
 int uv__fsevents_close(uv_fs_event_t* handle) {
+  int err;
   uv__cf_loop_state_t* state;
 
   if (handle->cf_cb == NULL)
@@ -626,7 +659,9 @@ int uv__fsevents_close(uv_fs_event_t* handle) {
   uv_mutex_unlock(&state->fsevent_mutex);
 
   /* Reschedule FSEventStream */
-  uv__cf_loop_signal(handle->loop, uv__fsevents_reschedule, handle);
+  err = uv__cf_loop_signal(handle->loop, 0, handle);
+  if (err)
+    return -err;
 
   /* Wait for deinitialization */
   uv_sem_wait(&state->fsevent_sem);
