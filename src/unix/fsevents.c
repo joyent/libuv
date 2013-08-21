@@ -98,7 +98,7 @@ static void uv__cf_loop_signal(uv_loop_t* loop,
                                cf_loop_signal_cb cb,
                                void* arg);
 
-#define UV__FSEVENTS_WALK(handle, block)                                      \
+#define UV__FSEVENTS_PROCESS(handle, block)                                   \
     {                                                                         \
       uv__fsevents_event_t* event;                                            \
       uv__fsevents_event_t* next;                                             \
@@ -124,7 +124,7 @@ static void uv__fsevents_cb(uv_async_t* cb, int status) {
 
   handle = cb->data;
 
-  UV__FSEVENTS_WALK(handle, {
+  UV__FSEVENTS_PROCESS(handle, {
     if (handle->event_watcher.fd != -1)
       handle->cb(handle, event->path[0] ? event->path : NULL, event->events, 0);
   });
@@ -635,7 +635,7 @@ int uv__fsevents_close(uv_fs_event_t* handle) {
   handle->cf_cb = NULL;
 
   /* Free data in queue */
-  UV__FSEVENTS_WALK(handle, {
+  UV__FSEVENTS_PROCESS(handle, {
     /* NOP */
   })
 
