@@ -16,7 +16,7 @@ AC_PREREQ(2.57)
 AC_INIT([libuv], [0.11.5], [https://github.com/joyent/libuv/issues])
 AC_CONFIG_MACRO_DIR([m4])
 m4_include([m4/libuv-extra-automake-flags.m4])
-AM_INIT_AUTOMAKE([-Wall -Werror foreign subdir-objects] UV_EXTRA_AUTOMAKE_FLAGS)
+AM_INIT_AUTOMAKE([-Wall foreign subdir-objects] UV_EXTRA_AUTOMAKE_FLAGS)
 AC_CANONICAL_HOST
 AC_ENABLE_SHARED
 AC_ENABLE_STATIC
@@ -37,6 +37,17 @@ AC_CHECK_LIB([rt], [clock_gettime])
 AC_CHECK_LIB([sendfile], [sendfile])
 AC_CHECK_LIB([socket], [socket])
 AC_SYS_LARGEFILE
+
+# only use this for development
+AC_ARG_ENABLE([Werror],
+			  [AS_HELP_STRING([--enable-Werror],
+							  [turn all warnings into errors [default=no]])],
+			  [enable_werror=$enableval],
+			  [enable_werror="no"])
+
+AS_IF([test "x$enable_werror" != "xno"],
+	  [CFLAGS="$CFLAGS -Werror"])
+
 AM_CONDITIONAL([AIX],     [AS_CASE([$host_os], [aix*],     [true], [false])])
 AM_CONDITIONAL([DARWIN],  [AS_CASE([$host_os], [darwin*],  [true], [false])])
 AM_CONDITIONAL([FREEBSD], [AS_CASE([$host_os], [freebsd*], [true], [false])])
