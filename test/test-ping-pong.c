@@ -48,8 +48,9 @@ typedef struct {
 } pinger_t;
 
 
-static uv_buf_t alloc_cb(uv_handle_t* handle, size_t size) {
-  return uv_buf_init(malloc(size), size);
+static void alloc_cb(uv_handle_t* handle, uv_buf_t* buf, size_t size) {
+  buf->base = malloc(size);
+  buf->len = size;
 }
 
 
