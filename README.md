@@ -86,7 +86,7 @@ Run:
     $ ./gyp_uv -f make
     $ make -C out
 
-### OSX
+### OS X
 
 Run:
 
@@ -112,7 +112,7 @@ Studio license.
 
 Linux using the GCC toolchain.
 
-OSX using the GCC or XCode toolchain.
+OS X using the GCC or XCode toolchain.
 
 Solaris 121 and later using GCC toolchain.
 
