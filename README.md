@@ -64,15 +64,15 @@ To build with autotools:
 
 ### Windows
 
-To build with Visual Studio run the vcbuild.bat file which will
-checkout the GYP code into build/gyp and generate the uv.sln and
-related files.
+First, Python 2.6 or 2.7 must be installed as it is required by [GYP][]. Also,
+the directory for the Python executable must be included in the Windows `Path`
+environment variable.
 
-Windows users can also build from the command line using msbuild.
-This is done by running vcbuild.bat from Visual Studio command prompt.
+To build with Visual Studio, launch a git shell (e.g. Cmd or PowerShell) and
+run vcbuild.bat which will checkout the GYP code into build/gyp and generate
+uv.sln and related project files.
 
-To have GYP generate build script for another system, make sure that
-you have Python 2.6 or 2.7 installed, then checkout GYP into the
+To have GYP generate build script for another system, checkout GYP into the
 project tree manually:
 
     $ mkdir -p build
