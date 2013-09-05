@@ -64,13 +64,14 @@ To build with autotools:
 
 ### Windows
 
-First, Python 2.6 or 2.7 must be installed as it is required by [GYP][]. Also,
-the directory for the Python executable must be included in the Windows `Path`
-environment variable.
+First, Python 2.6 or later must be installed as it is required by [GYP][].
 
-To build with Visual Studio, launch a git shell (e.g. Cmd or PowerShell) and
-run vcbuild.bat which will checkout the GYP code into build/gyp and generate
-uv.sln and related project files.
+Also, the directory for the preferred Python executable must be specified
+by the `PYTHON` or `Path` environment variables.
+
+To build with Visual Studio, launch a git shell (e.g. Cmd or PowerShell)
+and run vcbuild.bat which will checkout the GYP code into build/gyp and
+generate uv.sln as well as related project files.
 
 To have GYP generate build script for another system, checkout GYP into the
 project tree manually:
@@ -85,7 +86,7 @@ Run:
     $ ./gyp_uv -f make
     $ make -C out
 
-### Macintosh
+### OSX
 
 Run:
 
@@ -111,7 +112,7 @@ Studio license.
 
 Linux using the GCC toolchain.
 
-MacOS using the GCC or XCode toolchain.
+OSX using the GCC or XCode toolchain.
 
 Solaris 121 and later using GCC toolchain.
 
