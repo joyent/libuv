@@ -62,6 +62,8 @@ To build with autotools:
     $ make check
     $ make install
 
+### Windows
+
 To build with Visual Studio run the vcbuild.bat file which will
 checkout the GYP code into build/gyp and generate the uv.sln and
 related files.
@@ -76,17 +78,23 @@ project tree manually:
     $ mkdir -p build
     $ git clone https://git.chromium.org/external/gyp.git build/gyp
 
-Unix users run:
+### Unix
+
+Run:
 
     $ ./gyp_uv -f make
     $ make -C out
 
-Macintosh users run:
+### Macintosh
+
+Run:
 
     $ ./gyp_uv -f xcode
     $ xcodebuild -project uv.xcodeproj -configuration Release -target All
 
-To build for android:
+### Android
+
+Run:
 
     $ source ./android-configure NDK_PATH gyp
     $ make -C out
