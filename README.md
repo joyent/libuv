@@ -64,7 +64,7 @@ To build with autotools:
 
 ### Windows
 
-First, Python 2.6 or later must be installed as it is required by [GYP][].
+First, Python 2.6 or 2.7 must be installed as it is required by [GYP][].
 
 Also, the directory for the preferred Python executable must be specified
 by the `PYTHON` or `Path` environment variables.
