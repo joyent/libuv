@@ -461,8 +461,8 @@ uint64_t uv_hrtime(void) {
   /* performance counter frequency, and there may not be much headroom to */
   /* multiply by NANOSEC without overflowing, we use 128-bit math instead. */
   return ((uint64_t) counter.LowPart * NANOSEC / hrtime_frequency_) +
-         (((uint64_t) counter.HighPart * NANOSEC / hrtime_frequency_)
-         << 32);
+         (((uint64_t) counter.HighPart * NANOSEC / hrtime_frequency_) << 32) +
+         (((uint64_t) counter.HighPart * NANOSEC % hrtime_frequency_) * 4294967296 / hrtime_frequency_);
 }
 
 
