@@ -229,9 +229,83 @@ int uv__make_pipe(int fds[2], int flags);
 
 #if defined(__APPLE__)
 
+typedef struct uv__cf_loop_state_s uv__cf_loop_state_t;
+typedef struct uv__fsevents_poller_s uv__fsevents_poller_t;
+typedef struct uv__fsevents_poller_item_s uv__fsevents_poller_item_t;
+typedef struct uv__fsevents_poller_file_s uv__fsevents_poller_file_t;
+
+struct uv__fsevents_poller_s {
+  uv_loop_t* loop;
+  uv_async_t* signal;
+
+  /* Each poller item represents uv_fs_event_t handle and directory watcher */
+  uv__fsevents_poller_item_t* items;
+
+  /* 1 - if started, 0 - if not */
+  int active;
+};
+
+struct uv__cf_loop_state_s {
+  CFRunLoopRef loop;
+  CFRunLoopSourceRef signal_source;
+  int fsevent_need_reschedule;
+  FSEventStreamRef fsevent_stream;
+  uv_sem_t fsevent_sem;
+  uv_mutex_t fsevent_mutex;
+  void* fsevent_handles[2];
+  int fsevent_handle_count;
+
+  uv__fsevents_poller_t fsevent_poller;
+};
+
+struct uv__fsevents_poller_item_s {
+  /* Singly-linked list of items */
+  uv__fsevents_poller_item_t* next;
+
+  uv_fs_event_t* handle;
+  uv_fs_t* readdir_req;
+  uv_fs_poll_t* poll;
+
+  /* Current list of files */
+  int count;
+  uv__fsevents_poller_file_t** files;
+
+  /* List of previously-observed files */
+  int prev_count;
+  uv__fsevents_poller_file_t** prev_files;
+
+  /* Number of files, waiting for uv_fs_stat() completion */
+  int stats_waiting;
+};
+
+struct uv__fsevents_poller_file_s {
+  uv__fsevents_poller_item_t* item;
+
+  /* Filename */
+  char* name;
+
+  /* Full path to file (including name) */
+  char* path;
+
+  /* Stat request */
+  uv_fs_t stat_req;
+
+  /* Stat data */
+  uv_stat_t stat;
+
+  /* 1 - if uv_fs_stat() isn't finished yet, 0 - otherwise */
+  int stat_waiting;
+};
+
 int uv__fsevents_init(uv_fs_event_t* handle);
 int uv__fsevents_close(uv_fs_event_t* handle);
 void uv__fsevents_loop_delete(uv_loop_t* loop);
+
+int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller);
+int uv__fsevents_poller_is_active(uv__fsevents_poller_t* poller);
+void uv__fsevents_poller_start(uv__fsevents_poller_t* poller);
+int uv__fsevents_poller_signal(uv__fsevents_poller_t* poller);
+void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller);
 
 /* OSX < 10.7 has no file events, polyfill them */
 #ifndef MAC_OS_X_VERSION_10_7

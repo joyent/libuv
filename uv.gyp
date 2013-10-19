@@ -184,6 +184,7 @@
           'sources': [
             'src/unix/darwin.c',
             'src/unix/fsevents.c',
+            'src/unix/fsevents-poll.c',
             'src/unix/darwin-proctitle.c',
           ],
           'defines': [

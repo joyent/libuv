@@ -174,7 +174,8 @@ Darwin)
            include/uv-bsd.h
            src/unix/darwin.c
            src/unix/kqueue.c
-           src/unix/fsevents.c"
+           src/unix/fsevents.c
+           src/unix/fsevents-poll.c"
   ;;
 DragonFly)
   SPARSE_FLAGS="$SPARSE_FLAGS -D__DragonFly__=1"

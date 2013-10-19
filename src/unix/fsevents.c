@@ -71,18 +71,6 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
 
 typedef struct uv__fsevents_event_s uv__fsevents_event_t;
 typedef struct uv__cf_loop_signal_s uv__cf_loop_signal_t;
-typedef struct uv__cf_loop_state_s uv__cf_loop_state_t;
-
-struct uv__cf_loop_state_s {
-  CFRunLoopRef loop;
-  CFRunLoopSourceRef signal_source;
-  int fsevent_need_reschedule;
-  FSEventStreamRef fsevent_stream;
-  uv_sem_t fsevent_sem;
-  uv_mutex_t fsevent_mutex;
-  void* fsevent_handles[2];
-  int fsevent_handle_count;
-};
 
 struct uv__cf_loop_signal_s {
   QUEUE member;
@@ -279,11 +267,23 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
 
 /* Runs in CF thread */
 static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
+  int r;
   uv__cf_loop_state_t* state;
   FSEventStreamContext ctx;
   FSEventStreamRef ref;
   CFAbsoluteTime latency;
   FSEventStreamCreateFlags flags;
+
+  state = loop->cf_state;
+
+  /* If poller is active - send signal to it */
+  if (uv__fsevents_poller_is_active(&state->fsevent_poller)) {
+    r = uv__fsevents_poller_signal(&state->fsevent_poller);
+    if (r != 0)
+      abort();
+    pCFRelease(paths);
+    return;
+  }
 
   /* Initialize context */
   ctx.version = 0;
@@ -312,12 +312,20 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
                              flags);
   assert(ref != NULL);
 
-  state = loop->cf_state;
   pFSEventStreamScheduleWithRunLoop(ref,
                                     state->loop,
                                     *pkCFRunLoopDefaultMode);
-  if (!pFSEventStreamStart(ref))
-    abort();
+  if (!pFSEventStreamStart(ref)) {
+    /* Release stream */
+    pFSEventStreamInvalidate(ref);
+    pFSEventStreamRelease(ref);
+
+    /* Start poller */
+    uv__fsevents_poller_start(&state->fsevent_poller);
+
+    /* Signal it */
+    return uv__fsevents_create_stream(loop, paths);
+  }
 
   state->fsevent_stream = ref;
 }
@@ -328,6 +336,10 @@ static void uv__fsevents_destroy_stream(uv_loop_t* loop) {
   uv__cf_loop_state_t* state;
 
   state = loop->cf_state;
+
+  /* If poller is active - there's no stream to destroy */
+  if (uv__fsevents_poller_is_active(&state->fsevent_poller))
+    return;
 
   if (state->fsevent_stream == NULL)
     return;
@@ -543,6 +555,10 @@ static int uv__fsevents_loop_init(uv_loop_t* loop) {
     goto fail_signal_source_create;
   }
 
+  err = uv__fsevents_poller_init(loop, &state->fsevent_poller);
+  if (err != 0)
+    goto fail_poller_init;
+
   /* In the unlikely event that pthread_attr_init() fails, create the thread
    * with the default stack size. We'll use a little more address space but
    * that in itself is not a fatal error.
@@ -572,6 +588,10 @@ static int uv__fsevents_loop_init(uv_loop_t* loop) {
 
 fail_thread_create:
   loop->cf_state = NULL;
+  uv__fsevents_poller_destroy(&state->fsevent_poller);
+
+fail_poller_init:
+  pCFRelease(state->signal_source);
 
 fail_signal_source_create:
   uv_mutex_destroy(&state->fsevent_mutex);
@@ -613,8 +633,11 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
     free(s);
   }
 
-  /* Destroy state */
+  /* Destroy poller if created */
   state = loop->cf_state;
+  uv__fsevents_poller_destroy(&state->fsevent_poller);
+
+  /* Destroy state */
   uv_sem_destroy(&state->fsevent_sem);
   uv_mutex_destroy(&state->fsevent_mutex);
   pCFRelease(state->signal_source);
