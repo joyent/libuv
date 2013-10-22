@@ -289,15 +289,14 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
   int len;
 
   item = req->data;
+  err = req->result;
   if (req->result < 0 || item == NULL)
     goto fatal;
 
   /* Stop poller until all stats will be loaded */
   err = uv_fs_poll_stop(&item->poll);
-  if (err != 0) {
-    req->result = err;
+  if (err != 0)
     goto fatal;
-  }
 
   assert(item->files == NULL);
 
@@ -306,7 +305,7 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
   item->files = calloc(item->count, sizeof(*item->files));
 
   if (item->files == NULL) {
-    req->result = -ENOMEM;
+    err = -ENOMEM;
     goto fatal;
   }
 
@@ -320,7 +319,7 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
     path = malloc(len + 1 + dirlen + 1);
     if (item->files[i] == NULL || path == NULL) {
       free(path);
-      req->result = -ENOMEM;
+      err = -ENOMEM;
       goto fatal;
     }
     name = path + dirlen + 1;
@@ -343,10 +342,8 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
                      &item->files[i]->stat_req,
                      item->files[i]->path,
                      uv__fsevents_poller_stat_cb);
-    if (err != 0) {
-      req->result = err;
+    if (err != 0)
       goto fatal;
-    }
     item->files[i]->stat_waiting = 1;
   }
 
@@ -358,8 +355,8 @@ fatal:
     item->readdir_req = NULL;
 
   /* Emit error */
-  if (req->result != UV_ECANCELED && req->result < 0)
-    uv__fsevents_poller_emit_err(item->handle, req->result);
+  if (req->result != UV_ECANCELED && err < 0)
+    uv__fsevents_poller_emit_err(item->handle, err);
 
   free(req);
 }
