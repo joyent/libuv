@@ -22,15 +22,11 @@
 #include "internal.h"
 
 #define POLL_INTERVAL 50  /* 50 ms */
-#define EMIT_ERROR(handle, code)                                              \
-    do {                                                                      \
-      (handle)->cb((handle), NULL, 0, (code));                                \
-      (handle)->cb = uv__fsevents_poller_nop;                                 \
-    } while (0)
 
 static uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
     uv_fs_event_t* handle);
 static void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item);
+static void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int err);
 static int uv__fsevents_poller_item_readdir(uv__fsevents_poller_item_t* item);
 static void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status);
 static void uv__fsevents_poller_readdir_cb(uv_fs_t* req);
@@ -47,19 +43,19 @@ static void uv__fsevents_poller_nop(uv_fs_event_t* handle,
 
 
 int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller) {
-  int r;
+  int err;
 
   poller->loop = loop;
   poller->items = NULL;
   poller->active = 0;
-  r = -ENOMEM;
+  err = -ENOMEM;
 
   poller->signal = malloc(sizeof(*poller->signal));
   if (poller->signal == NULL)
     goto signal_alloc_failed;
 
-  r = uv_async_init(loop, poller->signal, uv__fsevents_poller_signal_cb);
-  if (r != 0)
+  err = uv_async_init(loop, poller->signal, uv__fsevents_poller_signal_cb);
+  if (err != 0)
     goto signal_init_failed;
 
   uv_unref((uv_handle_t*) poller->signal);
@@ -70,7 +66,7 @@ signal_init_failed:
   free(poller->signal);
 
 signal_alloc_failed:
-  return r;
+  return err;
 }
 
 
@@ -139,12 +135,12 @@ void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
 
 uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
     uv_fs_event_t* handle) {
-  int r;
+  int err;
   uv__fsevents_poller_item_t* item;
 
   item = calloc(1, sizeof(*item));
   if (item == NULL) {
-    r = -ENOMEM;
+    err = -ENOMEM;
     goto item_alloc_failed;
   }
 
@@ -152,20 +148,20 @@ uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
 
   item->poll = malloc(sizeof(*item->poll));
   if (item->poll == NULL) {
-    r = -ENOMEM;
+    err = -ENOMEM;
     goto alloc_failed;
   }
 
   item->poll->data = item;
 
-  r = uv_fs_poll_init(handle->loop, item->poll);
-  if (r != 0)
+  err = uv_fs_poll_init(handle->loop, item->poll);
+  if (err != 0)
     goto alloc_failed;
 
   uv_unref((uv_handle_t*) item->poll);
 
-  r = uv__fsevents_poller_item_readdir(item);
-  if (r != 0)
+  err = uv__fsevents_poller_item_readdir(item);
+  if (err != 0)
     goto readdir_failed;
 
   return item;
@@ -178,8 +174,7 @@ alloc_failed:
   free(item);
 
 item_alloc_failed:
-  if (r != 0)
-    EMIT_ERROR(handle, r);
+  uv__fsevents_poller_emit_err(handle, err);
   return NULL;
 }
 
@@ -230,8 +225,14 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
 }
 
 
+void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
+  handle->cb(handle, NULL, 0, code);
+  handle->cb = uv__fsevents_poller_nop;
+}
+
+
 int uv__fsevents_poller_item_readdir(uv__fsevents_poller_item_t* item) {
-  int r;
+  int err;
   uv_fs_t* req;
 
   assert(item->readdir_req == NULL);
@@ -239,22 +240,22 @@ int uv__fsevents_poller_item_readdir(uv__fsevents_poller_item_t* item) {
   if (req == NULL)
     return -ENOMEM;
 
-  r = uv_fs_readdir(item->handle->loop,
-                    req,
-                    item->handle->filename,
-                    0,
-                    uv__fsevents_poller_readdir_cb);
-  if (r != 0)
+  err = uv_fs_readdir(item->handle->loop,
+                      req,
+                      item->handle->filename,
+                      0,
+                      uv__fsevents_poller_readdir_cb);
+  if (err != 0)
     free(req);
 
   req->data = item;
   item->readdir_req = req;
-  return r;
+  return err;
 }
 
 
 void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
-  int r;
+  int err;
   uv__fsevents_poller_item_t* item;
   const char* dirname;
   char* name;
@@ -269,9 +270,9 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
     goto fatal;
 
   /* Stop poller until all stats will be loaded */
-  r = uv_fs_poll_stop(item->poll);
-  if (r != 0) {
-    req->result = r;
+  err = uv_fs_poll_stop(item->poll);
+  if (err != 0) {
+    req->result = err;
     goto fatal;
   }
 
@@ -317,12 +318,12 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
   /* Request file stats */
   for (i = 0; i < item->count; i++) {
     item->files[i]->stat_req.data = item->files[i];
-    r = uv_fs_stat(item->handle->loop,
-                   &item->files[i]->stat_req,
-                   item->files[i]->path,
-                   uv__fsevents_poller_stat_cb);
-    if (r != 0) {
-      req->result = r;
+    err = uv_fs_stat(item->handle->loop,
+                     &item->files[i]->stat_req,
+                     item->files[i]->path,
+                     uv__fsevents_poller_stat_cb);
+    if (err != 0) {
+      req->result = err;
       goto fatal;
     }
     item->files[i]->stat_waiting = 1;
@@ -336,10 +337,8 @@ fatal:
     item->readdir_req = NULL;
 
   /* Emit error */
-  if (req->result != UV_ECANCELED && req->result < 0) {
-    EMIT_ERROR(item->handle, req->result);
-    return;
-  }
+  if (req->result != UV_ECANCELED && req->result < 0)
+    uv__fsevents_poller_emit_err(item->handle, req->result);
 
   free(req);
   return;
@@ -363,10 +362,8 @@ void uv__fsevents_poller_stat_cb(uv_fs_t* req) {
   }
 
   /* Emit errors */
-  if (req->result != 0) {
-    EMIT_ERROR(item->handle, req->result);
-    return;
-  }
+  if (req->result != 0)
+    return uv__fsevents_poller_emit_err(item->handle, req->result);
 
   /* Save stats */
   memcpy(&file->stat, req->ptr, sizeof(file->stat));
@@ -379,15 +376,16 @@ void uv__fsevents_poller_stat_cb(uv_fs_t* req) {
 void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
   int i;
   int j;
-  int r;
+  int cmp;
+  int err;
   uv__fsevents_poller_file_t* prev;
   uv__fsevents_poller_file_t* next;
 
-  r = uv_fs_poll_start(item->poll,
-                       uv__fsevents_poller_fs_poll_cb,
-                       item->handle->filename,
-                       POLL_INTERVAL);
-  if (r != 0)
+  err = uv_fs_poll_start(item->poll,
+                         uv__fsevents_poller_fs_poll_cb,
+                         item->handle->filename,
+                         POLL_INTERVAL);
+  if (err != 0)
     goto fatal;
 
   /* Compare new files list to old one */
@@ -397,13 +395,13 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
     while (i < item->prev_count && j < item->count) {
       prev = item->prev_files[i];
       next = item->files[j];
-      r = strcmp(prev->path, next->path);
+      cmp = strcmp(prev->path, next->path);
 
-      if (r < 0) {
+      if (cmp < 0) {
         /* File was removed */
         i++;
         item->handle->cb(item->handle, prev->name, UV_RENAME, 0);
-      } else if (r > 0) {
+      } else if (cmp > 0) {
         /* File was created */
         j++;
         item->handle->cb(item->handle, next->name, UV_RENAME, 0);
@@ -424,7 +422,7 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
     for (; j < item->count; j++)
       item->handle->cb(item->handle, item->files[j]->name, UV_RENAME, 0);
 
-    r = 0;
+    err = 0;
 
     /* Free previous entities and move next to them */
     for (i = 0; i < item->prev_count; i++) {
@@ -443,10 +441,8 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
 
 fatal:
   /* Emit errors */
-  if (r != 0) {
-    EMIT_ERROR(item->handle, r);
-    return;
-  }
+  if (err != 0)
+    uv__fsevents_poller_emit_err(item->handle, err);
 }
 
 
@@ -454,25 +450,23 @@ void uv__fsevents_poller_fs_poll_cb(uv_fs_poll_t* handle,
                                     int status,
                                     const uv_stat_t* prev,
                                     const uv_stat_t* curr) {
-  int r;
+  int err;
   uv__fsevents_poller_item_t* item;
 
   item = handle->data;
 
   /* Emit errors */
-  if (status != 0) {
-    EMIT_ERROR(item->handle, status);
-    return;
-  }
+  if (status != 0)
+    return uv__fsevents_poller_emit_err(item->handle, status);
 
   /* Directory was removed */
   if (curr == NULL)
     return;
 
   /* Read it again, and for every file change - invoke callback */
-  r = uv__fsevents_poller_item_readdir(item);
-  if (r != 0)
-    return item->handle->cb(item->handle, NULL, 0, r);
+  err = uv__fsevents_poller_item_readdir(item);
+  if (err != 0)
+    return item->handle->cb(item->handle, NULL, 0, err);
 }
 
 
