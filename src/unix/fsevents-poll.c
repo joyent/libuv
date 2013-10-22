@@ -25,6 +25,9 @@
 #define POLL_INTERVAL 50  /* 50 ms */
 
 static void uv__fsevents_poller_destroy_items(uv__fsevents_poller_t* poller);
+static void uv__fsevents_poller_destroy_files(
+    uv__fsevents_poller_file_t** files,
+    unsigned int count);
 static uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
     uv_fs_event_t* handle);
 static void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item);
@@ -114,6 +117,24 @@ void uv__fsevents_poller_destroy_items(uv__fsevents_poller_t* poller) {
 }
 
 
+void uv__fsevents_poller_destroy_files(uv__fsevents_poller_file_t** files,
+                                       unsigned int count) {
+  unsigned int i;
+  uv__fsevents_poller_file_t* file;
+
+  for (i = 0; i < count; i++) {
+    file = files[i];
+    if (file->stat_waiting) {
+      uv_cancel((uv_req_t*) &file->stat_req);
+    } else {
+      free(file->path);
+      free(file);
+    }
+  }
+  free(files);
+}
+
+
 void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
   uv__cf_loop_state_t* state;
   uv__fsevents_poller_t* poller;
@@ -185,8 +206,6 @@ item_alloc_failed:
 
 void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
   size_t i;
-  int j;
-  uv__fsevents_poller_file_t* file;
   uv__fsevents_poller_file_t** files[2];
   int count[2];
 
@@ -205,16 +224,7 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
     if (files[i] == NULL)
       continue;
 
-    for (j = 0; j < count[i]; j++) {
-      file = files[i][j];
-      if (file->stat_waiting) {
-        uv_cancel((uv_req_t*) &file->stat_req);
-      } else {
-        free(file->path);
-        free(file);
-      }
-    }
-    free(files[i]);
+    uv__fsevents_poller_destroy_files(files[i], count[i]);
   }
 
   item->next = NULL;
@@ -276,7 +286,7 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
   char* name;
   char* path;
   char* names;
-  int i;
+  unsigned int i;
   int dirlen;
   int len;
 
@@ -387,8 +397,8 @@ void uv__fsevents_poller_stat_cb(uv_fs_t* req) {
 
 
 void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
-  int i;
-  int j;
+  unsigned int i;
+  unsigned int j;
   int cmp;
   int err;
   uv__fsevents_poller_file_t* prev;
@@ -444,12 +454,7 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
     err = 0;
 
     /* Free previous entities and move next to them */
-    for (i = 0; i < item->prev_count; i++) {
-      assert(item->prev_files[i]->stat_waiting == 0);
-      free(item->prev_files[i]->path);
-      free(item->prev_files[i]);
-    }
-    free(item->prev_files);
+    uv__fsevents_poller_destroy_files(item->prev_files, item->prev_count);
   }
 
   item->prev_count = item->count;
