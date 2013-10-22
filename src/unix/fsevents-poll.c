@@ -58,22 +58,14 @@ int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller) {
   poller->active = 0;
   err = -ENOMEM;
 
-  poller->signal = malloc(sizeof(*poller->signal));
-  if (poller->signal == NULL)
-    goto signal_alloc_failed;
-
-  err = uv_async_init(loop, poller->signal, uv__fsevents_poller_signal_cb);
+  err = uv_async_init(loop, &poller->signal, uv__fsevents_poller_signal_cb);
   if (err != 0)
     goto signal_init_failed;
 
-  uv__handle_unref(poller->signal);
-  poller->signal->data = poller;
+  uv__handle_unref(&poller->signal);
   return 0;
 
 signal_init_failed:
-  free(poller->signal);
-
-signal_alloc_failed:
   return err;
 }
 
@@ -92,14 +84,22 @@ int uv__fsevents_poller_signal(uv__fsevents_poller_t* poller) {
   if (poller->active == 0)
     return -1;
 
-  return uv_async_send(poller->signal);
+  return uv_async_send(&poller->signal);
 }
 
 
-void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller) {
-  /* Destroy previous items */
+void uv__fsevents_poller_on_signal_close(uv_handle_t* handle) {
+  uv__fsevents_poller_t* poller;
+
+  poller = container_of(handle, uv__fsevents_poller_t, signal);
+  poller->destroy_cb(poller);
+}
+
+
+void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller,
+                                 uv__fsevents_poller_destroy_cb cb) {
   uv__fsevents_poller_destroy_items(poller);
-  uv_close((uv_handle_t*) poller->signal, (uv_close_cb) free);
+  uv_close((uv_handle_t*) &poller->signal, uv__fsevents_poller_on_signal_close);
 }
 
 
@@ -143,7 +143,7 @@ void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
   uv_fs_event_t* curr;
 
   state = handle->loop->cf_state;
-  poller = handle->data;
+  poller = &state->fsevent_poller;
 
   /* Destroy previous items */
   uv__fsevents_poller_destroy_items(poller);

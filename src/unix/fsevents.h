@@ -31,16 +31,19 @@ typedef struct uv__cf_loop_state_s uv__cf_loop_state_t;
 typedef struct uv__fsevents_poller_s uv__fsevents_poller_t;
 typedef struct uv__fsevents_poller_item_s uv__fsevents_poller_item_t;
 typedef struct uv__fsevents_poller_file_s uv__fsevents_poller_file_t;
+typedef void (*uv__fsevents_poller_destroy_cb)(uv__fsevents_poller_t*);
 
 struct uv__fsevents_poller_s {
   uv_loop_t* loop;
-  uv_async_t* signal;
+  uv_async_t signal;
 
   /* Each poller item represents uv_fs_event_t handle and directory watcher */
   uv__fsevents_poller_item_t* items;
 
   /* 1 - if started, 0 - if not */
   int active;
+
+  uv__fsevents_poller_destroy_cb destroy_cb;
 };
 
 struct uv__cf_loop_state_s {
@@ -103,7 +106,8 @@ int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller);
 int uv__fsevents_poller_is_active(const uv__fsevents_poller_t* poller);
 void uv__fsevents_poller_start(uv__fsevents_poller_t* poller);
 int uv__fsevents_poller_signal(uv__fsevents_poller_t* poller);
-void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller);
+void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller,
+                                 uv__fsevents_poller_destroy_cb cb);
 
 /* OSX < 10.7 has no file events, polyfill them */
 #ifndef MAC_OS_X_VERSION_10_7

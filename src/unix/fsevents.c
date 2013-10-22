@@ -88,6 +88,7 @@ struct uv__fsevents_event_s {
 static void uv__cf_loop_cb(void* arg);
 static void* uv__cf_loop_runner(void* arg);
 static int uv__cf_loop_signal(uv_loop_t* loop, uv_fs_event_t* handle);
+static void uv__fsevents_on_poller_destroy(uv__fsevents_poller_t* poller);
 
 /* Lazy-loaded by uv__fsevents_global_init(). */
 static CFArrayRef (*pCFArrayCreate)(CFAllocatorRef,
@@ -316,7 +317,7 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   pFSEventStreamScheduleWithRunLoop(ref,
                                     state->loop,
                                     *pkCFRunLoopDefaultMode);
-  if (!pFSEventStreamStart(ref)) {
+  if (1) {
     /* Release stream */
     pFSEventStreamInvalidate(ref);
     pFSEventStreamRelease(ref);
@@ -513,9 +514,12 @@ static int uv__fsevents_loop_init(uv_loop_t* loop) {
   pthread_attr_t attr_storage;
   pthread_attr_t* attr;
   int err;
+  int waiting_destroy;
 
   if (loop->cf_state != NULL)
     return 0;
+
+  waiting_destroy = 0;
 
   err = uv__fsevents_global_init();
   if (err)
@@ -589,7 +593,9 @@ static int uv__fsevents_loop_init(uv_loop_t* loop) {
 
 fail_thread_create:
   loop->cf_state = NULL;
-  uv__fsevents_poller_destroy(&state->fsevent_poller);
+  waiting_destroy = 1;
+  uv__fsevents_poller_destroy(&state->fsevent_poller,
+                              uv__fsevents_on_poller_destroy);
 
 fail_poller_init:
   pCFRelease(state->signal_source);
@@ -605,8 +611,17 @@ fail_fsevent_sem_init:
 
 fail_sem_init:
   uv_mutex_destroy(&loop->cf_mutex);
-  free(state);
+  if (!waiting_destroy)
+    free(state);
   return err;
+}
+
+
+void uv__fsevents_on_poller_destroy(uv__fsevents_poller_t* poller) {
+  uv__cf_loop_state_t* state;
+
+  state = container_of(poller, uv__cf_loop_state_t, fsevent_poller);
+  free(state);
 }
 
 
@@ -636,13 +651,13 @@ void uv__fsevents_loop_delete(uv_loop_t* loop) {
 
   /* Destroy poller if created */
   state = loop->cf_state;
-  uv__fsevents_poller_destroy(&state->fsevent_poller);
+  uv__fsevents_poller_destroy(&state->fsevent_poller,
+                              uv__fsevents_on_poller_destroy);
 
   /* Destroy state */
   uv_sem_destroy(&state->fsevent_sem);
   uv_mutex_destroy(&state->fsevent_mutex);
   pCFRelease(state->signal_source);
-  free(state);
   loop->cf_state = NULL;
 }
 
