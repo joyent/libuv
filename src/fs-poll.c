@@ -39,7 +39,6 @@ struct poll_ctx {
   char path[1]; /* variable length */
 };
 
-static int statbuf_eq(const uv_stat_t* a, const uv_stat_t* b);
 static void poll_cb(uv_fs_t* req);
 static void timer_cb(uv_timer_t* timer, int status);
 static void timer_close_cb(uv_handle_t* handle);
@@ -163,7 +162,7 @@ static void poll_cb(uv_fs_t* req) {
   statbuf = &req->statbuf;
 
   if (ctx->busy_polling != 0)
-    if (ctx->busy_polling < 0 || !statbuf_eq(&ctx->statbuf, statbuf))
+    if (ctx->busy_polling < 0 || !uv__statbuf_eq(&ctx->statbuf, statbuf))
       ctx->poll_cb(ctx->parent_handle, 0, &ctx->statbuf, statbuf);
 
   ctx->statbuf = *statbuf;
@@ -188,24 +187,6 @@ out:
 
 static void timer_close_cb(uv_handle_t* handle) {
   free(container_of(handle, struct poll_ctx, timer_handle));
-}
-
-
-static int statbuf_eq(const uv_stat_t* a, const uv_stat_t* b) {
-  return a->st_ctim.tv_nsec == b->st_ctim.tv_nsec
-      && a->st_mtim.tv_nsec == b->st_mtim.tv_nsec
-      && a->st_birthtim.tv_nsec == b->st_birthtim.tv_nsec
-      && a->st_ctim.tv_sec == b->st_ctim.tv_sec
-      && a->st_mtim.tv_sec == b->st_mtim.tv_sec
-      && a->st_birthtim.tv_sec == b->st_birthtim.tv_sec
-      && a->st_size == b->st_size
-      && a->st_mode == b->st_mode
-      && a->st_uid == b->st_uid
-      && a->st_gid == b->st_gid
-      && a->st_ino == b->st_ino
-      && a->st_dev == b->st_dev
-      && a->st_flags == b->st_flags
-      && a->st_gen == b->st_gen;
 }
 
 

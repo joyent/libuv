@@ -423,11 +423,9 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
         j++;
         uv__fsevents_poller_emit_change(item->handle, next->name, UV_RENAME);
       } else {
-        if (prev->stat.st_mtim.tv_sec != next->stat.st_mtim.tv_sec ||
-            prev->stat.st_mtim.tv_nsec != next->stat.st_mtim.tv_nsec) {
-          /* File was changed */
+        /* File was changed */
+        if (uv__statbuf_eq(&prev->stat, &next->stat) != 0)
           uv__fsevents_poller_emit_change(item->handle, prev->name, UV_CHANGE);
-        }
         i++;
         j++;
       }
