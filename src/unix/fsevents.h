@@ -65,7 +65,7 @@ struct uv__fsevents_poller_item_s {
 
   uv_fs_event_t* handle;
   uv_fs_t* readdir_req;
-  uv_fs_poll_t* poll;
+  uv_fs_poll_t poll;
 
   /* Current list of files */
   unsigned int count;

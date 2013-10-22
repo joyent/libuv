@@ -158,6 +158,14 @@ void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
 }
 
 
+void uv__fsevents_on_poll_close(uv_handle_t* handle) {
+  uv__fsevents_poller_item_t* item;
+
+  item = container_of(handle, uv__fsevents_poller_item_t, poll);
+  free(item);
+}
+
+
 uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
     uv_fs_event_t* handle) {
   int err;
@@ -171,19 +179,11 @@ uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
 
   item->handle = handle;
 
-  item->poll = malloc(sizeof(*item->poll));
-  if (item->poll == NULL) {
-    err = -ENOMEM;
-    goto alloc_failed;
-  }
-
-  item->poll->data = item;
-
-  err = uv_fs_poll_init(handle->loop, item->poll);
+  err = uv_fs_poll_init(handle->loop, &item->poll);
   if (err != 0)
-    goto alloc_failed;
+    goto poll_init_failed;
 
-  uv_unref((uv_handle_t*) item->poll);
+  uv_unref((uv_handle_t*) &item->poll);
 
   err = uv__fsevents_poller_item_readdir(item);
   if (err != 0)
@@ -192,10 +192,10 @@ uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
   return item;
 
 readdir_failed:
-  uv_close((uv_handle_t*) item->poll, (uv_close_cb) free);
+  uv_close((uv_handle_t*) &item->poll, uv__fsevents_on_poll_close);
+  item = NULL;
 
-alloc_failed:
-  free(item->poll);
+poll_init_failed:
   free(item);
 
 item_alloc_failed:
@@ -209,7 +209,7 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
   uv__fsevents_poller_file_t** files[2];
   int count[2];
 
-  uv_close((uv_handle_t*) item->poll, (uv_close_cb) free);
+  uv_close((uv_handle_t*) &item->poll, uv__fsevents_on_poll_close);
   if (item->readdir_req != NULL) {
     item->readdir_req->data = NULL;
     uv_cancel((uv_req_t*) item->readdir_req);
@@ -233,8 +233,6 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
   item->count = 0;
   item->prev_count = 0;
   item->stats_waiting = 0;
-
-  free(item);
 }
 
 
@@ -295,7 +293,7 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
     goto fatal;
 
   /* Stop poller until all stats will be loaded */
-  err = uv_fs_poll_stop(item->poll);
+  err = uv_fs_poll_stop(&item->poll);
   if (err != 0) {
     req->result = err;
     goto fatal;
@@ -403,7 +401,7 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
   uv__fsevents_poller_file_t* prev;
   uv__fsevents_poller_file_t* next;
 
-  err = uv_fs_poll_start(item->poll,
+  err = uv_fs_poll_start(&item->poll,
                          uv__fsevents_poller_fs_poll_cb,
                          item->handle->filename,
                          POLL_INTERVAL);
@@ -475,7 +473,7 @@ void uv__fsevents_poller_fs_poll_cb(uv_fs_poll_t* handle,
   int err;
   uv__fsevents_poller_item_t* item;
 
-  item = handle->data;
+  item = container_of(handle, uv__fsevents_poller_item_t, poll);
 
   /* Emit errors */
   if (status != 0)
