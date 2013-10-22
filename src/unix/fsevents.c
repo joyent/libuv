@@ -317,7 +317,7 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   pFSEventStreamScheduleWithRunLoop(ref,
                                     state->loop,
                                     *pkCFRunLoopDefaultMode);
-  if (1) {
+  if (!pFSEventStreamStart(ref)) {
     /* Release stream */
     pFSEventStreamInvalidate(ref);
     pFSEventStreamRelease(ref);
