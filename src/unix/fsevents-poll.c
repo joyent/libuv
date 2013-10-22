@@ -364,7 +364,6 @@ fatal:
     uv__fsevents_poller_emit_err(item->handle, req->result);
 
   free(req);
-  return;
 }
 
 
