@@ -20,6 +20,7 @@
 
 #include "uv.h"
 #include "internal.h"
+#include "fsevents.h"
 
 #if TARGET_OS_IPHONE
 

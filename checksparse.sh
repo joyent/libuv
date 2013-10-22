@@ -174,6 +174,7 @@ Darwin)
            include/uv-bsd.h
            src/unix/darwin.c
            src/unix/kqueue.c
+           src/unix/fsevents.h
            src/unix/fsevents.c
            src/unix/fsevents-poll.c"
   ;;

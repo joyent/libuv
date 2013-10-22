@@ -33,6 +33,7 @@ INCLUDES = include/stdint-msvc2008.h \
            src/win/atomicops-inl.h \
            src/win/handle-inl.h \
            src/win/internal.h \
+           src/win/fsevents.h \
            src/win/req-inl.h \
            src/win/stream-inl.h \
            src/win/winapi.h \

@@ -20,13 +20,18 @@
 
 #include "uv.h"
 #include "internal.h"
+#include "fsevents.h"
 
 #define POLL_INTERVAL 50  /* 50 ms */
 
+static void uv__fsevents_poller_destroy_items(uv__fsevents_poller_t* poller);
 static uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
     uv_fs_event_t* handle);
 static void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item);
 static void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int err);
+static void uv__fsevents_poller_emit_change(uv_fs_event_t* handle,
+                                            const char* filename,
+                                            int events);
 static int uv__fsevents_poller_item_readdir(uv__fsevents_poller_item_t* item);
 static void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status);
 static void uv__fsevents_poller_readdir_cb(uv_fs_t* req);
@@ -58,7 +63,7 @@ int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller) {
   if (err != 0)
     goto signal_init_failed;
 
-  uv_unref((uv_handle_t*) poller->signal);
+  uv__handle_unref(poller->signal);
   poller->signal->data = poller;
   return 0;
 
@@ -75,7 +80,7 @@ void uv__fsevents_poller_start(uv__fsevents_poller_t* poller) {
 }
 
 
-int uv__fsevents_poller_is_active(uv__fsevents_poller_t* poller) {
+int uv__fsevents_poller_is_active(const uv__fsevents_poller_t* poller) {
   return poller->active;
 }
 
@@ -89,10 +94,16 @@ int uv__fsevents_poller_signal(uv__fsevents_poller_t* poller) {
 
 
 void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller) {
+  /* Destroy previous items */
+  uv__fsevents_poller_destroy_items(poller);
+  uv_close((uv_handle_t*) poller->signal, (uv_close_cb) free);
+}
+
+
+void uv__fsevents_poller_destroy_items(uv__fsevents_poller_t* poller) {
   uv__fsevents_poller_item_t* item;
   uv__fsevents_poller_item_t* next;
 
-  /* Destroy previous items */
   item = poller->items;
   while (item != NULL) {
     next = item->next;
@@ -100,7 +111,6 @@ void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller) {
     item = next;
   }
   poller->items = NULL;
-  uv_close((uv_handle_t*) poller->signal, (uv_close_cb) free);
 }
 
 
@@ -108,7 +118,6 @@ void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
   uv__cf_loop_state_t* state;
   uv__fsevents_poller_t* poller;
   uv__fsevents_poller_item_t* item;
-  uv__fsevents_poller_item_t* next;
   QUEUE* q;
   uv_fs_event_t* curr;
 
@@ -116,12 +125,7 @@ void uv__fsevents_poller_signal_cb(uv_async_t* handle, int status) {
   poller = handle->data;
 
   /* Destroy previous items */
-  item = poller->items;
-  while (item != NULL) {
-    next = item->next;
-    uv__fsevents_poller_item_destroy(item);
-    item = next;
-  }
+  uv__fsevents_poller_destroy_items(poller);
 
   /* Initialize new ones */
   QUEUE_FOREACH(q, &state->fsevent_handles) {
@@ -206,7 +210,6 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
       if (file->stat_waiting) {
         uv_cancel((uv_req_t*) &file->stat_req);
       } else {
-        free(file->name);
         free(file->path);
         free(file);
       }
@@ -226,8 +229,18 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
 
 
 void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
-  handle->cb(handle, NULL, 0, code);
-  handle->cb = uv__fsevents_poller_nop;
+  if (handle->event_watcher.fd != -1) {
+    handle->cb(handle, NULL, 0, code);
+    handle->cb = uv__fsevents_poller_nop;
+  }
+}
+
+
+void uv__fsevents_poller_emit_change(uv_fs_event_t* handle,
+                                     const char* filename,
+                                     int events) {
+  if (handle->event_watcher.fd != -1)
+    handle->cb(handle, filename, events, 0);
 }
 
 
@@ -245,12 +258,14 @@ int uv__fsevents_poller_item_readdir(uv__fsevents_poller_item_t* item) {
                       item->handle->filename,
                       0,
                       uv__fsevents_poller_readdir_cb);
-  if (err != 0)
+  if (err != 0) {
     free(req);
+    return err;
+  }
 
   req->data = item;
   item->readdir_req = req;
-  return err;
+  return 0;
 }
 
 
@@ -295,19 +310,17 @@ void uv__fsevents_poller_readdir_cb(uv_fs_t* req) {
     item->files[i] = calloc(1, sizeof(*item->files[i]));
     len = strlen(names);
     path = malloc(len + 1 + dirlen + 1);
-    name = malloc(len + 1);
-    if (item->files[i] == NULL || path == NULL || name == NULL) {
+    if (item->files[i] == NULL || path == NULL) {
       free(path);
-      free(name);
       req->result = -ENOMEM;
       goto fatal;
     }
+    name = path + dirlen + 1;
 
     /* Concatenate dirname + '/' + name */
     memcpy(path, dirname, dirlen);
     path[dirlen] = '/';
     memcpy(path + dirlen + 1, names, len + 1);
-    memcpy(name, names, len + 1);
 
     item->files[i]->item = item;
     item->files[i]->name = name;
@@ -355,7 +368,6 @@ void uv__fsevents_poller_stat_cb(uv_fs_t* req) {
 
   /* Was cancelled - dealloc */
   if (req->result == UV_ECANCELED) {
-    free(file->name);
     free(file->path);
     free(file);
     return;
@@ -366,8 +378,9 @@ void uv__fsevents_poller_stat_cb(uv_fs_t* req) {
     return uv__fsevents_poller_emit_err(item->handle, req->result);
 
   /* Save stats */
-  memcpy(&file->stat, req->ptr, sizeof(file->stat));
+  memcpy(&file->stat, &req->statbuf, sizeof(file->stat));
 
+  assert(item->stats_waiting > 0);
   if (--item->stats_waiting == 0)
     uv__fsevents_poller_stats_done(item);
 }
@@ -400,16 +413,16 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
       if (cmp < 0) {
         /* File was removed */
         i++;
-        item->handle->cb(item->handle, prev->name, UV_RENAME, 0);
+        uv__fsevents_poller_emit_change(item->handle, prev->name, UV_RENAME);
       } else if (cmp > 0) {
         /* File was created */
         j++;
-        item->handle->cb(item->handle, next->name, UV_RENAME, 0);
+        uv__fsevents_poller_emit_change(item->handle, next->name, UV_RENAME);
       } else {
         if (prev->stat.st_mtim.tv_sec != next->stat.st_mtim.tv_sec ||
             prev->stat.st_mtim.tv_nsec != next->stat.st_mtim.tv_nsec) {
           /* File was changed */
-          item->handle->cb(item->handle, prev->name, UV_CHANGE, 0);
+          uv__fsevents_poller_emit_change(item->handle, prev->name, UV_CHANGE);
         }
         i++;
         j++;
@@ -417,17 +430,22 @@ void uv__fsevents_poller_stats_done(uv__fsevents_poller_item_t* item) {
     }
 
     /* Process rest */
-    for (; i < item->prev_count; i++)
-      item->handle->cb(item->handle, item->prev_files[i]->name, UV_RENAME, 0);
-    for (; j < item->count; j++)
-      item->handle->cb(item->handle, item->files[j]->name, UV_RENAME, 0);
+    for (; i < item->prev_count; i++) {
+      uv__fsevents_poller_emit_change(item->handle,
+                                      item->prev_files[i]->name,
+                                      UV_RENAME);
+    }
+    for (; j < item->count; j++) {
+      uv__fsevents_poller_emit_change(item->handle,
+                                      item->files[j]->name,
+                                      UV_RENAME);
+    }
 
     err = 0;
 
     /* Free previous entities and move next to them */
     for (i = 0; i < item->prev_count; i++) {
       assert(item->prev_files[i]->stat_waiting == 0);
-      free(item->prev_files[i]->name);
       free(item->prev_files[i]->path);
       free(item->prev_files[i]);
     }
@@ -459,14 +477,10 @@ void uv__fsevents_poller_fs_poll_cb(uv_fs_poll_t* handle,
   if (status != 0)
     return uv__fsevents_poller_emit_err(item->handle, status);
 
-  /* Directory was removed */
-  if (curr == NULL)
-    return;
-
   /* Read it again, and for every file change - invoke callback */
   err = uv__fsevents_poller_item_readdir(item);
   if (err != 0)
-    return item->handle->cb(item->handle, NULL, 0, err);
+    uv__fsevents_poller_emit_err(item->handle, err);
 }
 
 
