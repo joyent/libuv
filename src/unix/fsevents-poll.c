@@ -182,7 +182,7 @@ uv__fsevents_poller_item_t* uv__fsevents_poller_item_create(
   if (err != 0)
     goto poll_init_failed;
 
-  uv_unref((uv_handle_t*) &item->poll);
+  uv__handle_unref(&item->poll);
 
   err = uv__fsevents_poller_item_readdir(item);
   if (err != 0)
@@ -236,7 +236,7 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
 
 
 void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
-  if (!uv__is_active(handle)) {
+  if (uv__is_active(handle)) {
     handle->cb(handle, NULL, 0, code);
     handle->cb = uv__fsevents_poller_nop;
   }
@@ -246,7 +246,7 @@ void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
 void uv__fsevents_poller_emit_change(uv_fs_event_t* handle,
                                      const char* filename,
                                      int events) {
-  if (!uv__is_active(handle))
+  if (uv__is_active(handle))
     handle->cb(handle, filename, events, 0);
 }
 
