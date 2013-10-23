@@ -91,6 +91,7 @@ struct uv__cf_loop_signal_s {
 
 struct uv__fsevents_event_s {
   int events;
+  int status;
   void* next;
   char path[1];
 };
@@ -141,6 +142,9 @@ static void (*pFSEventStreamScheduleWithRunLoop)(FSEventStreamRef,
 static Boolean (*pFSEventStreamStart)(FSEventStreamRef);
 static void (*pFSEventStreamStop)(FSEventStreamRef);
 
+/* Static shared error event for global failures */
+static uv__fsevents_event_t error_event;
+
 #define UV__FSEVENTS_PROCESS(handle, block)                                   \
     do {                                                                      \
       uv__fsevents_event_t* event;                                            \
@@ -156,7 +160,8 @@ static void (*pFSEventStreamStop)(FSEventStreamRef);
           block                                                               \
         /* Free allocated data */                                             \
         next = event->next;                                                   \
-        free(event);                                                          \
+        if (event != &error_event)                                            \
+          free(event);                                                        \
         event = next;                                                         \
       }                                                                       \
     } while (0)
@@ -169,12 +174,36 @@ static void uv__fsevents_cb(uv_async_t* cb, int status) {
   handle = cb->data;
 
   UV__FSEVENTS_PROCESS(handle, {
-    if (handle->event_watcher.fd != -1)
-      handle->cb(handle, event->path[0] ? event->path : NULL, event->events, 0);
+    if (uv__is_active(handle)) {
+      handle->cb(handle,
+                 event->path[0] ? event->path : NULL,
+                 event->events,
+                 event->status);
+    }
   });
 
-  if (!uv__is_closing(handle) && handle->event_watcher.fd == -1)
+  if (!uv__is_closing(handle) && !uv__is_active(handle))
     uv__fsevents_close(handle);
+}
+
+
+/* Runs in CF thread, pushed event into handle's event list */
+static void uv__fsevents_push_event(uv_fs_event_t* handle,
+                                    uv__fsevents_event_t* event) {
+  uv__fsevents_event_t* curr;
+
+  uv_mutex_lock(&handle->cf_mutex);
+  curr = handle->cf_event;
+  if (curr == NULL) {
+    handle->cf_event = event;
+  } else {
+    while (curr->next != NULL)
+      curr = curr->next;
+    event->next = event;
+  }
+  uv_mutex_unlock(&handle->cf_mutex);
+
+  uv_async_send(handle->cf_cb);
 }
 
 
@@ -195,6 +224,7 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
   uv_loop_t* loop;
   uv__cf_loop_state_t* state;
   uv__fsevents_event_t* event;
+  uv__fsevents_event_t* head;
   uv__fsevents_event_t* tail;
 
   loop = info;
@@ -203,8 +233,10 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
   paths = eventPaths;
 
   /* For each handle */
+  uv_mutex_lock(&state->fsevent_mutex);
   QUEUE_FOREACH(q, &state->fsevent_handles) {
     handle = QUEUE_DATA(q, uv_fs_event_t, cf_member);
+    head = NULL;
     tail = NULL;
 
     /* Process and filter out events */
@@ -262,23 +294,20 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
 
       if (tail != NULL)
         tail->next = event;
+      else
+        head = event;
       tail = event;
     }
 
-    if (tail != NULL) {
-      uv_mutex_lock(&handle->cf_mutex);
-      tail->next = handle->cf_event;
-      handle->cf_event = tail;
-      uv_mutex_unlock(&handle->cf_mutex);
-
-      uv_async_send(handle->cf_cb);
-    }
+    if (head != NULL)
+      uv__fsevents_push_event(handle, head);
   }
+  uv_mutex_unlock(&state->fsevent_mutex);
 }
 
 
 /* Runs in CF thread */
-static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
+static int uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   uv__cf_loop_state_t* state;
   FSEventStreamContext ctx;
   FSEventStreamRef ref;
@@ -316,10 +345,14 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   pFSEventStreamScheduleWithRunLoop(ref,
                                     state->loop,
                                     *pkCFRunLoopDefaultMode);
-  if (!pFSEventStreamStart(ref))
-    abort();
+  if (!pFSEventStreamStart(ref)) {
+    pFSEventStreamInvalidate(ref);
+    pFSEventStreamRelease(ref);
+    return -EMFILE;
+  }
 
   state->fsevent_stream = ref;
+  return 0;
 }
 
 
@@ -353,9 +386,12 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   CFArrayRef cf_paths;
   CFStringRef* paths;
   int i;
+  int err;
   int path_count;
 
   state = handle->loop->cf_state;
+  cf_paths = NULL;
+  err = 0;
 
   /* Optimization to prevent O(n^2) time spent when starting to watch
    * many files simultaneously
@@ -376,8 +412,11 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   path_count = state->fsevent_handle_count;
   if (path_count != 0) {
     paths = malloc(sizeof(*paths) * path_count);
-    if (paths == NULL)
-      abort();
+    if (paths == NULL) {
+      err = -ENOMEM;
+      uv_mutex_unlock(&state->fsevent_mutex);
+      goto final;
+    }
 
     q = &state->fsevent_handles;
     for (i = 0; i < path_count; i++) {
@@ -389,8 +428,11 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
       paths[i] = pCFStringCreateWithCString(NULL,
                                             curr->realpath,
                                             pCFStringGetSystemEncoding());
-      if (paths[i] == NULL)
-        abort();
+      if (paths[i] == NULL) {
+        err = -ENOMEM;
+        uv_mutex_unlock(&state->fsevent_mutex);
+        goto final;
+      }
     }
   }
   uv_mutex_unlock(&state->fsevent_mutex);
@@ -398,12 +440,36 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   if (path_count != 0) {
     /* Create new FSEventStream */
     cf_paths = pCFArrayCreate(NULL, (const void**) paths, path_count, NULL);
-    if (cf_paths == NULL)
-      abort();
-    uv__fsevents_create_stream(handle->loop, cf_paths);
+    if (cf_paths == NULL) {
+      err = -ENOMEM;
+      goto final;
+    }
+    err = uv__fsevents_create_stream(handle->loop, cf_paths);
   }
 
 final:
+  /* Deallocate all paths in case of failure */
+  if (err != 0) {
+    /* CFArray takes ownership of both strings and original C-array */
+    if (cf_paths != NULL) {
+      pCFRelease(cf_paths);
+    } else {
+      while (--i >= 0)
+        pCFRelease(paths[i]);
+      free(paths);
+    }
+
+    /* Broadcast error to all handles */
+    error_event.status = err;
+
+    uv_mutex_lock(&state->fsevent_mutex);
+    QUEUE_FOREACH(q, &state->fsevent_handles) {
+      curr = QUEUE_DATA(q, uv_fs_event_t, cf_member);
+      uv__fsevents_push_event(curr, &error_event);
+    }
+    uv_mutex_unlock(&state->fsevent_mutex);
+  }
+
   /*
    * Main thread will block until the removal of handle from the list,
    * we must tell it when we're ready.
