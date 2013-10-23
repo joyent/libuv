@@ -118,6 +118,11 @@ TEST_IMPL(tty) {
 
   uv_run(loop, UV_RUN_DEFAULT);
 
+#ifndef _WIN32
+  close(ttyin_fd);
+  close(ttyout_fd);
+#endif
+
   MAKE_VALGRIND_HAPPY();
   return 0;
 }
