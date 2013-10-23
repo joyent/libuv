@@ -193,9 +193,9 @@ static void uv__fsevents_push_event(uv_fs_event_t* handle,
   uv__fsevents_event_t** next;
 
   uv_mutex_lock(&handle->cf_mutex);
-  next = &handle->cf_event;
+  next = (uv__fsevents_event_t**) &handle->cf_event;
   while (*next != NULL)
-    next = &(*next)->next;
+    next = (uv__fsevents_event_t**) &(*next)->next;
   *next = event;
   uv_mutex_unlock(&handle->cf_mutex);
 
