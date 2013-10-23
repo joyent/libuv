@@ -190,17 +190,13 @@ static void uv__fsevents_cb(uv_async_t* cb, int status) {
 /* Runs in CF thread, pushed event into handle's event list */
 static void uv__fsevents_push_event(uv_fs_event_t* handle,
                                     uv__fsevents_event_t* event) {
-  uv__fsevents_event_t* curr;
+  uv__fsevents_event_t** next;
 
   uv_mutex_lock(&handle->cf_mutex);
-  curr = handle->cf_event;
-  if (curr == NULL) {
-    handle->cf_event = event;
-  } else {
-    while (curr->next != NULL)
-      curr = curr->next;
-    curr->next = event;
-  }
+  next = &handle->cf_event;
+  while (*next != NULL)
+    next = &(*next)->next;
+  *next = event;
   uv_mutex_unlock(&handle->cf_mutex);
 
   uv_async_send(handle->cf_cb);
