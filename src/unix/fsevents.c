@@ -317,6 +317,9 @@ static void uv__fsevents_create_stream(uv_loop_t* loop, CFArrayRef paths) {
   pFSEventStreamScheduleWithRunLoop(ref,
                                     state->loop,
                                     *pkCFRunLoopDefaultMode);
+  /* Apple documentation says that we should start polling if stream is
+   * failing to start
+   */
   if (!pFSEventStreamStart(ref)) {
     /* Release stream */
     pFSEventStreamInvalidate(ref);

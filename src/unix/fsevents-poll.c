@@ -50,6 +50,10 @@ static void uv__fsevents_poller_nop(uv_fs_event_t* handle,
                                     int status);
 
 
+/*
+ * NOTE: All this functions, except `uv__fsevents_poller_signal` are running
+ * on main libuv's event-loop thread.
+ */
 int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller) {
   int err;
 
