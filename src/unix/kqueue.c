@@ -65,6 +65,7 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
   int fd;
   int op;
   int i;
+  int j;
 
   if (loop->nfds == 0) {
     assert(QUEUE_EMPTY(&loop->watcher_queue));
@@ -161,9 +162,21 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
 
     nevents = 0;
 
+    w = NULL;
     for (i = 0; i < nfds; i++) {
+      /* Rare occasion, file descriptor was closed and reopened */
+      if (w != NULL && w != loop->watchers[fd])
+        for (j = i + 1; j < nfds; j++)
+          if ((int) events[j].ident == fd)
+            events[j].ident = -1;
+
       ev = events + i;
       fd = ev->ident;
+
+      /* Skip reassigned fds */
+      if (fd == -1)
+        continue;
+
       w = loop->watchers[fd];
 
       if (w == NULL) {
