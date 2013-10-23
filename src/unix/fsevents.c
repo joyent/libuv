@@ -288,10 +288,10 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
       else
         event->events = UV_RENAME;
 
-      if (tail != NULL)
-        tail->next = event;
-      else
+      if (tail == NULL)
         head = event;
+      else
+        tail->next = event;
       tail = event;
     }
 
