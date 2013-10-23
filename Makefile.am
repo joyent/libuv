@@ -209,7 +209,9 @@ include_HEADERS += include/uv-darwin.h
 libuv_la_CFLAGS += -D_DARWIN_USE_64_BIT_INODE=1
 libuv_la_SOURCES += src/unix/darwin.c \
                     src/unix/darwin-proctitle.c \
+                    src/unix/fsevents.h \
                     src/unix/fsevents.c \
+                    src/unix/fsevents-poll.c \
                     src/unix/kqueue.c \
                     src/unix/proctitle.c
 endif

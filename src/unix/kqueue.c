@@ -20,6 +20,9 @@
 
 #include "uv.h"
 #include "internal.h"
+#if defined(__APPLE__)
+# include "fsevents.h"
+#endif /* __APPLE__ */
 
 #include <assert.h>
 #include <stdlib.h>

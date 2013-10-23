@@ -132,7 +132,15 @@ static int uv__loop_init(uv_loop_t* loop, int default_loop) {
 
 static void uv__loop_delete(uv_loop_t* loop) {
   uv__signal_loop_cleanup(loop);
+
+  /* Platform loop may contain internal handles, ensure that close
+   * callbacks will be invoked for each of them
+   */
+  assert(loop->closing_handles == NULL);
   uv__platform_loop_delete(loop);
+  uv__run_closing_handles(loop);
+  assert(loop->closing_handles == NULL);
+
   uv__async_stop(loop, &loop->async_watcher);
 
   if (loop->emfile_fd != -1) {
