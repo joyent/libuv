@@ -388,6 +388,8 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   state = handle->loop->cf_state;
   cf_paths = NULL;
   err = 0;
+  /* NOTE: `i` is used in deallocation loop below */
+  i = 0;
 
   /* Optimization to prevent O(n^2) time spent when starting to watch
    * many files simultaneously
@@ -410,9 +412,6 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   uv_mutex_lock(&state->fsevent_mutex);
   path_count = state->fsevent_handle_count;
   if (path_count != 0) {
-    /* NOTE: `i` is used in deallocation loop below */
-    i = 0;
-
     paths = malloc(sizeof(*paths) * path_count);
     if (paths == NULL) {
       uv_mutex_unlock(&state->fsevent_mutex);
