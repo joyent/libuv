@@ -107,6 +107,7 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
   uint64_t diff;
   unsigned int nfds;
   unsigned int i;
+  unsigned int j;
   int saved_errno;
   int nevents;
   int count;
@@ -187,6 +188,10 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
       pe = events + i;
       fd = pe->portev_object;
 
+      /* Skip reassigned fds */
+      if (fd == -1)
+        continue;
+
       assert(fd >= 0);
       assert((unsigned) fd < loop->nwatchers);
 
@@ -199,8 +204,11 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
       w->cb(loop, w, pe->portev_events);
       nevents++;
 
+      /* Rare occasion, file descriptor was closed and reopened */
       if (w != loop->watchers[fd])
-        continue;  /* Disabled by callback. */
+        for (j = i + 1; j < nfds; j++)
+          if ((int) events[j].portev_object == fd)
+            events[j].portev_object = -1;
 
       /* Events Ports operates in oneshot mode, rearm timer on next run. */
       if (w->pevents != 0 && QUEUE_EMPTY(&w->watcher_queue))
