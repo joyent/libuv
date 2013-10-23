@@ -236,7 +236,7 @@ void uv__fsevents_poller_item_destroy(uv__fsevents_poller_item_t* item) {
 
 
 void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
-  if (handle->event_watcher.fd != -1) {
+  if (!uv__is_active(handle)) {
     handle->cb(handle, NULL, 0, code);
     handle->cb = uv__fsevents_poller_nop;
   }
@@ -246,7 +246,7 @@ void uv__fsevents_poller_emit_err(uv_fs_event_t* handle, int code) {
 void uv__fsevents_poller_emit_change(uv_fs_event_t* handle,
                                      const char* filename,
                                      int events) {
-  if (handle->event_watcher.fd != -1)
+  if (!uv__is_active(handle))
     handle->cb(handle, filename, events, 0);
 }
 
