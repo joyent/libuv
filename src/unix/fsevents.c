@@ -386,6 +386,7 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   int path_count;
 
   state = handle->loop->cf_state;
+  paths = NULL;
   cf_paths = NULL;
   err = 0;
   /* NOTE: `i` is used in deallocation loop below */
