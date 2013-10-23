@@ -20,6 +20,7 @@
 
 #include "uv.h"
 #include "internal.h"
+#include "fsevents.h"
 
 #include <assert.h>
 #include <stdint.h>

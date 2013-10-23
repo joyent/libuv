@@ -56,17 +56,13 @@ int uv__fsevents_poller_init(uv_loop_t* loop, uv__fsevents_poller_t* poller) {
   poller->loop = loop;
   poller->items = NULL;
   poller->active = 0;
-  err = -ENOMEM;
 
   err = uv_async_init(loop, &poller->signal, uv__fsevents_poller_signal_cb);
   if (err != 0)
-    goto signal_init_failed;
+    return err;
 
   uv__handle_unref(&poller->signal);
   return 0;
-
-signal_init_failed:
-  return err;
 }
 
 
@@ -81,9 +77,6 @@ int uv__fsevents_poller_is_active(const uv__fsevents_poller_t* poller) {
 
 
 int uv__fsevents_poller_signal(uv__fsevents_poller_t* poller) {
-  if (poller->active == 0)
-    return -1;
-
   return uv_async_send(&poller->signal);
 }
 
@@ -99,6 +92,8 @@ void uv__fsevents_poller_on_signal_close(uv_handle_t* handle) {
 void uv__fsevents_poller_destroy(uv__fsevents_poller_t* poller,
                                  uv__fsevents_poller_destroy_cb cb) {
   uv__fsevents_poller_destroy_items(poller);
+  poller->destroy_cb = cb;
+  uv__handle_ref(&poller->signal);
   uv_close((uv_handle_t*) &poller->signal, uv__fsevents_poller_on_signal_close);
 }
 
@@ -355,7 +350,7 @@ fatal:
     item->readdir_req = NULL;
 
   /* Emit error */
-  if (req->result != UV_ECANCELED && err < 0)
+  if (item != NULL && req->result != UV_ECANCELED && err < 0)
     uv__fsevents_poller_emit_err(item->handle, err);
 
   free(req);

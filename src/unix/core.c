@@ -206,7 +206,7 @@ static void uv__finish_close(uv_handle_t* handle) {
 }
 
 
-static void uv__run_closing_handles(uv_loop_t* loop) {
+void uv__run_closing_handles(uv_loop_t* loop) {
   uv_handle_t* p;
   uv_handle_t* q;
 
