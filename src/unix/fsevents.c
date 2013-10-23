@@ -403,13 +403,15 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
   /* Destroy previous FSEventStream */
   uv__fsevents_destroy_stream(handle->loop);
 
+  /* Any failure below will be a memory failure */
+  err = -ENOMEM;
+
   /* Create list of all watched paths */
   uv_mutex_lock(&state->fsevent_mutex);
   path_count = state->fsevent_handle_count;
   if (path_count != 0) {
     paths = malloc(sizeof(*paths) * path_count);
     if (paths == NULL) {
-      err = -ENOMEM;
       uv_mutex_unlock(&state->fsevent_mutex);
       goto final;
     }
@@ -425,13 +427,13 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
                                             curr->realpath,
                                             pCFStringGetSystemEncoding());
       if (paths[i] == NULL) {
-        err = -ENOMEM;
         uv_mutex_unlock(&state->fsevent_mutex);
         goto final;
       }
     }
   }
   uv_mutex_unlock(&state->fsevent_mutex);
+  err = 0;
 
   if (path_count != 0) {
     /* Create new FSEventStream */
@@ -446,13 +448,13 @@ static void uv__fsevents_reschedule(uv_fs_event_t* handle) {
 final:
   /* Deallocate all paths in case of failure */
   if (err != 0) {
-    /* CFArray takes ownership of both strings and original C-array */
-    if (cf_paths != NULL) {
-      pCFRelease(cf_paths);
-    } else {
+    if (cf_paths == NULL) {
       while (--i >= 0)
         pCFRelease(paths[i]);
       free(paths);
+    } else {
+      /* CFArray takes ownership of both strings and original C-array */
+      pCFRelease(cf_paths);
     }
 
     /* Broadcast error to all handles */
