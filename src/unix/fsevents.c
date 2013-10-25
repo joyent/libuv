@@ -79,9 +79,8 @@ struct uv__cf_loop_signal_s {
 };
 
 struct uv__fsevents_event_s {
+  QUEUE member;
   int events;
-  int status;
-  uv__fsevents_event_t* next;
   char path[1];
 };
 
@@ -94,9 +93,6 @@ struct uv__cf_loop_state_s {
   uv_mutex_t fsevent_mutex;
   void* fsevent_handles[2];
   int fsevent_handle_count;
-
-  /* Shared error event for global failures */
-  uv__fsevents_event_t error_event;
 };
 
 /* Forward declarations */
@@ -147,25 +143,34 @@ static void (*pFSEventStreamStop)(FSEventStreamRef);
 
 #define UV__FSEVENTS_PROCESS(handle, block)                                   \
     do {                                                                      \
+      QUEUE* q;                                                               \
       uv__fsevents_event_t* event;                                            \
-      uv__fsevents_event_t* next;                                             \
       uv__cf_loop_state_t* state;                                             \
+      int err;                                                                \
       state = (handle)->loop->cf_state;                                       \
       uv_mutex_lock(&(handle)->cf_mutex);                                     \
-      event = (handle)->cf_event;                                             \
-      (handle)->cf_event = NULL;                                              \
+      if (!QUEUE_EMPTY(&(handle)->cf_events)) {                               \
+        q = QUEUE_NEXT(&(handle)->cf_events);                                 \
+        QUEUE_REMOVE(&(handle)->cf_events);                                   \
+        QUEUE_INIT(&(handle)->cf_events);                                     \
+        QUEUE_PREV_NEXT(q) = NULL;                                            \
+      } else {                                                                \
+        q = NULL;                                                             \
+      }                                                                       \
+      err = (handle)->cf_error;                                               \
+      (handle)->cf_error = 0;                                                 \
       uv_mutex_unlock(&(handle)->cf_mutex);                                   \
-      while (event != NULL) {                                                 \
-        /* Invoke callback */                                                 \
+      while (q != NULL) {                                                     \
+        event = QUEUE_DATA(q, uv__fsevents_event_t, member);                  \
+        q = QUEUE_NEXT(q);                                                    \
         /* Invoke block code, but only if handle wasn't closed */             \
-        if (!uv__is_closing((handle)))                                        \
+        if (!uv__is_closing((handle)) && uv__is_active((handle)))             \
           block                                                               \
         /* Free allocated data */                                             \
-        next = event->next;                                                   \
-        if (event != &state->error_event)                                     \
-          free(event);                                                        \
-        event = next;                                                         \
+        free(event);                                                          \
       }                                                                       \
+      if (err != 0 && !uv__is_closing((handle)) && uv__is_active((handle)))   \
+        (handle)->cb((handle), NULL, 0, err);                                 \
     } while (0)
 
 
@@ -179,30 +184,31 @@ static void uv__fsevents_cb(uv_async_t* cb, int status) {
    * callback may close handle and invoking it after it will lead to
    * incorrect behaviour */
   UV__FSEVENTS_PROCESS(handle, {
-    if (uv__is_active(handle)) {
-      handle->cb(handle,
-                 event->path[0] ? event->path : NULL,
-                 event->events,
-                 event->status);
-    }
+    handle->cb(handle, event->path[0] ? event->path : NULL, event->events, 0);
   });
-
-  /* If, after callbacks, the handle is closing - let it close */
-  if (!uv__is_closing(handle) && !uv__is_active(handle))
-    uv__fsevents_close(handle);
 }
 
 
 /* Runs in CF thread, pushed event into handle's event list */
 static void uv__fsevents_push_event(uv_fs_event_t* handle,
-                                    uv__fsevents_event_t* event) {
-  uv__fsevents_event_t** next;
-
+                                    QUEUE* events,
+                                    int err) {
   uv_mutex_lock(&handle->cf_mutex);
-  next = (uv__fsevents_event_t**) &handle->cf_event;
-  while (*next != NULL)
-    next = (uv__fsevents_event_t**) &(*next)->next;
-  *next = event;
+
+  /* Concatenate two queues */
+  if (events != NULL) {
+    /* Insert events head */
+    QUEUE_PREV_NEXT(&handle->cf_events) = QUEUE_NEXT(events);
+    QUEUE_NEXT_PREV(events) = QUEUE_PREV(&handle->cf_events);
+
+    /* Insert events tail */
+    QUEUE_PREV(&handle->cf_events) = QUEUE_PREV(events);
+    QUEUE_PREV_NEXT(&handle->cf_events) = &handle->cf_events;
+  }
+
+  /* Propagate error */
+  if (err != 0)
+    handle->cf_error = err;
   uv_mutex_unlock(&handle->cf_mutex);
 
   uv_async_send(handle->cf_cb);
@@ -226,8 +232,7 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
   uv_loop_t* loop;
   uv__cf_loop_state_t* state;
   uv__fsevents_event_t* event;
-  uv__fsevents_event_t* head;
-  uv__fsevents_event_t** tail;
+  QUEUE head;
 
   loop = info;
   state = loop->cf_state;
@@ -238,8 +243,7 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
   uv_mutex_lock(&state->fsevent_mutex);
   QUEUE_FOREACH(q, &state->fsevent_handles) {
     handle = QUEUE_DATA(q, uv_fs_event_t, cf_member);
-    head = NULL;
-    tail = &head;
+    QUEUE_INIT(&head);
 
     /* Process and filter out events */
     for (i = 0; i < numEvents; i++) {
@@ -294,12 +298,11 @@ static void uv__fsevents_event_cb(ConstFSEventStreamRef streamRef,
       else
         event->events = UV_RENAME;
 
-      *tail = event;
-      tail = &(*tail)->next;
+      QUEUE_INSERT_TAIL(&head, &event->member);
     }
 
-    if (head != NULL)
-      uv__fsevents_push_event(handle, head);
+    if (!QUEUE_EMPTY(&head))
+      uv__fsevents_push_event(handle, &head, 0);
   }
   uv_mutex_unlock(&state->fsevent_mutex);
 }
@@ -464,12 +467,10 @@ final:
     }
 
     /* Broadcast error to all handles */
-    state->error_event.status = err;
-
     uv_mutex_lock(&state->fsevent_mutex);
     QUEUE_FOREACH(q, &state->fsevent_handles) {
       curr = QUEUE_DATA(q, uv_fs_event_t, cf_member);
-      uv__fsevents_push_event(curr, &state->error_event);
+      uv__fsevents_push_event(curr, NULL, err);
     }
     uv_mutex_unlock(&state->fsevent_mutex);
   }
@@ -792,8 +793,9 @@ int uv__fsevents_init(uv_fs_event_t* handle) {
     return -errno;
   handle->realpath_len = strlen(handle->realpath);
 
-  /* Initialize singly-linked list */
-  handle->cf_event = NULL;
+  /* Initialize event queue */
+  QUEUE_INIT(&handle->cf_events);
+  handle->cf_error = 0;
 
   /*
    * Events will occur in other thread.
