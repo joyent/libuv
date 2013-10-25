@@ -143,26 +143,28 @@ static void (*pFSEventStreamStop)(FSEventStreamRef);
 
 #define UV__FSEVENTS_PROCESS(handle, block)                                   \
     do {                                                                      \
+      QUEUE events;                                                           \
       QUEUE* q;                                                               \
       uv__fsevents_event_t* event;                                            \
       uv__cf_loop_state_t* state;                                             \
       int err;                                                                \
       state = (handle)->loop->cf_state;                                       \
       uv_mutex_lock(&(handle)->cf_mutex);                                     \
+      /* Split-off all events and empty original queue */                     \
+      QUEUE_INIT(&events);                                                    \
       if (!QUEUE_EMPTY(&(handle)->cf_events)) {                               \
-        q = QUEUE_NEXT(&(handle)->cf_events);                                 \
-        QUEUE_REMOVE(&(handle)->cf_events);                                   \
-        QUEUE_INIT(&(handle)->cf_events);                                     \
-        QUEUE_PREV_NEXT(q) = NULL;                                            \
-      } else {                                                                \
-        q = NULL;                                                             \
+        q = QUEUE_HEAD(&(handle)->cf_events);                                 \
+        QUEUE_SPLIT(&(handle)->cf_events, q, &events);                        \
       }                                                                       \
+      /* Get error (if any) and zero original one */                          \
       err = (handle)->cf_error;                                               \
       (handle)->cf_error = 0;                                                 \
       uv_mutex_unlock(&(handle)->cf_mutex);                                   \
-      while (q != NULL) {                                                     \
+      /* Loop through events, deallocating each after processing */           \
+      while (!QUEUE_EMPTY(&events)) {                                         \
+        q = QUEUE_HEAD(&events);                                              \
         event = QUEUE_DATA(q, uv__fsevents_event_t, member);                  \
-        q = QUEUE_NEXT(q);                                                    \
+        QUEUE_REMOVE(q);                                                      \
         /* Invoke block code, but only if handle wasn't closed */             \
         if (!uv__is_closing((handle)) && uv__is_active((handle)))             \
           block                                                               \
@@ -196,15 +198,8 @@ static void uv__fsevents_push_event(uv_fs_event_t* handle,
   uv_mutex_lock(&handle->cf_mutex);
 
   /* Concatenate two queues */
-  if (events != NULL) {
-    /* Insert events head */
-    QUEUE_PREV_NEXT(&handle->cf_events) = QUEUE_NEXT(events);
-    QUEUE_NEXT_PREV(events) = QUEUE_PREV(&handle->cf_events);
-
-    /* Insert events tail */
-    QUEUE_PREV(&handle->cf_events) = QUEUE_PREV(events);
-    QUEUE_PREV_NEXT(&handle->cf_events) = &handle->cf_events;
-  }
+  if (events != NULL)
+    QUEUE_ADD(&handle->cf_events, events);
 
   /* Propagate error */
   if (err != 0)
