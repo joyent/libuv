@@ -97,25 +97,11 @@ void uv__platform_loop_delete(uv_loop_t* loop) {
 }
 
 
-void uv__io_poll(uv_loop_t* loop, int timeout) {
-  struct uv__epoll_event events[1024];
-  struct uv__epoll_event* pe;
-  struct uv__epoll_event e;
+static void uv__epoll_update(uv_loop_t* loop) {
   ngx_queue_t* q;
+  struct uv__epoll_event e;
   uv__io_t* w;
-  uint64_t base;
-  uint64_t diff;
-  int nevents;
-  int count;
-  int nfds;
-  int fd;
   int op;
-  int i;
-
-  if (loop->nfds == 0) {
-    assert(ngx_queue_empty(&loop->watcher_queue));
-    return;
-  }
 
   while (!ngx_queue_empty(&loop->watcher_queue)) {
     q = ngx_queue_head(&loop->watcher_queue);
@@ -132,8 +118,9 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
 
     if (w->events == 0)
       op = UV__EPOLL_CTL_ADD;
-    else
+    else if (w->pevents != w->events)
       op = UV__EPOLL_CTL_MOD;
+    continue;
 
     /* XXX Future optimization: do EPOLL_CTL_MOD lazily if we stop watching
      * events, skip the syscall and squelch the events after epoll_wait().
@@ -151,12 +138,37 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
 
     w->events = w->pevents;
   }
+}
+
+
+void uv__io_poll(uv_loop_t* loop, int timeout) {
+  struct uv__epoll_event events[1024];
+  struct uv__epoll_event* pe;
+  struct uv__epoll_event e;
+  ngx_queue_t* q;
+  uv__io_t* w;
+  uint64_t base;
+  uint64_t diff;
+  int nevents;
+  int count;
+  int nfds;
+  int fd;
+  int i;
+
+  if (loop->nfds == 0) {
+    assert(ngx_queue_empty(&loop->watcher_queue));
+    return;
+  }
 
   assert(timeout >= -1);
   base = loop->time;
   count = 48; /* Benchmarks suggest this gives the best throughput. */
 
   for (;;) {
+    /* Update epoll and propagate `w->pevents` to `w->events` */
+    uv__epoll_update(loop);
+
+    /* Wait for events */
     nfds = uv__epoll_wait(loop->backend_fd,
                           events,
                           ARRAY_SIZE(events),
