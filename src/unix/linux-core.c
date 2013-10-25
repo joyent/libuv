@@ -120,7 +120,8 @@ static void uv__epoll_update(uv_loop_t* loop) {
       op = UV__EPOLL_CTL_ADD;
     else if (w->pevents != w->events)
       op = UV__EPOLL_CTL_MOD;
-    continue;
+    else
+      continue;
 
     /* XXX Future optimization: do EPOLL_CTL_MOD lazily if we stop watching
      * events, skip the syscall and squelch the events after epoll_wait().
