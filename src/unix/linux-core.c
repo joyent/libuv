@@ -97,11 +97,26 @@ void uv__platform_loop_delete(uv_loop_t* loop) {
 }
 
 
-static void uv__epoll_update(uv_loop_t* loop) {
-  ngx_queue_t* q;
+void uv__io_poll(uv_loop_t* loop, int timeout) {
+  struct uv__epoll_event events[1024];
+  struct uv__epoll_event* pe;
   struct uv__epoll_event e;
+  ngx_queue_t* q;
   uv__io_t* w;
+  uint64_t base;
+  uint64_t diff;
+  unsigned int masked_events;
+  int nevents;
+  int count;
+  int nfds;
+  int fd;
   int op;
+  int i;
+
+  if (loop->nfds == 0) {
+    assert(ngx_queue_empty(&loop->watcher_queue));
+    return;
+  }
 
   while (!ngx_queue_empty(&loop->watcher_queue)) {
     q = ngx_queue_head(&loop->watcher_queue);
@@ -118,10 +133,8 @@ static void uv__epoll_update(uv_loop_t* loop) {
 
     if (w->events == 0)
       op = UV__EPOLL_CTL_ADD;
-    else if (w->pevents != w->events)
-      op = UV__EPOLL_CTL_MOD;
     else
-      continue;
+      op = UV__EPOLL_CTL_MOD;
 
     /* XXX Future optimization: do EPOLL_CTL_MOD lazily if we stop watching
      * events, skip the syscall and squelch the events after epoll_wait().
@@ -139,37 +152,12 @@ static void uv__epoll_update(uv_loop_t* loop) {
 
     w->events = w->pevents;
   }
-}
-
-
-void uv__io_poll(uv_loop_t* loop, int timeout) {
-  struct uv__epoll_event events[1024];
-  struct uv__epoll_event* pe;
-  struct uv__epoll_event e;
-  ngx_queue_t* q;
-  uv__io_t* w;
-  uint64_t base;
-  uint64_t diff;
-  int nevents;
-  int count;
-  int nfds;
-  int fd;
-  int i;
-
-  if (loop->nfds == 0) {
-    assert(ngx_queue_empty(&loop->watcher_queue));
-    return;
-  }
 
   assert(timeout >= -1);
   base = loop->time;
   count = 48; /* Benchmarks suggest this gives the best throughput. */
 
   for (;;) {
-    /* Update epoll and propagate `w->pevents` to `w->events` */
-    uv__epoll_update(loop);
-
-    /* Wait for events */
     nfds = uv__epoll_wait(loop->backend_fd,
                           events,
                           ARRAY_SIZE(events),
@@ -221,7 +209,14 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
         continue;
       }
 
-      w->cb(loop, w, pe->events);
+      /*
+       * Give users only events they're interested in. Prevents spurious
+       * callbacks when previous callback invokation in this loop has stopped
+       * current watcher.
+       */
+      masked_events = pe->events & w->pevents;
+      if (masked_events != 0)
+        w->cb(loop, w, masked_events);
       nevents++;
     }
 
