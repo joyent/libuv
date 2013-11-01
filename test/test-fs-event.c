@@ -43,6 +43,11 @@ static int close_cb_called;
 static const int fs_event_file_count = 128;
 static int fs_event_created;
 static int fs_event_cb_called;
+#if defined(PATH_MAX)
+static char fs_event_filename[PATH_MAX];
+#else
+static char fs_event_filename[1024];
+#endif  /* defined(PATH_MAX) */
 static int timer_cb_touch_called;
 
 static void fs_event_unlink_files(uv_timer_t* handle, int status);
@@ -131,13 +136,17 @@ static void fs_event_cb_dir_multi_file(uv_fs_event_t* handle,
   }
 }
 
+static const char* fs_event_get_filename(int i) {
+  snprintf(fs_event_filename,
+           sizeof(fs_event_filename),
+           "watch_dir/%s%d",
+           file_prefix,
+           i);
+  return fs_event_filename;
+}
+
 static void fs_event_create_files(uv_timer_t* handle, int status) {
   int i;
-#if defined(PATH_MAX)
-  char filename[PATH_MAX];
-#else
-  char filename[1024];
-#endif  /* defined(PATH_MAX) */
 
   /* Already created all files */
   if (fs_event_created == fs_event_file_count) {
@@ -146,10 +155,8 @@ static void fs_event_create_files(uv_timer_t* handle, int status) {
   }
 
   /* Create all files */
-  for (i = 0; i < 16; i++, fs_event_created++) {
-    snprintf(filename, sizeof(filename), "watch_dir/%s%d", file_prefix, i);
-    create_file(handle->loop, filename);
-  }
+  for (i = 0; i < 16; i++, fs_event_created++)
+    create_file(handle->loop, fs_event_get_filename(i));
 
   /* And unlink them */
   ASSERT(0 == uv_timer_start(&timer, fs_event_unlink_files, 50, 0));
@@ -158,16 +165,12 @@ static void fs_event_create_files(uv_timer_t* handle, int status) {
 void fs_event_unlink_files(uv_timer_t* handle, int status) {
   int r;
   int i;
-#if defined(PATH_MAX)
-  char filename[PATH_MAX];
-#else
-  char filename[1024];
-#endif  /* defined(PATH_MAX) */
+
+  /* NOTE: handle might be NULL if invoked not as timer callback */
 
   /* Unlink all files */
   for (i = 0; i < 16; i++) {
-    snprintf(filename, sizeof(filename), "watch_dir/%s%d", file_prefix, i);
-    r = remove(filename);
+    r = remove(fs_event_get_filename(i));
     if (handle != NULL)
       ASSERT(r == 0);
   }
