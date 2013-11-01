@@ -132,7 +132,7 @@ static void fs_event_cb_dir_multi_file(uv_fs_event_t* handle,
    * both create and close events */
   if (fs_event_cb_called == 2 * fs_event_file_count) {
     ASSERT(0 == uv_fs_event_stop(handle));
-    uv_close((uv_handle_t*)handle, close_cb);
+    uv_close((uv_handle_t*) handle, close_cb);
   }
 }
 
