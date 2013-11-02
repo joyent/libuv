@@ -53,10 +53,11 @@ static void connect_cb(uv_connect_t* req, int status) {
   uv_stream_t* outgoing;
 
   if (req == &tcp_check_req) {
-    /* Close check and server, time to finish test */
+    ASSERT(status != 0);
+
+    /* Close check and incoming[0], time to finish test */
     uv_close((uv_handle_t*) &tcp_incoming[0], close_cb);
     uv_close((uv_handle_t*) &tcp_check, close_cb);
-    uv_close((uv_handle_t*) &tcp_server, close_cb);
     return;
   }
 
@@ -91,9 +92,10 @@ static void read_cb(uv_stream_t* stream, ssize_t nread, uv_buf_t b) {
   /* Create new fd that should be one of the closed incomings */
   ASSERT(0 == uv_tcp_init(loop, &tcp_check));
   ASSERT(0 == uv_tcp_connect(&tcp_check_req, &tcp_check, addr, connect_cb));
-
-  /* Start reading to add watcher to the loop */
   ASSERT(0 == uv_read_start((uv_stream_t*) &tcp_check, alloc_cb, read_cb));
+
+  /* Close server, so noone will connect to it */
+  uv_close((uv_handle_t*) &tcp_server, close_cb);
 }
 
 static void connection_cb(uv_stream_t* server, int status) {
