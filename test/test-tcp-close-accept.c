@@ -44,6 +44,7 @@ static void close_cb(uv_handle_t* handle) {
 }
 
 static void write_cb(uv_write_t* req, int status) {
+  ASSERT(status == 0);
   write_cb_called++;
 }
 
@@ -61,6 +62,7 @@ static void connect_cb(uv_connect_t* req, int status) {
     return;
   }
 
+  ASSERT(status == 0);
   i = (unsigned int) ((intptr_t) req - (intptr_t) connect_reqs) /  sizeof(*req);
   ASSERT(i < ARRAY_SIZE(connect_reqs));
 
@@ -127,6 +129,23 @@ TEST_IMPL(tcp_close_accept) {
   unsigned int i;
   uv_loop_t* loop;
   uv_tcp_t* client;
+
+  /*
+   * A little explanation of what'll go below:
+   *
+   * We'll create server and connect to it using two clients, each writing one
+   * byte once connected.
+   *
+   * When all clients will be accepted by server - we'll start reading from them
+   * and, on first client's first byte, will close second client and server.
+   * After that, we'll immediately initiate new connection to server using
+   * tcp_check handle (thus, reusing fd from second client).
+   *
+   * In this situation uv__io_poll()'s event list should still contain read
+   * event for second client, and, if not cleaned up properly, `tcp_check` will
+   * receive stale event of second incoming and invoke `connect_cb` with zero
+   * status.
+   */
 
   loop = uv_default_loop();
   addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
