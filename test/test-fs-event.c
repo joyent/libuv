@@ -36,7 +36,7 @@
 #endif
 
 static uv_fs_event_t fs_event;
-static const char* file_prefix = "fsevent-";
+static const char file_prefix[] = "fsevent-";
 static uv_timer_t timer;
 static int timer_cb_called;
 static int close_cb_called;
@@ -126,7 +126,7 @@ static void fs_event_cb_dir_multi_file(uv_fs_event_t* handle,
   ASSERT(status == 0);
   ASSERT(events == UV_RENAME);
   ASSERT(filename == NULL ||
-         strncmp(filename, file_prefix, strlen(file_prefix)) == 0);
+         strncmp(filename, file_prefix, sizeof(file_prefix) - 1) == 0);
 
   /* Stop watching dir when received events about all files:
    * both create and close events */
