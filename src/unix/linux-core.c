@@ -102,9 +102,7 @@ void uv__platform_invalidate_fd(uv_loop_t* loop, int fd) {
   uintptr_t i;
   uintptr_t nfds;
 
-  /* No watchers - no fake watcher */
-  if (loop->watchers == NULL)
-    return;
+  assert(loop->watchers != NULL);
 
   events = (struct uv__epoll_event*) loop->watchers[loop->nwatchers];
   nfds = (uintptr_t) loop->watchers[loop->nwatchers + 1];
