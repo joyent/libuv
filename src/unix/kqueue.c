@@ -164,7 +164,7 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
 
     assert(loop->watchers != NULL);
     loop->watchers[loop->nwatchers] = (void*) events;
-    loop->watchers[loop->nwatchers + 1] = (void*) ((intptr_t) nfds);
+    loop->watchers[loop->nwatchers + 1] = (void*) ((uintptr_t) nfds);
     for (i = 0; i < nfds; i++) {
       ev = events + i;
       fd = ev->ident;

@@ -33,7 +33,6 @@ static uv_connect_t connect_reqs[ARRAY_SIZE(tcp_outgoing)];
 static uv_tcp_t tcp_check;
 static uv_connect_t tcp_check_req;
 static uv_write_t write_reqs[ARRAY_SIZE(tcp_outgoing)];
-static char buf[1];
 static unsigned int got_connections;
 static unsigned int close_cb_called;
 static unsigned int write_cb_called;
@@ -63,8 +62,9 @@ static void connect_cb(uv_connect_t* req, int status) {
   }
 
   ASSERT(status == 0);
-  i = (unsigned int) ((intptr_t) req - (intptr_t) connect_reqs) /  sizeof(*req);
-  ASSERT(i < ARRAY_SIZE(connect_reqs));
+  ASSERT(connect_reqs <= req &&
+         req <= (connect_reqs + ARRAY_SIZE(connect_reqs)));
+  i = (unsigned int) (req - connect_reqs) /  sizeof(*req);
 
   buf = uv_buf_init("x", 1);
   outgoing = (uv_stream_t*) &tcp_outgoing[i];
@@ -72,6 +72,8 @@ static void connect_cb(uv_connect_t* req, int status) {
 }
 
 static uv_buf_t alloc_cb(uv_handle_t* handle, size_t suggested_size) {
+  static char buf[1];
+
   return uv_buf_init(buf, sizeof(buf));
 }
 
@@ -96,7 +98,7 @@ static void read_cb(uv_stream_t* stream, ssize_t nread, uv_buf_t b) {
   ASSERT(0 == uv_tcp_connect(&tcp_check_req, &tcp_check, addr, connect_cb));
   ASSERT(0 == uv_read_start((uv_stream_t*) &tcp_check, alloc_cb, read_cb));
 
-  /* Close server, so noone will connect to it */
+  /* Close server, so no one will connect to it */
   uv_close((uv_handle_t*) &tcp_server, close_cb);
 }
 
@@ -131,7 +133,7 @@ TEST_IMPL(tcp_close_accept) {
   uv_tcp_t* client;
 
   /*
-   * A little explanation of what'll go below:
+   * A little explanation of what goes on below:
    *
    * We'll create server and connect to it using two clients, each writing one
    * byte once connected.

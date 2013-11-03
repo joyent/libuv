@@ -104,15 +104,15 @@ void uv__platform_loop_delete(uv_loop_t* loop) {
 
 void uv__platform_invalidate_fd(uv_loop_t* loop, int fd) {
   struct kevent* events;
-  intptr_t i;
-  intptr_t nfds;
+  uintptr_t i;
+  uintptr_t nfds;
 
   /* No watchers - no fake watcher */
   if (loop->watchers == NULL)
     return;
 
   events = (struct kevent*) loop->watchers[loop->nwatchers];
-  nfds = (intptr_t) loop->watchers[loop->nwatchers + 1];
+  nfds = (uintptr_t) loop->watchers[loop->nwatchers + 1];
   if (events == NULL)
     return;
 
