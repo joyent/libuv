@@ -216,9 +216,10 @@ void uv__io_poll(uv_loop_t* loop, int timeout) {
        * requested us to watch.
        */
       masked_events = pe->events & w->pevents;
-      if (masked_events != 0)
+      if (masked_events != 0) {
         w->cb(loop, w, masked_events);
-      nevents++;
+        nevents++;
+      }
     }
 
     if (nevents != 0) {
