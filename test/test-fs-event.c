@@ -624,7 +624,7 @@ TEST_IMPL(fs_event_error_reporting) {
   }
 
   /* At least one loop should fail */
-  ASSERT(fs_event_error_reported == -UV_EMFILE);
+  ASSERT(fs_event_error_reported == UV_EMFILE);
 
   /* Stop and close all events, and destroy loops */
   do {
@@ -639,14 +639,10 @@ TEST_IMPL(fs_event_error_reporting) {
     uv_run(loop, UV_RUN_DEFAULT);
     ASSERT(close_cb_called == 1);
 
-    uv_loop_delete(loops[i]);
+    uv_loop_delete(loop);
 
     loops[i] = NULL;
-    if (i == 0)
-      break;
-    else
-      i--;
-  } while(1);
+  } while(i-- != 0);
 
   remove("watch_dir/");
   MAKE_VALGRIND_HAPPY();
