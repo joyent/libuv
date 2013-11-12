@@ -577,14 +577,15 @@ static void timer_cb_nop(uv_timer_t* handle, int status) {
 static void fs_event_error_report_close_cb(uv_handle_t* handle) {
   ASSERT(handle != NULL);
   close_cb_called++;
-  free(handle);
+
+  /* handle is allocated on-stack, no need to free it */
 }
 
 
 TEST_IMPL(fs_event_error_reporting) {
   unsigned int i;
   uv_loop_t* loops[1024];
-  uv_fs_event_t* events[ARRAY_SIZE(loops)];
+  uv_fs_event_t events[ARRAY_SIZE(loops)];
   uv_loop_t* loop;
   uv_fs_event_t* event;
 
@@ -599,11 +600,10 @@ TEST_IMPL(fs_event_error_reporting) {
    */
   for (i = 0; i < ARRAY_SIZE(loops); i++) {
     loop = uv_loop_new();
-    event = malloc(sizeof(*event));
-    ASSERT(loop != NULL && event != NULL);
+    event = &events[i];
+    ASSERT(loop != NULL);
 
     loops[i] = loop;
-    events[i] = event;
     timer_cb_called = 0;
     close_cb_called = 0;
     ASSERT(0 == uv_fs_event_init(loop, event));
@@ -628,7 +628,7 @@ TEST_IMPL(fs_event_error_reporting) {
   /* Stop and close all events, and destroy loops */
   while (1) {
     loop = loops[i];
-    event = events[i];
+    event = &events[i];
 
     ASSERT(0 == uv_fs_event_stop(event));
     uv_ref((uv_handle_t*) event);
@@ -641,7 +641,6 @@ TEST_IMPL(fs_event_error_reporting) {
     uv_loop_delete(loops[i]);
 
     loops[i] = NULL;
-    events[i] = NULL;
     if (i == 0)
       break;
     else
