@@ -442,9 +442,6 @@ int uv__getaddrinfo_translate_error(int sys_err) {
 #if defined(EAI_OVERFLOW)
   case EAI_OVERFLOW: return UV_EAI_OVERFLOW;
 #endif
-#if defined(EAI_MAX)
-  case EAI_MAX: return UV_EAI_MAX;
-#endif
   }
   assert(!"unknown EAI_* error code");
   abort();

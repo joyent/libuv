@@ -83,7 +83,6 @@ extern "C" {
   XX(EAI_BADHINTS, "invalid value for hints")                                 \
   XX(EAI_PROTOCOL, "resolved protocol is unknown")                            \
   XX(EAI_OVERFLOW, "argument buffer overflow")                                \
-  XX(EAI_MAX, "unknown addrinfo error")                                       \
   XX(EALREADY, "connection already in progress")                              \
   XX(EBADF, "bad file descriptor")                                            \
   XX(EBUSY, "resource busy or locked")                                        \
