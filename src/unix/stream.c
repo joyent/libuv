@@ -1106,7 +1106,8 @@ static void uv__stream_io(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
 
   if (stream->connect_req) {
     uv__stream_connect(stream);
-    return;
+    if (uv__stream_fd(stream) == -1)
+      return; /* connect error */
   }
 
   if (events & (UV__POLLIN | UV__POLLERR | UV__POLLHUP)) {
