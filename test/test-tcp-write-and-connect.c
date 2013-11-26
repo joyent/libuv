@@ -54,20 +54,17 @@ static void write_cb(uv_write_t* req, int status) {
 
 
 static uv_buf_t alloc_cb(uv_handle_t* handle, size_t size) {
+  static char base[1024];
   uv_buf_t buf;
-  buf.base = (char*)malloc(size);
-  buf.len = size;
+
+  buf.base = base;
+  buf.len = sizeof(base);
   return buf;
 }
 
 
 static void read_cb(uv_stream_t* tcp, ssize_t nread, uv_buf_t buf) {
   /* The server will not send anything, it should close gracefully. */
-
-  if (buf.base) {
-    free(buf.base);
-  }
-
   read_cb_called++;
   ASSERT(0 == uv_read_stop(tcp));
 
@@ -78,32 +75,24 @@ static void read_cb(uv_stream_t* tcp, ssize_t nread, uv_buf_t buf) {
 
 
 static void connection_cb(uv_stream_t* tcp, int status) {
-  int r;
-
   ASSERT(status == 0);
 
-  r = uv_tcp_init(tcp->loop, &incoming);
-  ASSERT(r == 0);
-  r = uv_accept(tcp, (uv_stream_t*) &incoming);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_tcp_init(tcp->loop, &incoming));
+  ASSERT(0 == uv_accept(tcp, (uv_stream_t*) &incoming));
 
   connection_cb_called++;
-  r = uv_read_start((uv_stream_t*) &incoming, alloc_cb, read_cb);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_read_start((uv_stream_t*) &incoming, alloc_cb, read_cb));
 }
 
 
 static void start_server(void) {
-  struct sockaddr_in addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
-  int r;
+  struct sockaddr_in addr;
 
-  r = uv_tcp_init(uv_default_loop(), &server);
-  ASSERT(r == 0);
-  r = uv_tcp_bind(&server, addr);
-  ASSERT(r == 0);
+  addr = uv_ip4_addr("0.0.0.0", TEST_PORT);
 
-  r = uv_listen((uv_stream_t*) &server, 128, connection_cb);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_tcp_init(uv_default_loop(), &server));
+  ASSERT(0 == uv_tcp_bind(&server, addr));
+  ASSERT(0 == uv_listen((uv_stream_t*) &server, 128, connection_cb));
 }
 
 
@@ -112,24 +101,18 @@ TEST_IMPL(tcp_write_and_connect) {
   struct sockaddr_in addr;
   uv_write_t write_req;
   uv_buf_t buf;
-  int r;
 
   start_server();
 
   addr = uv_ip4_addr("127.0.0.1", TEST_PORT);
 
-  r = uv_tcp_init(uv_default_loop(), &client);
-  ASSERT(r == 0);
-
-  r = uv_tcp_connect(&connect_req, &client, addr, connect_cb);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_tcp_init(uv_default_loop(), &client));
+  ASSERT(0 == uv_tcp_connect(&connect_req, &client, addr, connect_cb));
 
   buf = uv_buf_init("TEST", 4);
-  r = uv_write(&write_req, (uv_stream_t*) &client, &buf, 1, write_cb);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_write(&write_req, (uv_stream_t*) &client, &buf, 1, write_cb));
 
-  r = uv_run(uv_default_loop(), UV_RUN_DEFAULT);
-  ASSERT(r == 0);
+  ASSERT(0 == uv_run(uv_default_loop(), UV_RUN_DEFAULT));
 
   ASSERT(connect_cb_called == 1);
   ASSERT(write_cb_called == 1);
