@@ -230,13 +230,13 @@ int uv_try_write(uv_write_t* req,
   /* Unqueue request, regardless of immediateness */
   switch (handle->type) {
     case UV_TCP:
-      uv_process_tcp_write_req(loop, (uv_tcp_t*) handle, req);
+      uv_process_tcp_write_req(handle->loop, (uv_tcp_t*) handle, req);
       break;
     case UV_NAMED_PIPE:
-      uv_process_pipe_write_req(loop, (uv_tcp_t*) handle, req);
+      uv_process_pipe_write_req(handle->loop, (uv_pipe_t*) handle, req);
       break;
     case UV_TTY:
-      uv_process_tty_write_req(loop, (uv_tcp_t*) handle, req);
+      uv_process_tty_write_req(handle->loop, (uv_tty_t*) handle, req);
       break;
     default:
       assert(0);
