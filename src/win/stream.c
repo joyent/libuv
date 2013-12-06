@@ -202,6 +202,53 @@ int uv_write2(uv_write_t* req,
 }
 
 
+void uv_try_write_cb(uv_write_t* req, int status) {
+  /* Should not do anything */
+  assert(status == 0);
+}
+
+
+int uv_try_write(uv_write_t* req,
+                 uv_stream_t* handle,
+                 const uv_buf_t bufs[],
+                 unsigned int nbufs) {
+  int r;
+  int has_endgame;
+  int immediate;
+
+  /* Already writing some data */
+  if (handle->write_queue_size != 0)
+    return UV_EAGAIN;
+
+  has_endgame = handle->flags & UV_HANDLE_ENDGAME_QUEUED;
+  r = uv_write(req, handle, bufs, nbufs, uv_try_write_cb);
+  if (r != 0)
+    return r;
+
+  immediate = handle->write_queue_size == 0;
+
+  /* Unqueue request, regardless of immediateness */
+  switch (handle->type) {
+    case UV_TCP:
+      uv_process_tcp_write_req(loop, (uv_tcp_t*) handle, req);
+      break;
+    case UV_NAMED_PIPE:
+      uv_process_pipe_write_req(loop, (uv_tcp_t*) handle, req);
+      break;
+    case UV_TTY:
+      uv_process_tty_write_req(loop, (uv_tcp_t*) handle, req);
+      break;
+    default:
+      assert(0);
+  }
+
+  if (!has_endgame && !immediate)
+    handle->flags &= ~UV_HANDLE_ENDGAME_QUEUED;
+
+  return immediate ? 0 : UV_EAGAIN;
+}
+
+
 int uv_shutdown(uv_shutdown_t* req, uv_stream_t* handle, uv_shutdown_cb cb) {
   uv_loop_t* loop = handle->loop;
 

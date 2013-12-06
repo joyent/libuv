@@ -1299,6 +1299,46 @@ int uv_write(uv_write_t* req,
 }
 
 
+void uv_try_write_cb(uv_write_t* req, int status) {
+  /* Should not be called */
+  abort();
+}
+
+
+int uv_try_write(uv_write_t* req,
+                 uv_stream_t* stream,
+                 const uv_buf_t bufs[],
+                 unsigned int nbufs) {
+  int r;
+  int has_pollout;
+  int immediate;
+
+  /* Already writing some data */
+  if (stream->write_queue_size != 0)
+    return UV_EAGAIN;
+
+  has_pollout = uv__io_active(&stream->io_watcher, UV__POLLOUT);
+  r = uv_write(req, stream, bufs, nbufs, uv_try_write_cb);
+  if (r != 0)
+    return r;
+
+  immediate = stream->write_queue_size == 0;
+
+  /* Unqueue request, regardless of immediateness */
+  QUEUE_REMOVE(&req->queue);
+  uv__req_unregister(stream->loop, req);
+  if (req->bufs != req->bufsml)
+    free(req->bufs);
+  req->bufs = NULL;
+  stream->write_queue_size = 0;
+
+  if (!has_pollout)
+    uv__io_stop(stream->loop, &stream->io_watcher, UV__POLLOUT);
+
+  return immediate ? 0 : UV_EAGAIN;
+}
+
+
 static int uv__read_start_common(uv_stream_t* stream,
                                  uv_alloc_cb alloc_cb,
                                  uv_read_cb read_cb,
