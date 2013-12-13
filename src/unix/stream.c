@@ -1305,27 +1305,37 @@ void uv_try_write_cb(uv_write_t* req, int status) {
 }
 
 
-ssize_t uv_try_write(uv_stream_t* stream, const uv_buf_t buf) {
+int uv_try_write(uv_stream_t* stream, const char* buf, size_t size) {
   int r;
   int has_pollout;
-  ssize_t written;
+  size_t written;
+  size_t req_size;
   uv_write_t req;
+  uv_buf_t bufstruct;
+
+  /* Connecting */
+  if (stream->connect_req != NULL)
+    return 0;
 
   /* Already writing some data */
   if (stream->write_queue_size != 0)
     return 0;
 
   has_pollout = uv__io_active(&stream->io_watcher, UV__POLLOUT);
-  r = uv_write(&req, stream, &buf, 1, uv_try_write_cb);
+
+  bufstruct = uv_buf_init((char*) buf, size);
+  r = uv_write(&req, stream, &bufstruct, 1, uv_try_write_cb);
   if (r != 0)
     return r;
 
   /* Remove not written bytes from write queue size */
-  written = buf.len;
-  if (req.bufs != NULL) {
-    written -= uv__write_req_size(&req);
-    stream->write_queue_size -= uv__write_req_size(&req);
-  }
+  written = size;
+  if (req.bufs != NULL)
+    req_size = uv__write_req_size(&req);
+  else
+    req_size = 0;
+  written -= req_size;
+  stream->write_queue_size -= req_size;
 
   /* Unqueue request, regardless of immediateness */
   QUEUE_REMOVE(&req.queue);
@@ -1334,10 +1344,11 @@ ssize_t uv_try_write(uv_stream_t* stream, const uv_buf_t buf) {
     free(req.bufs);
   req.bufs = NULL;
 
+  /* Do not poll for writable, if we wasn't before calling this */
   if (!has_pollout)
     uv__io_stop(stream->loop, &stream->io_watcher, UV__POLLOUT);
 
-  return written;
+  return (int) written;
 }
 
 

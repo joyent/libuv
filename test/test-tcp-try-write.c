@@ -54,20 +54,19 @@ static void close_cb(uv_handle_t* handle) {
 
 
 static void connect_cb(uv_connect_t* req, int status) {
-  static char rnd[1024];
-  ssize_t r;
+  static char zeroes[1024];
+  int r;
   uv_buf_t buf;
   ASSERT(status == 0);
   connect_cb_called++;
 
-  buf = uv_buf_init(rnd, sizeof(rnd));
   do {
-    r = uv_try_write((uv_stream_t*) &client, buf);
+    r = uv_try_write((uv_stream_t*) &client, zeroes, sizeof(zeroes));
     ASSERT(r >= 0);
     bytes_written += r;
 
     /* Partial write */
-    if ((size_t) r != buf.len)
+    if (r != (int) sizeof(zeroes))
       break;
   } while (1);
   uv_close((uv_handle_t*) &client, close_cb);

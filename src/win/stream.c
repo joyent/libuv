@@ -202,7 +202,7 @@ int uv_write2(uv_write_t* req,
 }
 
 
-ssize_t uv_try_write(uv_stream_t* handle, const uv_buf_t buf) {
+int uv_try_write(uv_stream_t* handle, const char* buf, size_t length) {
   /* NOTE: Won't work with overlapped writes */
   return UV_ENOSYS;
 }
