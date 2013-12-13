@@ -28,6 +28,16 @@
 
 #define MAX_BYTES 1024 * 1024
 
+#ifdef _WIN32
+
+TEST_IMPL(tcp_try_write) {
+
+  MAKE_VALGRIND_HAPPY();
+  return 0;
+}
+
+#else  /* !_WIN32 */
+
 static uv_tcp_t server;
 static uv_tcp_t client;
 static uv_tcp_t incoming;
@@ -44,21 +54,22 @@ static void close_cb(uv_handle_t* handle) {
 
 
 static void connect_cb(uv_connect_t* req, int status) {
-  int r;
-  uv_write_t write_req;
+  static char rnd[1024];
+  ssize_t r;
   uv_buf_t buf;
   ASSERT(status == 0);
   connect_cb_called++;
 
-  buf = uv_buf_init("TEST", 4);
+  buf = uv_buf_init(rnd, sizeof(rnd));
   do {
-    r = uv_try_write(&write_req, (uv_stream_t*) &client, &buf, 1);
-    if (r == 0)
-      bytes_written += buf.len;
-    else
+    r = uv_try_write((uv_stream_t*) &client, buf);
+    ASSERT(r >= 0);
+    bytes_written += r;
+
+    /* Partial write */
+    if ((size_t) r != buf.len)
       break;
   } while (1);
-  ASSERT(r == UV_EAGAIN);
   uv_close((uv_handle_t*) &client, close_cb);
 }
 
@@ -129,3 +140,5 @@ TEST_IMPL(tcp_try_write) {
   MAKE_VALGRIND_HAPPY();
   return 0;
 }
+
+#endif  /* !_WIN32 */

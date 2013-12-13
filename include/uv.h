@@ -676,12 +676,12 @@ UV_EXTERN int uv_write2(uv_write_t* req,
 /*
  * Same as `uv_write()`, but won't queue write request if it can't be completed
  * immediately.
- * Will return UV_EAGAIN if queueing is required.
+ * Will return either:
+ * - positive number of bytes written
+ * - zero - if queued write is needed
+ * - negative error code
  */
-UV_EXTERN int uv_try_write(uv_write_t* req,
-                           uv_stream_t* handle,
-                           const uv_buf_t bufs[],
-                           unsigned int nbufs);
+UV_EXTERN ssize_t uv_try_write(uv_stream_t* handle, const uv_buf_t buf);
 
 /* uv_write_t is a subclass of uv_req_t */
 struct uv_write_s {
