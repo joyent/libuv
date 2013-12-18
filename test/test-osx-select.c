@@ -26,6 +26,7 @@
 
 #include <sys/ioctl.h>
 #include <string.h>
+#include <unistd.h>
 
 static int read_count;
 
@@ -74,6 +75,7 @@ TEST_IMPL(osx_select) {
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
 
   ASSERT(read_count == 3);
+  close(fd);
 
   MAKE_VALGRIND_HAPPY();
   return 0;
