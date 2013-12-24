@@ -1133,16 +1133,20 @@ static void uv__read(uv_stream_t* stream) {
             /* silence aliasing warning */
             void* pv = CMSG_DATA(cmsg);
             int* pi = pv;
+            unsigned int i;
+            unsigned int count = (cmsg->cmsg_len - CMSG_LEN(0)) / sizeof(*pi);
 
-            /* Already has accepted fd, queue now */
-            if (stream->accepted_fd != -1) {
-              err = uv__stream_queue_fd(stream, *pi);
-              if (err != 0) {
-                uv__stream_read_cb(stream, err, NULL, UV_UNKNOWN_HANDLE);
-                return;
+            for (i = 0; i < count; i++) {
+              /* Already has accepted fd, queue now */
+              if (stream->accepted_fd != -1) {
+                err = uv__stream_queue_fd(stream, pi[i]);
+                if (err != 0) {
+                  uv__stream_read_cb(stream, err, NULL, UV_UNKNOWN_HANDLE);
+                  return;
+                }
+              } else {
+                stream->accepted_fd = pi[i];
               }
-            } else {
-              stream->accepted_fd = *pi;
             }
           } else {
             fprintf(stderr, "ignoring non-SCM_RIGHTS ancillary data: %d\n",
