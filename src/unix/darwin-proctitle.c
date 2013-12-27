@@ -31,12 +31,14 @@
 
 
 static int uv__pthread_setname_np(const char* name) {
-  int (*dynamic_pthread_setname_np)(const char* name);
+  typedef int (*dynamic_pthread_setname_np_type)(const char* name);
+  dynamic_pthread_setname_np_type dynamic_pthread_setname_np;
   char namebuf[64];  /* MAXTHREADNAMESIZE */
   int err;
 
   /* pthread_setname_np() first appeared in OS X 10.6 and iOS 3.2. */
-  dynamic_pthread_setname_np = dlsym(RTLD_DEFAULT, "pthread_setname_np");
+  dynamic_pthread_setname_np = (dynamic_pthread_setname_np_type)
+      dlsym(RTLD_DEFAULT, "pthread_setname_np");
   if (dynamic_pthread_setname_np == NULL)
     return -ENOSYS;
 
@@ -55,29 +57,43 @@ int uv__set_process_title(const char* title) {
 #if TARGET_OS_IPHONE
   return uv__pthread_setname_np(title);
 #else
-  CFStringRef (*pCFStringCreateWithCString)(CFAllocatorRef,
-                                            const char*,
-                                            CFStringEncoding);
-  CFBundleRef (*pCFBundleGetBundleWithIdentifier)(CFStringRef);
-  void *(*pCFBundleGetDataPointerForName)(CFBundleRef, CFStringRef);
-  void *(*pCFBundleGetFunctionPointerForName)(CFBundleRef, CFStringRef);
-  CFTypeRef (*pLSGetCurrentApplicationASN)(void);
-  OSStatus (*pLSSetApplicationInformationItem)(int,
-                                               CFTypeRef,
-                                               CFStringRef,
-                                               CFStringRef,
-                                               CFDictionaryRef*);
+  typedef CFStringRef (*CFStringCreateWithCStringType)(CFAllocatorRef,
+                                                       const char*,
+                                                       CFStringEncoding);
+  typedef CFBundleRef (*CFBundleGetBundleWithIdentifierType)(CFStringRef);
+  typedef void *(*CFBundleGetDataPointerForNameType)(CFBundleRef, CFStringRef);
+  typedef void *(*CFBundleGetFunctionPointerForNameType)(CFBundleRef,
+                                                         CFStringRef);
+  typedef CFTypeRef (*LSGetCurrentApplicationASNType)(void);
+  typedef OSStatus (*LSSetApplicationInformationItemType)(int,
+                                                          CFTypeRef,
+                                                          CFStringRef,
+                                                          CFStringRef,
+                                                          CFDictionaryRef*);
+  typedef CFDictionaryRef (*CFBundleGetInfoDictionaryType)(CFBundleRef);
+  typedef CFBundleRef (*CFBundleGetMainBundleType)(void);
+  typedef OSStatus (*SetApplicationIsDaemonType)(int);
+  typedef CFDictionaryRef (*LSApplicationCheckInType)(int, CFDictionaryRef);
+  typedef void
+      (*LSSetApplicationLaunchServicesServerConnectionStatusType)(uint64_t,
+                                                                  void*);
+  CFStringCreateWithCStringType pCFStringCreateWithCString;
+  CFBundleGetBundleWithIdentifierType pCFBundleGetBundleWithIdentifier;
+  CFBundleGetDataPointerForNameType pCFBundleGetDataPointerForName;
+  CFBundleGetFunctionPointerForNameType pCFBundleGetFunctionPointerForName;
+  LSGetCurrentApplicationASNType pLSGetCurrentApplicationASN;
+  LSSetApplicationInformationItemType pLSSetApplicationInformationItem;
   void* application_services_handle;
   void* core_foundation_handle;
   CFBundleRef launch_services_bundle;
   CFStringRef* display_name_key;
-  CFDictionaryRef (*pCFBundleGetInfoDictionary)(CFBundleRef);
-  CFBundleRef (*pCFBundleGetMainBundle)(void);
+  CFBundleGetInfoDictionaryType pCFBundleGetInfoDictionary;
+  CFBundleGetMainBundleType pCFBundleGetMainBundle;
   CFBundleRef hi_services_bundle;
-  OSStatus (*pSetApplicationIsDaemon)(int);
-  CFDictionaryRef (*pLSApplicationCheckIn)(int, CFDictionaryRef);
-  void (*pLSSetApplicationLaunchServicesServerConnectionStatus)(uint64_t,
-                                                                void*);
+  SetApplicationIsDaemonType pSetApplicationIsDaemon;
+  LSApplicationCheckInType pLSApplicationCheckIn;
+  LSSetApplicationLaunchServicesServerConnectionStatusType
+      pLSSetApplicationLaunchServicesServerConnectionStatus;
   CFTypeRef asn;
   int err;
 
@@ -94,13 +110,13 @@ int uv__set_process_title(const char* title) {
   if (application_services_handle == NULL || core_foundation_handle == NULL)
     goto out;
 
-  pCFStringCreateWithCString =
+  pCFStringCreateWithCString = (CFStringCreateWithCStringType)
       dlsym(core_foundation_handle, "CFStringCreateWithCString");
-  pCFBundleGetBundleWithIdentifier =
+  pCFBundleGetBundleWithIdentifier = (CFBundleGetBundleWithIdentifierType)
       dlsym(core_foundation_handle, "CFBundleGetBundleWithIdentifier");
-  pCFBundleGetDataPointerForName =
+  pCFBundleGetDataPointerForName = (CFBundleGetDataPointerForNameType)
       dlsym(core_foundation_handle, "CFBundleGetDataPointerForName");
-  pCFBundleGetFunctionPointerForName =
+  pCFBundleGetFunctionPointerForName = (CFBundleGetFunctionPointerForNameType)
       dlsym(core_foundation_handle, "CFBundleGetFunctionPointerForName");
 
   if (pCFStringCreateWithCString == NULL ||
@@ -118,14 +134,14 @@ int uv__set_process_title(const char* title) {
   if (launch_services_bundle == NULL)
     goto out;
 
-  pLSGetCurrentApplicationASN =
+  pLSGetCurrentApplicationASN = (LSGetCurrentApplicationASNType)
       pCFBundleGetFunctionPointerForName(launch_services_bundle,
                                          S("_LSGetCurrentApplicationASN"));
 
   if (pLSGetCurrentApplicationASN == NULL)
     goto out;
 
-  pLSSetApplicationInformationItem =
+  pLSSetApplicationInformationItem = (LSSetApplicationInformationItemType)
       pCFBundleGetFunctionPointerForName(launch_services_bundle,
                                          S("_LSSetApplicationInformationItem"));
 
@@ -138,10 +154,10 @@ int uv__set_process_title(const char* title) {
   if (display_name_key == NULL || *display_name_key == NULL)
     goto out;
 
-  pCFBundleGetInfoDictionary = dlsym(core_foundation_handle,
-                                     "CFBundleGetInfoDictionary");
-  pCFBundleGetMainBundle = dlsym(core_foundation_handle,
-                                 "CFBundleGetMainBundle");
+  pCFBundleGetInfoDictionary = (CFBundleGetInfoDictionaryType)
+      dlsym(core_foundation_handle, "CFBundleGetInfoDictionary");
+  pCFBundleGetMainBundle = (CFBundleGetMainBundleType)
+      dlsym(core_foundation_handle, "CFBundleGetMainBundle");
   if (pCFBundleGetInfoDictionary == NULL || pCFBundleGetMainBundle == NULL)
     goto out;
 
@@ -152,16 +168,17 @@ int uv__set_process_title(const char* title) {
   if (hi_services_bundle == NULL)
     goto out;
 
-  pSetApplicationIsDaemon = pCFBundleGetFunctionPointerForName(
-      hi_services_bundle,
-      S("SetApplicationIsDaemon"));
-  pLSApplicationCheckIn = pCFBundleGetFunctionPointerForName(
-      launch_services_bundle,
-      S("_LSApplicationCheckIn"));
+  pSetApplicationIsDaemon = (SetApplicationIsDaemonType)
+      pCFBundleGetFunctionPointerForName(hi_services_bundle,
+                                         S("SetApplicationIsDaemon"));
+  pLSApplicationCheckIn = (LSApplicationCheckInType)
+      pCFBundleGetFunctionPointerForName(launch_services_bundle,
+                                         S("_LSApplicationCheckIn"));
   pLSSetApplicationLaunchServicesServerConnectionStatus =
-      pCFBundleGetFunctionPointerForName(
-          launch_services_bundle,
-          S("_LSSetApplicationLaunchServicesServerConnectionStatus"));
+      (LSSetApplicationLaunchServicesServerConnectionStatusType)
+          pCFBundleGetFunctionPointerForName(
+              launch_services_bundle,
+              S("_LSSetApplicationLaunchServicesServerConnectionStatus"));
   if (pSetApplicationIsDaemon == NULL ||
       pLSApplicationCheckIn == NULL ||
       pLSSetApplicationLaunchServicesServerConnectionStatus == NULL) {

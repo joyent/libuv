@@ -101,45 +101,66 @@ static void* uv__cf_loop_runner(void* arg);
 static int uv__cf_loop_signal(uv_loop_t* loop, uv_fs_event_t* handle);
 
 /* Lazy-loaded by uv__fsevents_global_init(). */
-static CFArrayRef (*pCFArrayCreate)(CFAllocatorRef,
-                                    const void**,
-                                    CFIndex,
-                                    const CFArrayCallBacks*);
-static void (*pCFRelease)(CFTypeRef);
-static void (*pCFRunLoopAddSource)(CFRunLoopRef,
-                                   CFRunLoopSourceRef,
-                                   CFStringRef);
-static CFRunLoopRef (*pCFRunLoopGetCurrent)(void);
-static void (*pCFRunLoopRemoveSource)(CFRunLoopRef,
-                                      CFRunLoopSourceRef,
-                                      CFStringRef);
-static void (*pCFRunLoopRun)(void);
-static CFRunLoopSourceRef (*pCFRunLoopSourceCreate)(CFAllocatorRef,
-                                                    CFIndex,
-                                                    CFRunLoopSourceContext*);
-static void (*pCFRunLoopSourceSignal)(CFRunLoopSourceRef);
-static void (*pCFRunLoopStop)(CFRunLoopRef);
-static void (*pCFRunLoopWakeUp)(CFRunLoopRef);
-static CFStringRef (*pCFStringCreateWithFileSystemRepresentation)(
+typedef CFArrayRef (*CFArrayCreateType)(CFAllocatorRef,
+                                        const void**,
+                                        CFIndex,
+                                        const CFArrayCallBacks*);
+typedef void (*CFReleaseType)(CFTypeRef);
+typedef void (*CFRunLoopAddSourceType)(CFRunLoopRef,
+                                       CFRunLoopSourceRef,
+                                       CFStringRef);
+typedef CFRunLoopRef (*CFRunLoopGetCurrentType)(void);
+typedef void (*CFRunLoopRemoveSourceType)(CFRunLoopRef,
+                                          CFRunLoopSourceRef,
+                                          CFStringRef);
+typedef void (*CFRunLoopRunType)(void);
+typedef CFRunLoopSourceRef
+    (*CFRunLoopSourceCreateType)(CFAllocatorRef,
+                                 CFIndex,
+                                 CFRunLoopSourceContext*);
+typedef void (*CFRunLoopSourceSignalType)(CFRunLoopSourceRef);
+typedef void (*CFRunLoopStopType)(CFRunLoopRef);
+typedef void (*CFRunLoopWakeUpType)(CFRunLoopRef);
+typedef CFStringRef (*CFStringCreateWithFileSystemRepresentationType)(
     CFAllocatorRef,
     const char*);
-static CFStringEncoding (*pCFStringGetSystemEncoding)(void);
-static CFStringRef (*pkCFRunLoopDefaultMode);
-static FSEventStreamRef (*pFSEventStreamCreate)(CFAllocatorRef,
-                                                FSEventStreamCallback,
-                                                FSEventStreamContext*,
-                                                CFArrayRef,
-                                                FSEventStreamEventId,
-                                                CFTimeInterval,
-                                                FSEventStreamCreateFlags);
-static void (*pFSEventStreamFlushSync)(FSEventStreamRef);
-static void (*pFSEventStreamInvalidate)(FSEventStreamRef);
-static void (*pFSEventStreamRelease)(FSEventStreamRef);
-static void (*pFSEventStreamScheduleWithRunLoop)(FSEventStreamRef,
-                                                 CFRunLoopRef,
-                                                 CFStringRef);
-static Boolean (*pFSEventStreamStart)(FSEventStreamRef);
-static void (*pFSEventStreamStop)(FSEventStreamRef);
+typedef CFStringEncoding (*CFStringGetSystemEncodingType)(void);
+typedef CFStringRef (*kCFRunLoopDefaultModeType);
+typedef FSEventStreamRef (*FSEventStreamCreateType)(CFAllocatorRef,
+                                                    FSEventStreamCallback,
+                                                    FSEventStreamContext*,
+                                                    CFArrayRef,
+                                                    FSEventStreamEventId,
+                                                    CFTimeInterval,
+                                                    FSEventStreamCreateFlags);
+typedef void (*FSEventStreamFlushSyncType)(FSEventStreamRef);
+typedef void (*FSEventStreamInvalidateType)(FSEventStreamRef);
+typedef void (*FSEventStreamReleaseType)(FSEventStreamRef);
+typedef void (*FSEventStreamScheduleWithRunLoopType)(FSEventStreamRef,
+                                                     CFRunLoopRef,
+                                                     CFStringRef);
+typedef Boolean (*FSEventStreamStartType)(FSEventStreamRef);
+typedef void (*FSEventStreamStopType)(FSEventStreamRef);
+static CFArrayCreateType pCFArrayCreate;
+static CFReleaseType pCFRelease;
+static CFRunLoopAddSourceType pCFRunLoopAddSource;
+static CFRunLoopGetCurrentType pCFRunLoopGetCurrent;
+static CFRunLoopRemoveSourceType pCFRunLoopRemoveSource;
+static CFRunLoopRunType pCFRunLoopRun;
+static CFRunLoopSourceCreateType pCFRunLoopSourceCreate;
+static CFRunLoopSourceSignalType pCFRunLoopSourceSignal;
+static CFRunLoopStopType pCFRunLoopStop;
+static CFRunLoopWakeUpType pCFRunLoopWakeUp;
+static CFStringCreateWithFileSystemRepresentationType pCFStringCreateWithFileSystemRepresentation;
+static CFStringGetSystemEncodingType pCFStringGetSystemEncoding;
+static kCFRunLoopDefaultModeType pkCFRunLoopDefaultMode;
+static FSEventStreamCreateType pFSEventStreamCreate;
+static FSEventStreamFlushSyncType pFSEventStreamFlushSync;
+static FSEventStreamInvalidateType pFSEventStreamInvalidate;
+static FSEventStreamReleaseType pFSEventStreamRelease;
+static FSEventStreamScheduleWithRunLoopType pFSEventStreamScheduleWithRunLoop;
+static FSEventStreamStartType pFSEventStreamStart;
+static FSEventStreamStopType pFSEventStreamStop;
 
 #define UV__FSEVENTS_PROCESS(handle, block)                                   \
     do {                                                                      \
@@ -525,7 +546,7 @@ static int uv__fsevents_global_init(void) {
   err = -ENOENT;
 #define V(handle, symbol)                                                     \
   do {                                                                        \
-    p ## symbol = dlsym((handle), #symbol);                                   \
+    p ## symbol = (symbol ## Type) dlsym((handle), #symbol);                  \
     if (p ## symbol == NULL)                                                  \
       goto out;                                                               \
   }                                                                           \
