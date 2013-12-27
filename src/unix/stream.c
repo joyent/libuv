@@ -59,8 +59,8 @@ struct uv__stream_select_s {
 typedef struct uv__stream_queued_fds_s uv__stream_queued_fds_t;
 
 struct uv__stream_queued_fds_s {
-  int size;
-  int offset;
+  unsigned int size;
+  unsigned int offset;
   int fds[1];
 };
 
@@ -604,6 +604,7 @@ done:
     server->accepted_fd = queued_fds->fds[0];
 
     /* All read, free */
+    assert(queued_fds->offset > 0);
     if (--queued_fds->offset == 0) {
       free(queued_fds);
       server->queued_fds = NULL;
@@ -986,7 +987,7 @@ static void uv__stream_eof(uv_stream_t* stream, const uv_buf_t* buf) {
 
 static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
   uv__stream_queued_fds_t* queued_fds;
-  int queue_size;
+  unsigned int queue_size;
 
   queued_fds = stream->queued_fds;
   if (queued_fds == NULL) {
@@ -994,7 +995,7 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
     queued_fds = malloc((queue_size - 1) * sizeof(*queued_fds->fds) +
                         sizeof(*queued_fds));
     if (queued_fds == NULL)
-      return UV_ENOMEM;
+      return -ENOMEM;
     queued_fds->size = queue_size;
     queued_fds->offset = 0;
     stream->queued_fds = queued_fds;
@@ -1012,7 +1013,7 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
      */
     if (queued_fds == NULL) {
       queued_fds->size -= 8;
-      return UV_ENOMEM;
+      return -ENOMEM;
     }
     stream->queued_fds = queued_fds;
   }
@@ -1024,11 +1025,60 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
 }
 
 
+static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
+  struct cmsghdr *cmsg;
+  void* pv;
+  int* pi;
+  unsigned int i;
+  unsigned int count;
+  int err;
+
+  /*
+   * Some implementations can send multiple file descriptors in a
+   * single message. We should be using CMSG_NXTHDR() to walk the
+   * chain to get at them all. This would require changing the API to
+   * hand these back up the caller, is a pain.
+   */
+
+  for (cmsg = CMSG_FIRSTHDR(msg);
+       msg->msg_controllen > 0 && cmsg != NULL;
+       cmsg = CMSG_NXTHDR(msg, cmsg)) {
+
+    if (cmsg->cmsg_type != SCM_RIGHTS) {
+      fprintf(stderr, "ignoring non-SCM_RIGHTS ancillary data: %d\n",
+          cmsg->cmsg_type);
+      continue;
+    }
+
+    /* silence aliasing warning */
+    pv = CMSG_DATA(cmsg);
+    pi = pv;
+    count = (msg->msg_controllen - CMSG_LEN(0)) / sizeof(*pi);
+
+    for (i = 0; i < count; i++) {
+      /* Already has accepted fd, queue now */
+      if (stream->accepted_fd != -1) {
+        err = uv__stream_queue_fd(stream, pi[i]);
+        if (err != 0) {
+          /* Close rest */
+          for (; i < count; i++)
+            uv__close(pi[i]);
+          return err;
+        }
+      } else {
+        stream->accepted_fd = pi[i];
+      }
+    }
+  }
+
+  return 0;
+}
+
+
 static void uv__read(uv_stream_t* stream) {
   uv_buf_t buf;
   ssize_t nread;
   struct msghdr msg;
-  struct cmsghdr* cmsg;
   char cmsg_space[64];
   int count;
   int err;
@@ -1118,42 +1168,11 @@ static void uv__read(uv_stream_t* stream) {
       } else {
         assert(stream->read2_cb);
 
-        /*
-         * XXX: Some implementations can send multiple file descriptors in a
-         * single message. We should be using CMSG_NXTHDR() to walk the
-         * chain to get at them all. This would require changing the API to
-         * hand these back up the caller, is a pain.
-         */
-
-        for (cmsg = CMSG_FIRSTHDR(&msg);
-             msg.msg_controllen > 0 && cmsg != NULL;
-             cmsg = CMSG_NXTHDR(&msg, cmsg)) {
-
-          if (cmsg->cmsg_type == SCM_RIGHTS) {
-            /* silence aliasing warning */
-            void* pv = CMSG_DATA(cmsg);
-            int* pi = pv;
-            unsigned int i;
-            unsigned int count = (cmsg->cmsg_len - CMSG_LEN(0)) / sizeof(*pi);
-
-            for (i = 0; i < count; i++) {
-              /* Already has accepted fd, queue now */
-              if (stream->accepted_fd != -1) {
-                err = uv__stream_queue_fd(stream, pi[i]);
-                if (err != 0) {
-                  uv__stream_read_cb(stream, err, NULL, UV_UNKNOWN_HANDLE);
-                  return;
-                }
-              } else {
-                stream->accepted_fd = pi[i];
-              }
-            }
-          } else {
-            fprintf(stderr, "ignoring non-SCM_RIGHTS ancillary data: %d\n",
-                cmsg->cmsg_type);
-          }
+        err = uv__stream_recv_cmsg(stream, &msg);
+        if (err != 0) {
+          uv__stream_read_cb(stream, err, NULL, UV_UNKNOWN_HANDLE);
+          return;
         }
-
 
         if (stream->accepted_fd >= 0) {
           stream->read2_cb((uv_pipe_t*) stream,
@@ -1547,7 +1566,7 @@ int uv___stream_fd(uv_stream_t* handle) {
 
 
 void uv__stream_close(uv_stream_t* handle) {
-  int i;
+  unsigned int i;
   uv__stream_queued_fds_t* queued_fds;
 
 #if defined(__APPLE__)
@@ -1591,7 +1610,7 @@ void uv__stream_close(uv_stream_t* handle) {
   if (handle->queued_fds != NULL) {
     queued_fds = handle->queued_fds;
     for (i = 0; i < queued_fds->offset; i++)
-      close(queued_fds->fds[i]);
+      uv__close(queued_fds->fds[i]);
     free(handle->queued_fds);
     handle->queued_fds = NULL;
   }
