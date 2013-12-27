@@ -1090,7 +1090,6 @@ static void uv__read(uv_stream_t* stream) {
                      0,
                      &buf,
                      uv__handle_type(stream->accepted_fd));
-    return;
   }
 
   stream->flags &= ~UV_STREAM_READ_PARTIAL;
