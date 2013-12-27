@@ -625,6 +625,7 @@ void uv_disable_stdio_inheritance(void) {
 static void uv__run_pending(uv_loop_t* loop) {
   QUEUE* q;
   uv__io_t* w;
+  unsigned int events;
 
   while (!QUEUE_EMPTY(&loop->pending_queue)) {
     q = QUEUE_HEAD(&loop->pending_queue);
@@ -632,7 +633,9 @@ static void uv__run_pending(uv_loop_t* loop) {
     QUEUE_INIT(q);
 
     w = QUEUE_DATA(q, uv__io_t, pending_queue);
-    w->cb(loop, w, UV__POLLOUT);
+    events = w->pending_events;
+    w->pending_events = 0;
+    w->cb(loop, w, events);
   }
 }
 
@@ -690,6 +693,7 @@ void uv__io_init(uv__io_t* w, uv__io_cb cb, int fd) {
   QUEUE_INIT(&w->watcher_queue);
   w->cb = cb;
   w->fd = fd;
+  w->pending_events = 0;
   w->events = 0;
   w->pevents = 0;
 
@@ -774,7 +778,8 @@ void uv__io_close(uv_loop_t* loop, uv__io_t* w) {
 }
 
 
-void uv__io_feed(uv_loop_t* loop, uv__io_t* w) {
+void uv__io_feed(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
+  w->pending_events |= events;
   if (QUEUE_EMPTY(&w->pending_queue))
     QUEUE_INSERT_TAIL(&loop->pending_queue, &w->pending_queue);
 }
