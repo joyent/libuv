@@ -22,6 +22,8 @@
 #include "uv.h"
 #include "internal.h"
 
+#include <sys/ioctl.h>
+
 #include <assert.h>
 #include <string.h>
 #include <errno.h>
@@ -188,21 +190,52 @@ static void uv__udp_recvmsg(uv_loop_t* loop,
   h.msg_name = &peer;
 
   do {
-    handle->alloc_cb((uv_handle_t*) handle, 64 * 1024, &buf);
-    if (buf.len == 0) {
-      handle->recv_cb(handle, UV_ENOBUFS, &buf, NULL, 0);
-      return;
-    }
-    assert(buf.base != NULL);
+    int next_size;
+    char fake_buffer;
 
-    h.msg_namelen = sizeof(peer);
-    h.msg_iov = (void*) &buf;
-    h.msg_iovlen = 1;
+    if (ioctl(handle->io_watcher.fd, FIONREAD, &next_size) == -1)
+      break;
 
-    do {
-      nread = recvmsg(handle->io_watcher.fd, &h, 0);
+    if (next_size == 0) {
+      /*
+       * FIONREAD returning zero can mean two things: either no packet
+       * is pending, or the packet has a size of zero.
+       *
+       * The current libuv API has no way to indicate receipt of a
+       * zero-length UDP packet, so we can simply discard this packet
+       * without reading it, and avoid allocating a buffer.
+       */
+
+      buf.base = NULL;
+      buf.len = 0;
+
+      /* Attempt to read the packet. */
+      do {
+        nread = read(handle->io_watcher.fd, &fake_buffer, 1);
+      }
+      while (nread == -1 && errno == EINTR);
+    } else {
+      /*
+       * The packet is greater than zero-length, so use the hint from
+       * FIONREAD to size our buffer.
+       */
+      handle->alloc_cb((uv_handle_t*) handle, next_size, &buf);
+
+      if (buf.len == 0) {
+        handle->recv_cb(handle, UV_ENOBUFS, &buf, NULL, 0);
+        return;
+      }
+      assert(buf.base != NULL);
+
+      h.msg_namelen = sizeof(peer);
+      h.msg_iov = (void*) &buf;
+      h.msg_iovlen = 1;
+
+      do {
+        nread = recvmsg(handle->io_watcher.fd, &h, 0);
+      }
+      while (nread == -1 && errno == EINTR);
     }
-    while (nread == -1 && errno == EINTR);
 
     if (nread == -1) {
       if (errno == EAGAIN || errno == EWOULDBLOCK)
@@ -210,7 +243,7 @@ static void uv__udp_recvmsg(uv_loop_t* loop,
       else
         handle->recv_cb(handle, -errno, &buf, NULL, 0);
     }
-    else {
+    else if (next_size > 0) {
       flags = 0;
 
       if (h.msg_flags & MSG_TRUNC)
