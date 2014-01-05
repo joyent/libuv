@@ -279,7 +279,8 @@ endif
 
 if HAVE_DTRACE
 include/uv-dtrace.h: src/unix/uv-dtrace.d
-	$(AM_V_GEN)$(DTRACE) $(DTRACEFLAGS) -h -xnolibs -s $< -o $(top_srcdir)/$@
+	$(AM_V_GEN)$(DTRACE) $(DTRACEFLAGS) -h -xnolibs \
+		-s src/unix/uv-dtrace.d -o $(top_srcdir)/$@
 endif
 
 if DTRACE_NEEDS_OBJECTS
