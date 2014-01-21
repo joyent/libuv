@@ -317,7 +317,7 @@ static void uv__process_child_init(uv_process_options_t options,
   }
 
   for (fd = 0; fd < stdio_count; fd++)
-    if (fd < 3)
+    if (use_fd >= 0)
       close(pipes[fd][1]);
 
   if (options.cwd && chdir(options.cwd)) {
