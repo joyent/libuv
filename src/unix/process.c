@@ -309,16 +309,14 @@ static void uv__process_child_init(uv_process_options_t options,
 
     if (fd == use_fd)
       uv__cloexec(use_fd, 0);
-    else
+    else {
       dup2(use_fd, fd);
+      close(use_fd);
+    }
 
     if (fd <= 2)
       uv__nonblock(fd, 0);
   }
-
-  for (fd = 0; fd < stdio_count; fd++)
-    if (use_fd >= 0)
-      close(pipes[fd][1]);
 
   if (options.cwd && chdir(options.cwd)) {
     uv__write_int(error_fd, errno);
