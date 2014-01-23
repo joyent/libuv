@@ -613,9 +613,6 @@ done:
               queued_fds->fds + 1,
               queued_fds->offset * sizeof(*queued_fds->fds));
     }
-
-    /* Invoke read_cb one more time */
-    uv__io_feed(server->loop, &server->io_watcher);
   } else {
     server->accepted_fd = -1;
     if (err == 0)
