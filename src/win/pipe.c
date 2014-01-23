@@ -297,7 +297,7 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
   IO_STATUS_BLOCK io_status;
   FILE_PIPE_LOCAL_INFORMATION pipe_info;
   QUEUE* q;
-  uv__ipc_queue_item* item;
+  uv__ipc_queue_item_t* item;
 
   if ((handle->flags & UV_HANDLE_CONNECTION) &&
       handle->shutdown_req != NULL &&
@@ -757,18 +757,21 @@ int uv_pipe_accept(uv_pipe_t* server, uv_stream_t* client) {
     if (err != 0)
       return err;
 
+    free(server->pending_ipc_info.socket_info);
+    server->pending_ipc_info.socket_info = NULL;
+
     /* Shift pending sockets */
     if (QUEUE_EMPTY(&server->pending_ipc_info.queue))
       return 0;
 
-    q = QUEUE_HEAD(&server->pending_icp_info.queue);
+    q = QUEUE_HEAD(&server->pending_ipc_info.queue);
     QUEUE_REMOVE(q);
-    handle->pending_ipc_info.queue_len--;
+    server->pending_ipc_info.queue_len--;
     item = QUEUE_DATA(q, uv__ipc_queue_item_t, member);
 
     /* Set pending one */
-    server->pending_ipc_info.socket_info = &item.socket_info;
-    server->pending_ipc_info.tcp_connection = item.tcp_connection;
+    server->pending_ipc_info.socket_info = &item->socket_info;
+    server->pending_ipc_info.tcp_connection = item->tcp_connection;
 
     return 0;
   } else {
@@ -1505,20 +1508,8 @@ void uv_process_pipe_read_req(uv_loop_t* loop, uv_pipe_t* handle,
           assert(handle->remaining_ipc_rawdata_bytes >= bytes);
           handle->remaining_ipc_rawdata_bytes =
             handle->remaining_ipc_rawdata_bytes - bytes;
-          if (handle->ipc) {
-            handle->read2_cb(handle, bytes, &buf,
-              handle->pending_ipc_info.socket_info ? UV_TCP : UV_UNKNOWN_HANDLE);
-          } else if (handle->read_cb) {
-            handle->read_cb((uv_stream_t*)handle, bytes, &buf);
-          }
-
-          if (handle->pending_ipc_info.socket_info) {
-            free(handle->pending_ipc_info.socket_info);
-            handle->pending_ipc_info.socket_info = NULL;
-          }
-        } else {
-          handle->read_cb((uv_stream_t*)handle, bytes, &buf);
         }
+        handle->read_cb((uv_stream_t*)handle, bytes, &buf);
 
         /* Read again only if bytes == buf.len */
         if (bytes <= buf.len) {
@@ -1790,8 +1781,6 @@ int uv_pipe_open(uv_pipe_t* pipe, uv_file file) {
 
 
 int uv_pipe_pending_count(uv_pipe_t* handle) {
-  uv__stream_queued_fds_t* queued_fds;
-
   assert(handle->ipc);
   if (handle->pending_ipc_info.socket_info == NULL)
     return 0;
