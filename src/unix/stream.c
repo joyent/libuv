@@ -56,14 +56,6 @@ struct uv__stream_select_s {
 };
 #endif /* defined(__APPLE__) */
 
-typedef struct uv__stream_queued_fds_s uv__stream_queued_fds_t;
-
-struct uv__stream_queued_fds_s {
-  unsigned int size;
-  unsigned int offset;
-  int fds[1];
-};
-
 static void uv__stream_connect(uv_stream_t*);
 static void uv__write(uv_stream_t* stream);
 static void uv__read(uv_stream_t* stream);
@@ -927,7 +919,7 @@ static void uv__write_callbacks(uv_stream_t* stream) {
 }
 
 
-static uv_handle_type uv__handle_type(int fd) {
+uv_handle_type uv__handle_type(int fd) {
   struct sockaddr_storage ss;
   socklen_t len;
   int type;
@@ -1067,6 +1059,7 @@ static void uv__read(uv_stream_t* stream) {
   char cmsg_space[64];
   int count;
   int err;
+  int is_ipc;
 
   stream->flags &= ~UV_STREAM_READ_PARTIAL;
 
@@ -1074,6 +1067,8 @@ static void uv__read(uv_stream_t* stream) {
    * we can read it. XXX Need to rearm fd if we switch to edge-triggered I/O.
    */
   count = 32;
+
+  is_ipc = stream->type == UV_NAMED_PIPE && ((uv_pipe_t*) stream)->ipc;
 
   /* XXX: Maybe instead of having UV_STREAM_READING we just test if
    * tcp->read_cb is NULL or not?
@@ -1093,7 +1088,7 @@ static void uv__read(uv_stream_t* stream) {
     assert(buf.base != NULL);
     assert(uv__stream_fd(stream) >= 0);
 
-    if (!stream->ipc) {
+    if (!is_ipc) {
       do {
         nread = read(uv__stream_fd(stream), buf.base, buf.len);
       }
@@ -1137,7 +1132,7 @@ static void uv__read(uv_stream_t* stream) {
       /* Successful read */
       ssize_t buflen = buf.len;
 
-      if (stream->ipc) {
+      if (is_ipc) {
         err = uv__stream_recv_cmsg(stream, &msg);
         if (err != 0) {
           stream->read_cb(stream, err, NULL);
@@ -1420,9 +1415,9 @@ int uv_try_write(uv_stream_t* stream,
 }
 
 
-int uv__read_start(uv_stream_t* stream,
-                   uv_alloc_cb alloc_cb,
-                   uv_read_cb read_cb) {
+int uv_read_start(uv_stream_t* stream,
+                  uv_alloc_cb alloc_cb,
+                  uv_read_cb read_cb) {
   assert(stream->type == UV_TCP || stream->type == UV_NAMED_PIPE ||
       stream->type == UV_TTY);
 

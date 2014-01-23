@@ -1137,7 +1137,7 @@ UV_EXTERN void uv_pipe_pending_instances(uv_pipe_t* handle, int count);
  * `uv_accept(pipe, handle)`.
  */
 UV_EXTERN int uv_pipe_pending_count(uv_pipe_t* handle);
-UV_EXTERN uv_handle_t uv_pipe_pending_type(uv_pipe_t* handle);
+UV_EXTERN uv_handle_type uv_pipe_pending_type(uv_pipe_t* handle);
 
 /*
  * uv_poll_t is a subclass of uv_handle_t.

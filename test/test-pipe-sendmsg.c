@@ -70,20 +70,26 @@ static void alloc_cb(uv_handle_t* handle, size_t size, uv_buf_t* buf) {
 }
 
 
-static void read2_cb(uv_pipe_t* p,
-                     ssize_t nread,
-                     const uv_buf_t* buf,
-                     uv_handle_type pending) {
+static void read_cb(uv_stream_t* handle,
+                    ssize_t nread,
+                    const uv_buf_t* buf) {
+  uv_pipe_t* p;
   uv_pipe_t* inc;
+  uv_handle_type pending;
   unsigned int i;
 
+  p = (uv_pipe_t*) handle;
   ASSERT(nread >= 0);
-  ASSERT(pending == UV_NAMED_PIPE || pending == UV_UNKNOWN_HANDLE);
 
-  ASSERT(incoming_count < ARRAY_SIZE(incoming));
-  inc = &incoming[incoming_count++];
-  ASSERT(0 == uv_pipe_init(p->loop, inc, 0));
-  ASSERT(0 == uv_accept((uv_stream_t*) p, (uv_stream_t*) inc));
+  while (uv_pipe_pending_count(p) != 0) {
+    pending = uv_pipe_pending_type(p);
+    ASSERT(pending == UV_NAMED_PIPE);
+
+    ASSERT(incoming_count < ARRAY_SIZE(incoming));
+    inc = &incoming[incoming_count++];
+    ASSERT(0 == uv_pipe_init(p->loop, inc, 0));
+    ASSERT(0 == uv_accept(handle, (uv_stream_t*) inc));
+  }
 
   if (incoming_count != ARRAY_SIZE(incoming))
     return;
@@ -137,7 +143,7 @@ TEST_IMPL(pipe_sendmsg) {
   }
 
   set_nonblocking(fds[1]);
-  ASSERT(0 == uv_read2_start((uv_stream_t*) &p, alloc_cb, read2_cb));
+  ASSERT(0 == uv_read_start((uv_stream_t*) &p, alloc_cb, read_cb));
 
   do
     r = sendmsg(fds[0], &msg, 0);
