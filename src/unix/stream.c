@@ -615,7 +615,7 @@ done:
     }
 
     /* Invoke read_cb one more time */
-    uv__io_feed(server->loop, &server->io_watcher, UV__POLLIN);
+    uv__io_feed(server->loop, &server->io_watcher);
   } else {
     server->accepted_fd = -1;
     if (err == 0)
@@ -714,7 +714,7 @@ static void uv__write_req_finish(uv_write_t* req) {
    * callback called in the near future.
    */
   QUEUE_INSERT_TAIL(&stream->write_completed_queue, &req->queue);
-  uv__io_feed(stream->loop, &stream->io_watcher, UV__POLLOUT);
+  uv__io_feed(stream->loop, &stream->io_watcher);
 }
 
 

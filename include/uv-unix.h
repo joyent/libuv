@@ -72,7 +72,6 @@ struct uv__io_s {
   uv__io_cb cb;
   void* pending_queue[2];
   void* watcher_queue[2];
-  unsigned int pending_events; /* Events to emit in `uv__run_pending` */
   unsigned int pevents; /* Pending event mask i.e. mask at next tick. */
   unsigned int events;  /* Current event mask. */
   int fd;
