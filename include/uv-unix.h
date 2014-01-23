@@ -72,6 +72,7 @@ struct uv__io_s {
   uv__io_cb cb;
   void* pending_queue[2];
   void* watcher_queue[2];
+  unsigned int pending_events; /* Events to emit in `uv__run_pending` */
   unsigned int pevents; /* Pending event mask i.e. mask at next tick. */
   unsigned int events;  /* Current event mask. */
   int fd;
@@ -229,6 +230,7 @@ typedef struct {
   uv_connection_cb connection_cb;                                             \
   int delayed_error;                                                          \
   int accepted_fd;                                                            \
+  void* queued_fds;                                                           \
   UV_STREAM_PRIVATE_PLATFORM_FIELDS                                           \
 
 #define UV_TCP_PRIVATE_FIELDS /* empty */
