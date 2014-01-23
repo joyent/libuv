@@ -214,3 +214,24 @@ out:
 
 void uv_pipe_pending_instances(uv_pipe_t* handle, int count) {
 }
+
+
+int uv_pipe_pending_count(uv_pipe_t* handle) {
+  assert(handle->ipc);
+  if (handle->accepted_fd == -1)
+    return 0;
+
+  if (handle->queued_fds == NULL)
+    return 1;
+
+  return 1 + handle->queued_fds->offset;
+}
+
+
+uv_handle_t uv_pipe_pending_type(uv_pipe_t* handle) {
+  assert(handle->ipc);
+  if (handle->accepted_fd == -1)
+    return UV_UNKNOWN_HANDLE;
+  else
+    return uv__handle_type(handle->accepted_fd);
+}
