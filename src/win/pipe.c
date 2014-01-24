@@ -1380,7 +1380,7 @@ void uv__pipe_insert_pending_socket(uv_pipe_t* handle,
 
   if (handle->pending_ipc_info.socket_info == NULL) {
     socket_info = (WSAPROTOCOL_INFOW*) malloc(sizeof(*socket_info));
-    if (handle->pending_ipc_info.socket_info == NULL)
+    if (socket_info == NULL)
       uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
     memcpy(socket_info, info, sizeof(*socket_info));
 
