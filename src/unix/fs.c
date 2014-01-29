@@ -629,7 +629,7 @@ static void uv__fs_work(struct uv__work* w) {
     if (r >= 0) {                                                             \
       err = uv__cloexec(r, 1);                                                \
       if (err != 0) {                                                         \
-        close(r);                                                             \
+        uv__close(r);                                                         \
         r = err;                                                              \
       }                                                                       \
       errno = 0;                                                              \
