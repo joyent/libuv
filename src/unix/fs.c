@@ -623,7 +623,8 @@ static void uv__fs_work(struct uv__work* w) {
 
 #define RW_X(type, action)                                                    \
   case UV_FS_ ## type:                                                        \
-    uv_rwlock_rdlock(&req->loop->cloexec_lock);                               \
+    if (req->cb != NULL)                                                      \
+      uv_rwlock_rdlock(&req->loop->cloexec_lock);                             \
     r = action;                                                               \
     if (r >= 0) {                                                             \
       err = uv__cloexec(r, 1);                                                \
@@ -633,7 +634,8 @@ static void uv__fs_work(struct uv__work* w) {
       }                                                                       \
       errno = 0;                                                              \
     }                                                                         \
-    uv_rwlock_rdunlock(&req->loop->cloexec_lock);                             \
+    if (req->cb != NULL)                                                      \
+      uv_rwlock_rdunlock(&req->loop->cloexec_lock);                           \
     break;
 
     switch (req->fs_type) {
