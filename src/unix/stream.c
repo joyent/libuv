@@ -989,6 +989,7 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
      * NOTE: if it is fatal - sockets will be closed in uv__stream_close
      */
     if (queued_fds == NULL) {
+      queued_fds = stream->queued_fds;
       queued_fds->size -= 8;
       return -ENOMEM;
     }
