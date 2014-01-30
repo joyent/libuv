@@ -608,7 +608,6 @@ static void uv__fs_work(struct uv__work* w) {
   int retry_on_eintr;
   uv_fs_t* req;
   ssize_t r;
-  int err;
 
   req = container_of(w, uv_fs_t, work_req);
   retry_on_eintr = !(req->fs_type == UV_FS_CLOSE);
@@ -619,23 +618,6 @@ static void uv__fs_work(struct uv__work* w) {
 #define X(type, action)                                                       \
   case UV_FS_ ## type:                                                        \
     r = action;                                                               \
-    break;
-
-#define RW_X(type, action)                                                    \
-  case UV_FS_ ## type:                                                        \
-    if (req->cb != NULL)                                                      \
-      uv_rwlock_rdlock(&req->loop->cloexec_lock);                             \
-    r = action;                                                               \
-    if (r >= 0) {                                                             \
-      err = uv__cloexec(r, 1);                                                \
-      if (err != 0) {                                                         \
-        uv__close(r);                                                         \
-        r = err;                                                              \
-      }                                                                       \
-      errno = 0;                                                              \
-    }                                                                         \
-    if (req->cb != NULL)                                                      \
-      uv_rwlock_rdunlock(&req->loop->cloexec_lock);                           \
     break;
 
     switch (req->fs_type) {
@@ -652,7 +634,6 @@ static void uv__fs_work(struct uv__work* w) {
     X(LSTAT, uv__fs_lstat(req->path, &req->statbuf));
     X(LINK, link(req->path, req->new_path));
     X(MKDIR, mkdir(req->path, req->mode));
-    RW_X(OPEN, open(req->path, req->flags, req->mode));
     X(READ, uv__fs_read(req));
     X(READDIR, uv__fs_readdir(req));
     X(READLINK, uv__fs_readlink(req));
@@ -664,10 +645,26 @@ static void uv__fs_work(struct uv__work* w) {
     X(UNLINK, unlink(req->path));
     X(UTIME, uv__fs_utime(req));
     X(WRITE, uv__fs_write(req));
+    case UV_FS_OPEN:
+      if (req->cb != NULL)
+        uv_rwlock_rdlock(&req->loop->cloexec_lock);
+      r = open(req->path, req->flags, req->mode);
+
+      /*
+       * In case of failure `uv__cloexec` will leave error in `errorno`,
+       * so it is enough to just set `r` to `-1`.
+       */
+      if (r >= 0 && uv__cloexec(r, 1) != 0) {
+        if (uv__close(r) != 0)
+          abort();
+        r = -1;
+      }
+      if (req->cb != NULL)
+        uv_rwlock_rdunlock(&req->loop->cloexec_lock);
+      break;
     default: abort();
     }
 
-#undef RW_X
 #undef X
   }
   while (r == -1 && errno == EINTR && retry_on_eintr);
