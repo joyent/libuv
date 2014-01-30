@@ -645,6 +645,9 @@ static void uv__fs_work(struct uv__work* w) {
     X(UNLINK, unlink(req->path));
     X(UTIME, uv__fs_utime(req));
     X(WRITE, uv__fs_write(req));
+#ifdef O_CLOEXEC
+    X(OPEN, open(req->path, req->flags | O_CLOEXEC, req->mode));
+#else  /* !O_CLOEXEC */
     case UV_FS_OPEN:
       if (req->cb != NULL)
         uv_rwlock_rdlock(&req->loop->cloexec_lock);
@@ -663,6 +666,7 @@ static void uv__fs_work(struct uv__work* w) {
       if (req->cb != NULL)
         uv_rwlock_rdunlock(&req->loop->cloexec_lock);
       break;
+#endif  /* O_CLOEXEC */
     default: abort();
     }
 

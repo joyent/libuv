@@ -422,13 +422,17 @@ int uv_spawn(uv_loop_t* loop,
 
   uv_signal_start(&loop->child_watcher, uv__chld, SIGCHLD);
 
+#ifndef O_CLOEXEC
   /* Acquire write lock to prevent opening new fds in worker threads */
   uv_rwlock_wrlock(&loop->cloexec_lock);
+#endif  /* !O_CLOEXEC */
   pid = fork();
 
   if (pid == -1) {
     err = -errno;
+#ifndef O_CLOEXEC
     uv_rwlock_wrunlock(&loop->cloexec_lock);
+#endif  /* !O_CLOEXEC */
     uv__close(signal_pipe[0]);
     uv__close(signal_pipe[1]);
     goto error;
@@ -439,8 +443,10 @@ int uv_spawn(uv_loop_t* loop,
     abort();
   }
 
-  /* Release lock in master */
+#ifndef O_CLOEXEC
+  /* Release lock in parent process */
   uv_rwlock_wrunlock(&loop->cloexec_lock);
+#endif  /* !O_CLOEXEC */
   uv__close(signal_pipe[1]);
 
   process->status = 0;
