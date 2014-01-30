@@ -370,8 +370,7 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
     assert(!(handle->flags & UV_HANDLE_CLOSED));
 
     if (handle->flags & UV_HANDLE_CONNECTION) {
-      /* Free rest of the pending sockets */
-      /* XXX: Need to free sockets themselves? */
+      /* Free pending sockets */
       while (!QUEUE_EMPTY(&handle->pending_ipc_info.queue)) {
         QUEUE* q;
         SOCKET socket;
@@ -381,15 +380,14 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
         item = QUEUE_DATA(q, uv__ipc_queue_item_t, member);
 
         /* Materialize socket and close it */
-        socket = WSASocketW(AF_INET,
-                            SOCK_STREAM,
-                            IPPROTO_IP,
+        socket = WSASocketW(FROM_PROTOCOL_INFO,
+                            FROM_PROTOCOL_INFO,
+                            FROM_PROTOCOL_INFO,
                             &item->socket_info,
                             0,
                             WSA_FLAG_OVERLAPPED);
         free(item);
 
-        /* XXX: Handle error? */
         if (socket != INVALID_SOCKET)
           closesocket(socket);
       }
