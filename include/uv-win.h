@@ -425,8 +425,6 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   int ipc_pid;                                                                \
   uint64_t remaining_ipc_rawdata_bytes;                                       \
   struct {                                                                    \
-    WSAPROTOCOL_INFOW* socket_info;                                           \
-    int tcp_connection;                                                       \
     void* queue[2];                                                           \
     int queue_len;                                                            \
   } pending_ipc_info;                                                         \

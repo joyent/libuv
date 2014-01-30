@@ -93,8 +93,6 @@ int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
   handle->name = NULL;
   handle->ipc_pid = 0;
   handle->remaining_ipc_rawdata_bytes = 0;
-  handle->pending_ipc_info.socket_info = NULL;
-  handle->pending_ipc_info.tcp_connection = 0;
   QUEUE_INIT(&handle->pending_ipc_info.queue);
   handle->pending_ipc_info.queue_len = 0;
   handle->ipc = ipc;
@@ -296,7 +294,6 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
   NTSTATUS nt_status;
   IO_STATUS_BLOCK io_status;
   FILE_PIPE_LOCAL_INFORMATION pipe_info;
-  QUEUE* q;
   uv__ipc_queue_item_t* item;
 
   if ((handle->flags & UV_HANDLE_CONNECTION) &&
@@ -373,19 +370,28 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
     assert(!(handle->flags & UV_HANDLE_CLOSED));
 
     if (handle->flags & UV_HANDLE_CONNECTION) {
-      /* Free pending socket */
-      if (handle->pending_ipc_info.socket_info) {
-        free(handle->pending_ipc_info.socket_info);
-        handle->pending_ipc_info.socket_info = NULL;
-      }
-
       /* Free rest of the pending sockets */
       /* XXX: Need to free sockets themselves? */
       while (!QUEUE_EMPTY(&handle->pending_ipc_info.queue)) {
+        QUEUE* q;
+        SOCKET socket;
+
         q = QUEUE_HEAD(&handle->pending_ipc_info.queue);
         QUEUE_REMOVE(q);
         item = QUEUE_DATA(q, uv__ipc_queue_item_t, member);
+
+        /* Materialize socket and close it */
+        socket = WSASocketW(AF_INET,
+                            SOCK_STREAM,
+                            IPPROTO_IP,
+                            &item->socket_info,
+                            0,
+                            WSA_FLAG_OVERLAPPED);
         free(item);
+
+        /* XXX: Handle error? */
+        if (socket != INVALID_SOCKET)
+          closesocket(socket);
       }
       handle->pending_ipc_info.queue_len = 0;
 
@@ -746,34 +752,24 @@ int uv_pipe_accept(uv_pipe_t* server, uv_stream_t* client) {
   int err;
 
   if (server->ipc) {
-    if (!server->pending_ipc_info.socket_info) {
+    if (QUEUE_EMPTY(&server->pending_ipc_info.queue)) {
       /* No valid pending sockets. */
       return WSAEWOULDBLOCK;
     }
-
-    err = uv_tcp_import((uv_tcp_t*)client,
-                        server->pending_ipc_info.socket_info,
-                        server->pending_ipc_info.tcp_connection);
-    if (err != 0)
-      return err;
-
-    free(server->pending_ipc_info.socket_info);
-    server->pending_ipc_info.socket_info = NULL;
-
-    /* Shift pending sockets */
-    if (QUEUE_EMPTY(&server->pending_ipc_info.queue))
-      return 0;
 
     q = QUEUE_HEAD(&server->pending_ipc_info.queue);
     QUEUE_REMOVE(q);
     server->pending_ipc_info.queue_len--;
     item = QUEUE_DATA(q, uv__ipc_queue_item_t, member);
 
-    /* Set pending one */
-    server->pending_ipc_info.socket_info = &item->socket_info;
-    server->pending_ipc_info.tcp_connection = item->tcp_connection;
+    err = uv_tcp_import((uv_tcp_t*)client,
+                        &item->socket_info,
+                        item->tcp_connection);
+    if (err != 0)
+      return err;
 
-    return 0;
+    free(item);
+
   } else {
     pipe_client = (uv_pipe_t*)client;
 
@@ -1378,17 +1374,6 @@ void uv__pipe_insert_pending_socket(uv_pipe_t* handle,
   WSAPROTOCOL_INFOW* socket_info;
   uv__ipc_queue_item_t* item;
 
-  if (handle->pending_ipc_info.socket_info == NULL) {
-    socket_info = (WSAPROTOCOL_INFOW*) malloc(sizeof(*socket_info));
-    if (socket_info == NULL)
-      uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
-    memcpy(socket_info, info, sizeof(*socket_info));
-
-    handle->pending_ipc_info.socket_info = socket_info;
-    handle->pending_ipc_info.tcp_connection = tcp_connection;
-    return;
-  }
-
   item = (uv__ipc_queue_item_t*) malloc(sizeof(*item));
   if (item == NULL)
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
@@ -1782,16 +1767,13 @@ int uv_pipe_open(uv_pipe_t* pipe, uv_file file) {
 
 int uv_pipe_pending_count(uv_pipe_t* handle) {
   assert(handle->ipc);
-  if (handle->pending_ipc_info.socket_info == NULL)
-    return 0;
-
-  return 1 + handle->pending_ipc_info.queue_len;
+  return handle->pending_ipc_info.queue_len;
 }
 
 
 uv_handle_type uv_pipe_pending_type(uv_pipe_t* handle) {
   assert(handle->ipc);
-  if (handle->pending_ipc_info.socket_info == NULL)
+  if (handle->pending_ipc_info.queue_len == 0)
     return UV_UNKNOWN_HANDLE;
   else
     return UV_TCP;
