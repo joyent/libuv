@@ -552,7 +552,6 @@ void uv__server_io(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
 
 int uv_accept(uv_stream_t* server, uv_stream_t* client) {
   int err;
-  uv__stream_queued_fds_t* queued_fds;
 
   /* TODO document this */
   assert(server->loop == client->loop);
@@ -589,6 +588,8 @@ int uv_accept(uv_stream_t* server, uv_stream_t* client) {
 done:
   /* Process queued fds */
   if (server->queued_fds != NULL) {
+    uv__stream_queued_fds_t* queued_fds;
+
     queued_fds = server->queued_fds;
 
     /* Read first */
@@ -979,20 +980,18 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
 
     /* Grow */
   } else if (queued_fds->size == queued_fds->offset) {
-    queued_fds->size += 8;
+    queue_size = queued_fds->size + 8;
     queued_fds = realloc(queued_fds,
-                         (queued_fds->size - 1) * sizeof(*queued_fds->fds) +
+                         (queue_size - 1) * sizeof(*queued_fds->fds) +
                              sizeof(*queued_fds));
 
     /*
      * Allocation failure, report back.
      * NOTE: if it is fatal - sockets will be closed in uv__stream_close
      */
-    if (queued_fds == NULL) {
-      queued_fds = stream->queued_fds;
-      queued_fds->size -= 8;
+    if (queued_fds == NULL)
       return -ENOMEM;
-    }
+    queued_fds->size = queue_size;
     stream->queued_fds = queued_fds;
   }
 
