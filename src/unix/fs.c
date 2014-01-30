@@ -651,11 +651,12 @@ static void uv__fs_work(struct uv__work* w) {
       r = open(req->path, req->flags, req->mode);
 
       /*
-       * In case of failure `uv__cloexec` will leave error in `errorno`,
+       * In case of failure `uv__cloexec` will leave error in `errno`,
        * so it is enough to just set `r` to `-1`.
        */
       if (r >= 0 && uv__cloexec(r, 1) != 0) {
-        if (uv__close(r) != 0)
+        r = uv__close(r);
+        if (r != 0 && r != UV_EINPROGRESS)
           abort();
         r = -1;
       }
