@@ -608,6 +608,9 @@ static void uv__fs_work(struct uv__work* w) {
   int retry_on_eintr;
   uv_fs_t* req;
   ssize_t r;
+#ifdef O_CLOEXEC
+  static int no_cloexec_support;
+#endif  /* O_CLOEXEC */
 
   req = container_of(w, uv_fs_t, work_req);
   retry_on_eintr = !(req->fs_type == UV_FS_CLOSE);
@@ -645,10 +648,18 @@ static void uv__fs_work(struct uv__work* w) {
     X(UNLINK, unlink(req->path));
     X(UTIME, uv__fs_utime(req));
     X(WRITE, uv__fs_write(req));
-#ifdef O_CLOEXEC
-    X(OPEN, open(req->path, req->flags | O_CLOEXEC, req->mode));
-#else  /* !O_CLOEXEC */
     case UV_FS_OPEN:
+#ifdef O_CLOEXEC
+      /* Try O_CLOEXEC before entering locks */
+      if (!no_cloexec_support) {
+        r = open(req->path, req->flags | O_CLOEXEC, req->mode);
+        if (r >= 0)
+          break;
+        if (errno != EINVAL)
+          break;
+        no_cloexec_support = 1;
+      }
+#endif  /* O_CLOEXEC */
       if (req->cb != NULL)
         uv_rwlock_rdlock(&req->loop->cloexec_lock);
       r = open(req->path, req->flags, req->mode);
@@ -659,14 +670,13 @@ static void uv__fs_work(struct uv__work* w) {
        */
       if (r >= 0 && uv__cloexec(r, 1) != 0) {
         r = uv__close(r);
-        if (r != 0 && r != UV_EINPROGRESS)
+        if (r != 0 && r != -EINPROGRESS)
           abort();
         r = -1;
       }
       if (req->cb != NULL)
         uv_rwlock_rdunlock(&req->loop->cloexec_lock);
       break;
-#endif  /* O_CLOEXEC */
     default: abort();
     }
 
