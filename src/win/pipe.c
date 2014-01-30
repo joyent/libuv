@@ -379,7 +379,7 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
         handle->pending_ipc_info.socket_info = NULL;
       }
 
-      /* Free rest pending sockets */
+      /* Free rest of the pending sockets */
       /* XXX: Need to free sockets themselves? */
       while (!QUEUE_EMPTY(&handle->pending_ipc_info.queue)) {
         q = QUEUE_HEAD(&handle->pending_ipc_info.queue);
