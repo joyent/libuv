@@ -301,6 +301,7 @@ int uv__stream_try_select(uv_stream_t* stream, int* fd) {
   int err;
   int ret;
   int kq;
+  int old_fd;
 
   kq = kqueue();
   if (kq == -1) {
@@ -353,9 +354,9 @@ int uv__stream_try_select(uv_stream_t* stream, int* fd) {
   s->fake_fd = fds[0];
   s->int_fd = fds[1];
 
+  old_fd = *fd;
   s->stream = stream;
   stream->select = s;
-  const int old_fd = *fd;
   *fd = s->fake_fd;
 
   if (uv_thread_create(&s->thread, uv__stream_osx_select, stream))
