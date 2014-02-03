@@ -1002,25 +1002,24 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
 }
 
 
+#define UV__CMSG_FD_COUNT 64
+#define UV__CMSG_FD_SIZE (UV__CMSG_FD_COUNT * sizeof(int))
+
+
 static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
-  struct cmsghdr *cmsg;
+  struct cmsghdr* cmsg;
+  struct cmsghdr* cnext;
   void* pv;
   int* pi;
   unsigned int i;
   unsigned int count;
   int err;
 
-  /*
-   * Some implementations can send multiple file descriptors in a
-   * single message. We should be using CMSG_NXTHDR() to walk the
-   * chain to get at them all. This would require changing the API to
-   * hand these back up the caller, is a pain.
-   */
+  for (cmsg = CMSG_FIRSTHDR(msg); cmsg != NULL; cmsg = cnext) {
+    char* start;
+    char* end;
 
-  for (cmsg = CMSG_FIRSTHDR(msg);
-       msg->msg_controllen > 0 && cmsg != NULL;
-       cmsg = CMSG_NXTHDR(msg, cmsg)) {
-
+    cnext = CMSG_NXTHDR(msg, cmsg);
     if (cmsg->cmsg_type != SCM_RIGHTS) {
       fprintf(stderr, "ignoring non-SCM_RIGHTS ancillary data: %d\n",
           cmsg->cmsg_type);
@@ -1030,7 +1029,18 @@ static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
     /* silence aliasing warning */
     pv = CMSG_DATA(cmsg);
     pi = pv;
-    count = (msg->msg_controllen - CMSG_LEN(0)) / sizeof(*pi);
+
+    /*
+     * Count remaining bytes, either:
+     * - amount of data until the end of `msg`, or...
+     * - data until the nest `cmsg`
+     */
+    start = pv;
+    if (cnext == NULL)
+      end = msg->msg_control + msg->msg_controllen;
+    else
+      end = (char*) cnext;
+    count = (end - start) / sizeof(*pi);
 
     for (i = 0; i < count; i++) {
       /* Already has accepted fd, queue now */
@@ -1056,7 +1066,7 @@ static void uv__read(uv_stream_t* stream) {
   uv_buf_t buf;
   ssize_t nread;
   struct msghdr msg;
-  char cmsg_space[64];
+  char cmsg_space[CMSG_SPACE(UV__CMSG_FD_SIZE)];
   int count;
   int err;
   int is_ipc;
@@ -1101,8 +1111,8 @@ static void uv__read(uv_stream_t* stream) {
       msg.msg_name = NULL;
       msg.msg_namelen = 0;
       /* Set up to receive a descriptor even if one isn't in the message */
-      msg.msg_controllen = 64;
-      msg.msg_control = (void*)  cmsg_space;
+      msg.msg_controllen = CMSG_LEN(UV__CMSG_FD_SIZE);
+      msg.msg_control = cmsg_space;
 
       do {
         nread = uv__recvmsg(uv__stream_fd(stream), &msg, 0);
@@ -1149,6 +1159,10 @@ static void uv__read(uv_stream_t* stream) {
     }
   }
 }
+
+
+#undef UV__CMSG_FD_COUNT
+#undef UV__CMSG_FD_SIZE
 
 
 int uv_shutdown(uv_shutdown_t* req, uv_stream_t* stream, uv_shutdown_cb cb) {
