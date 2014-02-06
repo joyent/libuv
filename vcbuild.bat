@@ -41,6 +41,13 @@ shift
 goto next-arg
 :args-done
 
+@rem Look for Windwos SDK Build Environment
+if not defined WindowsSDKVersionOverride goto vc-set-2012
+@rem fix target
+if "%platform%"=="amd64" set platform=x64
+goto select-target
+
+:vc-set-2012
 @rem Look for Visual Studio 2012
 if not defined VS110COMNTOOLS goto vc-set-2010
 if not exist "%VS110COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2010
@@ -101,6 +108,7 @@ echo Project files generated.
 if defined nobuild goto run
 
 @rem Check if VS build env is available
+if defined WindowsSDKVersionOverride goto msbuild-found
 if not defined VCINSTALLDIR goto msbuild-not-found
 goto msbuild-found
 
