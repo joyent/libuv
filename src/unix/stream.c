@@ -802,6 +802,13 @@ start:
       *pi = fd_to_send;
     }
 
+    /* Linux, oh how I love you */
+    if (cmsg->cmsg_len >= 2 * sizeof(fd_to_send)) {
+      void* pv = CMSG_DATA(cmsg);
+      int* pi = pv;
+      *pi = -1;
+    }
+
     do {
       n = sendmsg(uv__stream_fd(stream), &msg, 0);
     }
@@ -1043,6 +1050,13 @@ static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
     count = (end - start) / sizeof(*pi);
 
     for (i = 0; i < count; i++) {
+      /*
+       * Linux aligns CMSG_LEN, thus we need to stop processing fds when
+       * we got to the `-1`.
+       */
+      if (pi[i] == -1)
+        break;
+
       /* Already has accepted fd, queue now */
       if (stream->accepted_fd != -1) {
         err = uv__stream_queue_fd(stream, pi[i]);
