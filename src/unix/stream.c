@@ -788,25 +788,19 @@ start:
     msg.msg_flags = 0;
 
     msg.msg_control = (void*) scratch;
-    msg.msg_controllen = CMSG_LEN(sizeof(fd_to_send));
+    msg.msg_controllen = CMSG_SPACE(sizeof(fd_to_send));
 
     cmsg = CMSG_FIRSTHDR(&msg);
     cmsg->cmsg_level = SOL_SOCKET;
     cmsg->cmsg_type = SCM_RIGHTS;
-    cmsg->cmsg_len = msg.msg_controllen;
+    cmsg->cmsg_len = CMSG_LEN(sizeof(fd_to_send));
 
     /* silence aliasing warning */
     {
-      size_t i;
       void* pv = CMSG_DATA(cmsg);
       int* pi = pv;
-      pi[0] = fd_to_send;
-
-      /* Linux, oh how I love you */
-      for (i = 1; i < cmsg->cmsg_len / sizeof(fd_to_send); i++)
-        pi[i] = -1;
+      *pi = fd_to_send;
     }
-
 
     do {
       n = sendmsg(uv__stream_fd(stream), &msg, 0);
@@ -1014,18 +1008,16 @@ static int uv__stream_queue_fd(uv_stream_t* stream, int fd) {
 
 static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
   struct cmsghdr* cmsg;
-  struct cmsghdr* cnext;
-  void* pv;
-  int* pi;
-  unsigned int i;
-  unsigned int count;
-  int err;
 
-  for (cmsg = CMSG_FIRSTHDR(msg); cmsg != NULL; cmsg = cnext) {
+  for (cmsg = CMSG_FIRSTHDR(msg); cmsg != NULL; cmsg = CMSG_NXTHDR(msg, cmsg)) {
     char* start;
     char* end;
+    int err;
+    void* pv;
+    int* pi;
+    unsigned int i;
+    unsigned int count;
 
-    cnext = CMSG_NXTHDR(msg, cmsg);
     if (cmsg->cmsg_type != SCM_RIGHTS) {
       fprintf(stderr, "ignoring non-SCM_RIGHTS ancillary data: %d\n",
           cmsg->cmsg_type);
@@ -1036,26 +1028,15 @@ static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
     pv = CMSG_DATA(cmsg);
     pi = pv;
 
-    /*
-     * Count remaining bytes, either:
-     * - amount of data until the end of `msg`, or...
-     * - data until the nest `cmsg`
-     */
-    start = pv;
-    if (cnext == NULL)
-      end = (char*) msg->msg_control + msg->msg_controllen;
-    else
-      end = (char*) cnext;
-    count = (end - start) / sizeof(*pi);
+    /* Count available fds */
+    start = (char*) cmsg;
+    end = (char*) cmsg + cmsg->cmsg_len;
+    count = 0;
+    while (start + CMSG_LEN(count * sizeof(*pi)) < end)
+      count++;
+    assert(start + CMSG_LEN(count * sizeof(*pi)) == end);
 
     for (i = 0; i < count; i++) {
-      /*
-       * Linux aligns CMSG_LEN, thus we need to stop processing fds when
-       * we got to the `-1`.
-       */
-      if (pi[i] == -1)
-        break;
-
       /* Already has accepted fd, queue now */
       if (stream->accepted_fd != -1) {
         err = uv__stream_queue_fd(stream, pi[i]);
@@ -1124,7 +1105,7 @@ static void uv__read(uv_stream_t* stream) {
       msg.msg_name = NULL;
       msg.msg_namelen = 0;
       /* Set up to receive a descriptor even if one isn't in the message */
-      msg.msg_controllen = CMSG_LEN(UV__CMSG_FD_SIZE);
+      msg.msg_controllen = sizeof(cmsg_space);
       msg.msg_control = cmsg_space;
 
       do {
