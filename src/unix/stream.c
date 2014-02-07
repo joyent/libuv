@@ -799,15 +799,13 @@ start:
     {
       void* pv = CMSG_DATA(cmsg);
       int* pi = pv;
-      *pi = fd_to_send;
+      pi[0] = fd_to_send;
+
+      /* Linux, oh how I love you */
+      if (cmsg->cmsg_len >= 2 * sizeof(fd_to_send))
+        pi[1] = -1;
     }
 
-    /* Linux, oh how I love you */
-    if (cmsg->cmsg_len >= 2 * sizeof(fd_to_send)) {
-      void* pv = CMSG_DATA(cmsg);
-      int* pi = pv;
-      *pi = -1;
-    }
 
     do {
       n = sendmsg(uv__stream_fd(stream), &msg, 0);
