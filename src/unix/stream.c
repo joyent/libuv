@@ -1043,7 +1043,7 @@ static int uv__stream_recv_cmsg(uv_stream_t* stream, struct msghdr* msg) {
      */
     start = pv;
     if (cnext == NULL)
-      end = msg->msg_control + msg->msg_controllen;
+      end = (char*) msg->msg_control + msg->msg_controllen;
     else
       end = (char*) cnext;
     count = (end - start) / sizeof(*pi);
