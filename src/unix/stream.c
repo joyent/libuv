@@ -797,13 +797,14 @@ start:
 
     /* silence aliasing warning */
     {
+      size_t i;
       void* pv = CMSG_DATA(cmsg);
       int* pi = pv;
       pi[0] = fd_to_send;
 
       /* Linux, oh how I love you */
-      if (cmsg->cmsg_len >= 2 * sizeof(fd_to_send))
-        pi[1] = -1;
+      for (i = 1; i < cmsg->cmsg_len / sizeof(fd_to_send); i++)
+        pi[i] = -1;
     }
 
 
