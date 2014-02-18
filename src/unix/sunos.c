@@ -364,10 +364,9 @@ static void uv__fs_event_read(uv_loop_t* loop,
     handle->fd = PORT_FIRED;
     handle->cb(handle, NULL, events, 0);
 
-    if (handle != NULL && handle->fd != PORT_DELETED) {
+    if (handle->fd != PORT_DELETED)
       if (uv__fs_event_rearm(handle) != 0)
         handle->cb(handle, NULL, 0, -1);
-    }
   }
   while (handle->fd != PORT_DELETED);
 }
