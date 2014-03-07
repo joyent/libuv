@@ -52,7 +52,7 @@ size_t uv_handle_size(uv_handle_type type) {
   switch (type) {
     UV_HANDLE_TYPE_MAP(XX)
     default:
-      return -1;
+      return 0;
   }
 }
 
@@ -60,7 +60,7 @@ size_t uv_req_size(uv_req_type type) {
   switch(type) {
     UV_REQ_TYPE_MAP(XX)
     default:
-      return -1;
+      return 0;
   }
 }
 
