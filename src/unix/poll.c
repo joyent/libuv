@@ -77,8 +77,8 @@ int uv_poll_stop(uv_poll_t* handle) {
 }
 
 
-int uv_poll_start(uv_poll_t* handle, int pevents, uv_poll_cb poll_cb) {
-  int events;
+int uv_poll_start(uv_poll_t* handle, unsigned int pevents, uv_poll_cb poll_cb) {
+  unsigned int events;
 
   assert((pevents & ~(UV_READABLE | UV_WRITABLE)) == 0);
   assert(!(handle->flags & (UV_CLOSING | UV_CLOSED)));
