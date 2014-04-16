@@ -206,7 +206,7 @@ static void uv__fast_poll_process_poll_req(uv_loop_t* loop, uv_poll_t* handle,
 }
 
 
-static int uv__fast_poll_set(uv_loop_t* loop, uv_poll_t* handle, int events) {
+static int uv__fast_poll_set(uv_loop_t* loop, uv_poll_t* handle, unsigned int events) {
   assert(handle->type == UV_POLL);
   assert(!(handle->flags & UV__HANDLE_CLOSING));
   assert((events & ~(UV_READABLE | UV_WRITABLE)) == 0);
@@ -455,7 +455,7 @@ static int uv__slow_poll_set(uv_loop_t* loop, uv_poll_t* handle, int events) {
   assert(!(handle->flags & UV__HANDLE_CLOSING));
   assert((events & ~(UV_READABLE | UV_WRITABLE)) == 0);
 
-  handle->events = events;
+  handle->events = (unsigned char) events;
 
   if (handle->events != 0) {
     uv__handle_start(handle);
@@ -560,7 +560,7 @@ int uv_poll_init_socket(uv_loop_t* loop, uv_poll_t* handle,
 }
 
 
-int uv_poll_start(uv_poll_t* handle, int events, uv_poll_cb cb) {
+int uv_poll_start(uv_poll_t* handle, unsigned int events, uv_poll_cb cb) {
   int err;
 
   if (!(handle->flags & UV_HANDLE_POLL_SLOW)) {

@@ -1269,7 +1269,7 @@ UV_EXTERN int uv_poll_init_socket(uv_loop_t* loop,
  * Calling uv_poll_start on an uv_poll watcher that is already active is fine.
  * Doing so will update the events mask that is being watched for.
  */
-UV_EXTERN int uv_poll_start(uv_poll_t* handle, int events, uv_poll_cb cb);
+UV_EXTERN int uv_poll_start(uv_poll_t* handle, unsigned int events, uv_poll_cb cb);
 
 /* Stops polling the file descriptor. */
 UV_EXTERN int uv_poll_stop(uv_poll_t* handle);
@@ -2051,8 +2051,8 @@ UV_EXTERN int uv_fs_event_getpath(uv_fs_event_t* handle,
 /* Utility */
 
 /* Convert string ip addresses to binary structures */
-UV_EXTERN int uv_ip4_addr(const char* ip, int port, struct sockaddr_in* addr);
-UV_EXTERN int uv_ip6_addr(const char* ip, int port, struct sockaddr_in6* addr);
+UV_EXTERN int uv_ip4_addr(const char* ip, unsigned short port, struct sockaddr_in* addr);
+UV_EXTERN int uv_ip6_addr(const char* ip, unsigned short port, struct sockaddr_in6* addr);
 
 /* Convert binary addresses to strings */
 UV_EXTERN int uv_ip4_name(struct sockaddr_in* src, char* dst, size_t size);

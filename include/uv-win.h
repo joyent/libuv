@@ -485,7 +485,7 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   unsigned char submitted_events_2;                                           \
   unsigned char mask_events_1;                                                \
   unsigned char mask_events_2;                                                \
-  unsigned char events;
+  unsigned int events;
 
 #define UV_TIMER_PRIVATE_FIELDS                                               \
   RB_ENTRY(uv_timer_s) tree_entry;                                            \
