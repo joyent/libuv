@@ -91,8 +91,10 @@ void uv_loop_delete(uv_loop_t* loop) {
   uv_loop_t* default_loop;
   default_loop = default_loop_ptr;
   assert(uv_loop_close(loop) == 0);
-  if (loop != default_loop)
+  if (loop != default_loop) {
+    free((void**) loop->watchers);
     free(loop);
+  }
 }
 
 
