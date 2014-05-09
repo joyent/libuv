@@ -143,7 +143,7 @@ Look at other tests to see how they should be structured (license boilerplate,
 the way entry points are declared, etc.).
 
 ```
-$ make test
+$ make check
 ```
 
 Make sure that there are no test regressions.
