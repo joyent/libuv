@@ -95,7 +95,7 @@ static int do_kill(client_ctx *cx);
 static int do_almost_dead(client_ctx *cx);
 static int conn_cycle(const char *who, conn *a, conn *b);
 static void conn_timer_reset(conn *c);
-static void conn_timer_expire(uv_timer_t *handle, int status);
+static void conn_timer_expire(uv_timer_t *handle);
 static void conn_getaddrinfo(conn *c, const char *hostname);
 static void conn_getaddrinfo_done(uv_getaddrinfo_t *req,
                                   int status,
@@ -530,7 +530,7 @@ static int do_kill(client_ctx *cx) {
   new_state = s_almost_dead_1;
   if (cx->state == s_req_lookup) {
     new_state = s_almost_dead_0;
-    uv_cancel(&cx->outgoing.t.req);
+    uv_cancel(&cx->outgoing.req);
   }
 
   conn_close(&cx->incoming);
@@ -582,10 +582,8 @@ static void conn_timer_reset(conn *c) {
                             0));
 }
 
-static void conn_timer_expire(uv_timer_t *handle, int status) {
+static void conn_timer_expire(uv_timer_t *handle) {
   conn *c;
-
-  CHECK(0 == status);
   c = CONTAINER_OF(handle, conn, timer_handle);
   c->result = UV_ETIMEDOUT;
   do_next(c->client);
@@ -599,7 +597,7 @@ static void conn_getaddrinfo(conn *c, const char *hostname) {
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_protocol = IPPROTO_TCP;
   CHECK(0 == uv_getaddrinfo(c->client->sx->loop,
-                            &c->t.addrinfo_req,
+                            &c->addrinfo_req,
                             conn_getaddrinfo_done,
                             hostname,
                             NULL,
@@ -612,7 +610,7 @@ static void conn_getaddrinfo_done(uv_getaddrinfo_t *req,
                                   struct addrinfo *ai) {
   conn *c;
 
-  c = CONTAINER_OF(req, conn, t.addrinfo_req);
+  c = CONTAINER_OF(req, conn, addrinfo_req);
   c->result = status;
 
   if (status == 0) {
@@ -635,7 +633,7 @@ static int conn_connect(conn *c) {
   ASSERT(c->t.addr.sa_family == AF_INET ||
          c->t.addr.sa_family == AF_INET6);
   conn_timer_reset(c);
-  return uv_tcp_connect(&c->t.connect_req,
+  return uv_tcp_connect(&c->connect_req,
                         &c->handle.tcp,
                         &c->t.addr,
                         conn_connect_done);
@@ -648,7 +646,7 @@ static void conn_connect_done(uv_connect_t *req, int status) {
     return;  /* Handle has been closed. */
   }
 
-  c = CONTAINER_OF(req, conn, t.connect_req);
+  c = CONTAINER_OF(req, conn, connect_req);
   c->result = status;
   do_next(c->client);
 }
