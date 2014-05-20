@@ -36,8 +36,9 @@ static char sccsid[] = "@(#)getopt.c	8.3 (Berkeley) 4/27/95";
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if !defined(_WIN32)
 #include <unistd.h>
-
+#endif
 extern const char *_getprogname(void);
 
 int	opterr = 1,		/* if error message should be printed */
