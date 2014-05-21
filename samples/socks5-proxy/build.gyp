@@ -19,11 +19,13 @@
 # IN THE SOFTWARE.
 
 {
-	'targets': [
+  'targets': [
     {
-      'target_name': 's5-proxy',
-      'type': 'executable',
-      'sources': [
+	'variables': {'uv_library': 'static'},
+    'dependencies': ['../../uv.gyp:libuv'],
+    'target_name': 's5-proxy',
+    'type': 'executable',
+    'sources': [
         'client.c',
         'defs.h',
         'main.c',
@@ -35,12 +37,7 @@
       'conditions': [
         ['OS=="win"', {
           'defines': ['HAVE_UNISTD_H=0'],
-          'sources': ['getopt.c'],
-		  'link_settings': {
-			'libraries': ['-llibuv.lib','-ladvapi32.lib','-lWs2_32.lib','-lPsapi.lib','-lIphlpapi.lib'],
-			'library_dirs': ['../../Debug/lib']
-			},
-		  'include_dirs': ['../../include']
+          'sources': ['getopt.c']
         }, {
           'defines': ['HAVE_UNISTD_H=1']
         }]
