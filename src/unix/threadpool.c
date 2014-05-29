@@ -21,6 +21,8 @@
 
 #include "internal.h"
 #include <stdlib.h>
+#include <signal.h>
+#include <pthread.h>
 
 #define MAX_THREADPOOL_SIZE 128
 
@@ -45,9 +47,22 @@ static void uv__cancelled(struct uv__work* w) {
  */
 static void worker(void* arg) {
   struct uv__work* w;
+  sigset_t set;
   QUEUE* q;
 
   (void) arg;
+
+  /* Ensure that SIGPROF-based profilers like V8's never wake up on one of our
+   * worker threads.  V8 handles it graciously by simply dropping the sample
+   * but that means the aggregated result becomes increasingly unreliable.
+   */
+  sigemptyset(&set);
+  sigaddset(&set, SIGPROF);
+
+  /* Ignore the return value.  pthread_sigmask() cannot fail but even if it
+   * did, there's nothing we can do about it.
+   */
+  pthread_sigmask(SIG_BLOCK, &set, NULL);
 
   for (;;) {
     uv_mutex_lock(&mutex);
