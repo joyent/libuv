@@ -429,7 +429,7 @@
             '_XOPEN_SOURCE=500',
           ],
         }],
-        ['OS=="win" and library=="shared_library"', {
+        ['OS=="win" and uv_library=="shared_library"', {
           'sources': [
             'include/uv-private/uv-win.h',
 			'src/uv-common.c',
