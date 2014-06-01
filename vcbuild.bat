@@ -24,6 +24,12 @@ set library=static_library
 
 :next-arg
 if "%1"=="" goto args-done
+
+if "%1"=="help"		goto help
+if "%1"=="/?"		goto help
+if "%1"=="-h"		goto help
+if "%1"=="--help"	goto help
+
 if /i "%1"=="debug"        set config=Debug&goto arg-ok
 if /i "%1"=="release"      set config=Release&goto arg-ok
 if /i "%1"=="test"         set run=run-tests.exe&goto arg-ok
@@ -41,6 +47,7 @@ shift
 goto next-arg
 :args-done
 
+<<<<<<< HEAD
 if defined WindowsSDKDir goto select-target
 if defined VCINSTALLDIR goto select-target
 
@@ -58,21 +65,42 @@ if not exist "%VS110COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2010
 call "%VS110COMNTOOLS%\..\..\vc\vcvarsall.bat" %vs_toolset%
 set GYP_MSVS_VERSION=2012
 goto select-target
+=======
+@rem Find a Visual Studio version
+@rem If multiple versions are installed on the system the lookup order is: 2010, 2008, 2012
+
+@rem You can force a specific Visual Studio version uncommenting the following line
+@rem and changing the version to the one to force
+@rem goto vc-set-2012
+>>>>>>> 36fd05eb71d356ceed8faab905df7f62110d12a7
 
 :vc-set-2010
 @rem Look for Visual Studio 2010
 if not defined VS100COMNTOOLS goto vc-set-2008
 if not exist "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2008
 call "%VS100COMNTOOLS%\..\..\vc\vcvarsall.bat" %vs_toolset%
+echo Visul Studio 2010 found
 set GYP_MSVS_VERSION=2010
 goto select-target
 
 :vc-set-2008
 @rem Look for Visual Studio 2008
-if not defined VS90COMNTOOLS goto vc-set-notfound
-if not exist "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-notfound
+if not defined VS90COMNTOOLS goto vc-set-2012
+if not exist "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-2012
 call "%VS90COMNTOOLS%\..\..\vc\vcvarsall.bat" %vs_toolset%
+echo Visul Studio 2008 found
 set GYP_MSVS_VERSION=2008
+goto select-target
+
+:vc-set-2012
+@rem Look for Visual Studio 2012
+if not defined VS110COMNTOOLS goto vc-set-notfound
+if not exist "%VS110COMNTOOLS%\..\..\vc\vcvarsall.bat" goto vc-set-notfound
+call "%VS110COMNTOOLS%\..\..\vc\vcvarsall.bat" %vs_toolset%
+@rem Using Visual Studio 2010 project format until the gyp version linked to
+@rem the project will support Visual Studio 2012
+echo Visul Studio 2012 found
+set GYP_MSVS_VERSION=2012
 goto select-target
 
 :vc-set-notfound
@@ -90,8 +118,14 @@ if defined noprojgen goto msbuild
 
 @rem Generate the VS project.
 if exist build\gyp goto have_gyp
+<<<<<<< HEAD
 echo git clone https://git.chromium.org/external/gyp.git build/gyp
 git clone https://git.chromium.org/external/gyp.git build/gyp
+=======
+@rem used to be 983
+echo svn co http://gyp.googlecode.com/svn/trunk@1556 build/gyp
+svn co http://gyp.googlecode.com/svn/trunk@1556 build/gyp
+>>>>>>> 36fd05eb71d356ceed8faab905df7f62110d12a7
 if errorlevel 1 goto gyp_install_failed
 goto have_gyp
 
@@ -135,11 +169,23 @@ echo Failed to create vc project files.
 exit /b 1
 
 :help
-echo vcbuild.bat [debug/release] [test/bench] [clean] [noprojgen] [nobuild] [x86/x64] [static/shared]
+echo Usage: vcbuild [option(s)]
+echo.
+echo Available options:
+echo     [debug/release]
+echo     [test/bench]
+echo     [clean]
+echo     [noprojgen]
+echo     [nobuild]
+echo     [x86/x64]
+echo     [static/shared]
+echo.
 echo Examples:
-echo   vcbuild.bat              : builds debug build
-echo   vcbuild.bat test         : builds debug build and runs tests
-echo   vcbuild.bat release bench: builds release build and runs benchmarks
+echo   vcbuild                : builds static debug build
+echo   vcbuild test           : builds static debug build and runs tests
+echo   vcbuild release bench  : builds static release build and runs benchmarks
+echo   vcbuild release shared : builds dll release build
+
 goto exit
 
 :exit
