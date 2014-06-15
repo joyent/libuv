@@ -914,3 +914,18 @@ int uv__dup2_cloexec(int oldfd, int newfd) {
     return r;
   }
 }
+
+
+/* IOCP only makes sense under windows. */
+int uv_iocp_stop(uv_iocp_t* handle) {
+  return UV_EINVAL;
+}
+
+
+/* IOCP only makes sense under windows. */
+int uv_iocp_start(uv_loop_t* loop,
+                  uv_iocp_t* handle,
+                  uv_os_file_t fd,
+                  uv_iocp_cb cb) {
+  return UV_EINVAL;
+}
