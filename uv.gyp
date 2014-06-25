@@ -118,6 +118,7 @@
               '-liphlpapi.lib',
               '-lpsapi.lib',
               '-lshell32.lib',
+              '-luser32.lib',
               '-lws2_32.lib'
             ],
           },

@@ -845,6 +845,41 @@ int uv_tty_read_start(uv_tty_t* handle, uv_alloc_cb alloc_cb,
 }
 
 
+static uint16_t uv_get_os_version()
+{
+  OSVERSIONINFOEX osvi;
+
+  memset(&osvi, 0, sizeof(OSVERSIONINFOEX));
+  osvi.dwOSVersionInfoSize = sizeof(OSVERSIONINFOEX);
+  if (GetVersionEx((OSVERSIONINFO*) &osvi) == FALSE) {
+    uv_fatal_error(GetLastError(), "GetVersionEx");
+    return 0;
+  } else {
+    return ((osvi.dwMajorVersion & 0xF) << 8) | (osvi.dwMinorVersion & 0xF);
+  }
+}
+
+
+static void uv_tty_simulate_enter_key_press(uv_tty_t* handle) {
+  DWORD events_written;
+  INPUT_RECORD input;
+
+  assert(handle->handle && handle->handle != INVALID_HANDLE_VALUE);
+
+  events_written = 0;
+  input.EventType = KEY_EVENT;
+  input.Event.KeyEvent.bKeyDown = TRUE;
+  input.Event.KeyEvent.dwControlKeyState = 0;
+  input.Event.KeyEvent.uChar.UnicodeChar = L'\r';
+  input.Event.KeyEvent.wRepeatCount = 1;
+  input.Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
+  input.Event.KeyEvent.wVirtualScanCode = MapVirtualKey(VK_RETURN, MAPVK_VK_TO_VSC);
+  WriteConsoleInputW(handle->handle, &input, 1, &events_written);
+  input.Event.KeyEvent.bKeyDown = FALSE;
+  WriteConsoleInputW(handle->handle, &input, 1, &events_written);
+}
+
+
 int uv_tty_read_stop(uv_tty_t* handle) {
   handle->flags &= ~UV_HANDLE_READING;
   DECREASE_ACTIVE_COUNT(handle->loop, handle);
@@ -863,11 +898,14 @@ int uv_tty_read_stop(uv_tty_t* handle) {
 
   /* Cancel line-buffered read */
   if (handle->read_line_handle != NULL) {
+    if(uv_get_os_version() >= _WIN32_WINNT_WIN8) {
+      /* Forces any pending ReadConsole to exit before we close the handle */
+      uv_tty_simulate_enter_key_press(handle);
+    }
     /* Closing this handle will cancel the ReadConsole operation */
     CloseHandle(handle->read_line_handle);
     handle->read_line_handle = NULL;
   }
-
 
   return 0;
 }
