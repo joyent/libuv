@@ -1077,6 +1077,19 @@ UV_EXTERN int uv_udp_send(uv_udp_send_t* req,
                           uv_udp_send_cb send_cb);
 
 /*
+ * Same as `uv_udp_send()`, but won't queue a send request if it can't be completed
+ * immediately.
+ * Will return either:
+ * - >= 0: number of bytes written (can be less than the supplied buffer size if the
+ *         packet is truncated)
+ * - < 0: negative error code (UV_EAGAIN is returned when the message can't be sent
+ *        immediately)
+ */
+UV_EXTERN int uv_udp_try_send(uv_udp_t* handle,
+                              const uv_buf_t bufs[],
+                              unsigned int nbufs,
+                              const struct sockaddr* addr);
+/*
  * Receive data. If the socket has not previously been bound with `uv_udp_bind`
  * it is bound to 0.0.0.0 (the "all interfaces" address) and a random
  * port number.
