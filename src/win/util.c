@@ -318,7 +318,7 @@ uint64_t uv_get_free_memory(void) {
      return -1;
   }
 
-  return (uint64_t)memory_status.ullAvailPhys;
+  return (uint64_t) memory_status.ullAvailPhys;
 }
 
 
@@ -330,7 +330,7 @@ uint64_t uv_get_total_memory(void) {
     return -1;
   }
 
-  return (uint64_t)memory_status.ullTotalPhys;
+  return (uint64_t) memory_status.ullTotalPhys;
 }
 
 
@@ -377,7 +377,7 @@ int uv_set_process_title(const char* title) {
   }
 
   /* Convert to wide-char string */
-  title_w = (WCHAR*)malloc(sizeof(WCHAR) * length);
+  title_w = (WCHAR*) malloc(sizeof(WCHAR) * length);
   if (!title_w) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
@@ -426,7 +426,7 @@ static int uv__get_process_title() {
   }
 
   assert(!process_title);
-  process_title = (char*)malloc(length);
+  process_title = (char*) malloc(length);
   if (!process_title) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }

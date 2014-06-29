@@ -66,7 +66,7 @@ TEST_IMPL(udp_multicast_interface) {
   ASSERT(r == 0);
 
   ASSERT(0 == uv_ip4_addr("0.0.0.0", 0, &baddr));
-  r = uv_udp_bind(&server, (const struct sockaddr*)&baddr, 0);
+  r = uv_udp_bind(&server, (const struct sockaddr*) &baddr, 0);
   ASSERT(r == 0);
 
   r = uv_udp_set_multicast_interface(&server, "0.0.0.0");
@@ -78,7 +78,7 @@ TEST_IMPL(udp_multicast_interface) {
                   &server,
                   &buf,
                   1,
-                  (const struct sockaddr*)&addr,
+                  (const struct sockaddr*) &addr,
                   sv_send_cb);
   ASSERT(r == 0);
 

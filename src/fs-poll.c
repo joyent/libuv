@@ -48,7 +48,7 @@ static uv_stat_t zero_statbuf;
 
 
 int uv_fs_poll_init(uv_loop_t* loop, uv_fs_poll_t* handle) {
-  uv__handle_init(loop, (uv_handle_t*)handle, UV_FS_POLL);
+  uv__handle_init(loop, (uv_handle_t*) handle, UV_FS_POLL);
   return 0;
 }
 
@@ -110,7 +110,7 @@ int uv_fs_poll_stop(uv_fs_poll_t* handle) {
    * in progress and poll_cb will take care of the cleanup.
    */
   if (uv__is_active(&ctx->timer_handle))
-    uv_close((uv_handle_t*)&ctx->timer_handle, timer_close_cb);
+    uv_close((uv_handle_t*) &ctx->timer_handle, timer_close_cb);
 
   uv__handle_stop(handle);
 
@@ -169,7 +169,7 @@ static void poll_cb(uv_fs_t* req) {
   ctx = container_of(req, struct poll_ctx, fs_req);
 
   if (ctx->parent_handle == NULL) { /* handle has been stopped or closed */
-    uv_close((uv_handle_t*)&ctx->timer_handle, timer_close_cb);
+    uv_close((uv_handle_t*) &ctx->timer_handle, timer_close_cb);
     uv_fs_req_cleanup(req);
     return;
   }
@@ -198,7 +198,7 @@ out:
   uv_fs_req_cleanup(req);
 
   if (ctx->parent_handle == NULL) { /* handle has been stopped by callback */
-    uv_close((uv_handle_t*)&ctx->timer_handle, timer_close_cb);
+    uv_close((uv_handle_t*) &ctx->timer_handle, timer_close_cb);
     return;
   }
 

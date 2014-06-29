@@ -116,7 +116,7 @@ static void addrsp(write_req_t* wr, char* hdr) {
   memcpy(dnsrsp + sizeof(DNSRsp) + sizeof(qrecord), arecord, sizeof(arecord));
 
   /* overwrite with network order length and id from request header */
-  reclen = (short int*)dnsrsp;
+  reclen = (short int*) dnsrsp;
   *reclen = htons(rsplen-2);
   dnsrsp[QUERYID_OFFSET] = hdr[QUERYID_OFFSET];
   dnsrsp[QUERYID_OFFSET+1] = hdr[QUERYID_OFFSET+1];
@@ -128,7 +128,7 @@ static void process_req(uv_stream_t* handle,
                         ssize_t nread,
                         const uv_buf_t* buf) {
   write_req_t* wr;
-  dnshandle* dns = (dnshandle*)handle;
+  dnshandle* dns = (dnshandle*) handle;
   char hdrbuf[DNSREC_LEN];
   int hdrbuf_remaining = DNSREC_LEN;
   int rec_remaining = 0;
@@ -138,7 +138,7 @@ static void process_req(uv_stream_t* handle,
   int usingprev = 0;
 
   wr = (write_req_t*) malloc(sizeof *wr);
-  wr->buf.base = (char*)malloc(WRITE_BUF_LEN);
+  wr->buf.base = (char*) malloc(WRITE_BUF_LEN);
   wr->buf.len = 0;
 
   if (dns->state.prevbuf_ptr != NULL) {
@@ -287,13 +287,13 @@ static void on_connection(uv_stream_t* server, int status) {
   handle->state.prevbuf_pos = 0;
   handle->state.prevbuf_rem = 0;
 
-  r = uv_tcp_init(loop, (uv_tcp_t*)handle);
+  r = uv_tcp_init(loop, (uv_tcp_t*) handle);
   ASSERT(r == 0);
 
-  r = uv_accept(server, (uv_stream_t*)handle);
+  r = uv_accept(server, (uv_stream_t*) handle);
   ASSERT(r == 0);
 
-  r = uv_read_start((uv_stream_t*)handle, buf_alloc, after_read);
+  r = uv_read_start((uv_stream_t*) handle, buf_alloc, after_read);
   ASSERT(r == 0);
 }
 
@@ -318,7 +318,7 @@ static int dns_start(int port) {
     return 1;
   }
 
-  r = uv_listen((uv_stream_t*)&server, 128, on_connection);
+  r = uv_listen((uv_stream_t*) &server, 128, on_connection);
   if (r) {
     /* TODO: Error codes */
     fprintf(stderr, "Listen error\n");

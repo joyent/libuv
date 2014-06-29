@@ -61,7 +61,7 @@ TEST_IMPL(pipe_getsockname) {
 
   ASSERT(memcmp(buf, TEST_PIPENAME, len) == 0);
 
-  uv_close((uv_handle_t*)&server, close_cb);
+  uv_close((uv_handle_t*) &server, close_cb);
 
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
 
@@ -91,7 +91,7 @@ TEST_IMPL(pipe_getsockname_abstract) {
   sun.sun_family = AF_UNIX;
   memcpy(sun.sun_path, abstract_pipe, sizeof abstract_pipe);
 
-  r = bind(sock, (struct sockaddr*)&sun, sun_len);
+  r = bind(sock, (struct sockaddr*) &sun, sun_len);
   ASSERT(r == 0);
 
   r = uv_pipe_init(uv_default_loop(), &server, 0);
@@ -105,7 +105,7 @@ TEST_IMPL(pipe_getsockname_abstract) {
 
   ASSERT(memcmp(buf, abstract_pipe, sizeof abstract_pipe) == 0);
 
-  uv_close((uv_handle_t*)&server, close_cb);
+  uv_close((uv_handle_t*) &server, close_cb);
 
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
 

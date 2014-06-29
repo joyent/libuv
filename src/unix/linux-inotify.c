@@ -141,7 +141,7 @@ static void uv__inotify_read(uv_loop_t* loop,
 
     /* Now we have one or more inotify_event structs. */
     for (p = buf; p < buf + size; p += sizeof(*e) + e->len) {
-      e = (const struct uv__inotify_event*)p;
+      e = (const struct uv__inotify_event*) p;
 
       events = 0;
       if (e->mask & (UV__IN_ATTRIB|UV__IN_MODIFY))
@@ -169,7 +169,7 @@ static void uv__inotify_read(uv_loop_t* loop,
 
 
 int uv_fs_event_init(uv_loop_t* loop, uv_fs_event_t* handle) {
-  uv__handle_init(loop, (uv_handle_t*)handle, UV_FS_EVENT);
+  uv__handle_init(loop, (uv_handle_t*) handle, UV_FS_EVENT);
   return 0;
 }
 

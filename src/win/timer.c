@@ -216,7 +216,7 @@ DWORD uv_get_poll_timeout(uv_loop_t* loop) {
       /* Negative timeout values are not allowed */
       return 0;
     } else {
-      return (DWORD)delta;
+      return (DWORD) delta;
     }
   } else {
     /* No timers */

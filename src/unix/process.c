@@ -245,7 +245,7 @@ static int uv__process_open_stream(uv_stdio_container_t* container,
   uv__nonblock(pipefds[0], 1);
 
   if (container->data.stream->type == UV_NAMED_PIPE &&
-      ((uv_pipe_t*)container->data.stream)->ipc)
+      ((uv_pipe_t*) container->data.stream)->ipc)
     flags = UV_STREAM_READABLE | UV_STREAM_WRITABLE;
   else if (writable)
     flags = UV_STREAM_WRITABLE;
@@ -258,7 +258,7 @@ static int uv__process_open_stream(uv_stdio_container_t* container,
 
 static void uv__process_close_stream(uv_stdio_container_t* container) {
   if (!(container->flags & UV_CREATE_PIPE)) return;
-  uv__stream_close((uv_stream_t*)container->data.stream);
+  uv__stream_close((uv_stream_t*) container->data.stream);
 }
 
 
@@ -383,7 +383,7 @@ int uv_spawn(uv_loop_t* loop,
                               UV_PROCESS_WINDOWS_HIDE |
                               UV_PROCESS_WINDOWS_VERBATIM_ARGUMENTS)));
 
-  uv__handle_init(loop, (uv_handle_t*)process, UV_PROCESS);
+  uv__handle_init(loop, (uv_handle_t*) process, UV_PROCESS);
   QUEUE_INIT(&process->queue);
 
   stdio_count = options->stdio_count;

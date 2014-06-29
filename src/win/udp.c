@@ -68,15 +68,15 @@ static int uv_udp_set_socket(uv_loop_t* loop, uv_udp_t* handle, SOCKET socket,
   }
 
   /* Make the socket non-inheritable */
-  if (!SetHandleInformation((HANDLE)socket, HANDLE_FLAG_INHERIT, 0)) {
+  if (!SetHandleInformation((HANDLE) socket, HANDLE_FLAG_INHERIT, 0)) {
     return GetLastError();
   }
 
   /* Associate it with the I/O completion port. */
   /* Use uv_handle_t pointer as completion key. */
-  if (CreateIoCompletionPort((HANDLE)socket,
+  if (CreateIoCompletionPort((HANDLE) socket,
                              loop->iocp,
-                             (ULONG_PTR)socket,
+                             (ULONG_PTR) socket,
                              0) == NULL) {
     return GetLastError();
   }
@@ -97,7 +97,7 @@ static int uv_udp_set_socket(uv_loop_t* loop, uv_udp_t* handle, SOCKET socket,
     }
 
     if (info.ProtocolChain.ChainLen == 1) {
-      if (pSetFileCompletionNotificationModes((HANDLE)socket,
+      if (pSetFileCompletionNotificationModes((HANDLE) socket,
           FILE_SKIP_SET_EVENT_ON_HANDLE |
           FILE_SKIP_COMPLETION_PORT_ON_SUCCESS)) {
         handle->flags |= UV_HANDLE_SYNC_BYPASS_IOCP;
@@ -383,7 +383,7 @@ static int uv__send(uv_udp_send_t* req,
   memset(&req->overlapped, 0, sizeof(req->overlapped));
 
   result = WSASendTo(handle->socket,
-                     (WSABUF*)bufs,
+                     (WSABUF*) bufs,
                      nbufs,
                      &bytes,
                      0,
@@ -397,7 +397,7 @@ static int uv__send(uv_udp_send_t* req,
     req->queued_bytes = 0;
     handle->reqs_pending++;
     REGISTER_HANDLE_REQ(loop, handle, req);
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   } else if (UV_SUCCEEDED_WITH_IOCP(result == 0)) {
     /* Request queued by the kernel. */
     req->queued_bytes = uv_count_bufs(bufs, nbufs);
@@ -475,7 +475,7 @@ void uv_process_udp_recv_req(uv_loop_t* loop, uv_udp_t* handle,
     flags = 0;
 
     if (WSARecvFrom(handle->socket,
-                    (WSABUF*)&buf,
+                    (WSABUF*) &buf,
                     1,
                     &bytes,
                     &flags,

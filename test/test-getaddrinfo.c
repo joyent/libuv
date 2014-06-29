@@ -61,7 +61,7 @@ static void getaddrinfo_cuncurrent_cb(uv_getaddrinfo_t* handle,
                                       int status,
                                       struct addrinfo* res) {
   int i;
-  int* data = (int*)handle->data;
+  int* data = (int*) handle->data;
 
   for (i = 0; i < CONCURRENT_COUNT; i++) {
     if (&getaddrinfo_handles[i] == handle) {
@@ -99,7 +99,7 @@ TEST_IMPL(getaddrinfo_fail) {
 
 TEST_IMPL(getaddrinfo_basic) {
   int r;
-  getaddrinfo_handle = (uv_getaddrinfo_t*)malloc(sizeof(uv_getaddrinfo_t));
+  getaddrinfo_handle = (uv_getaddrinfo_t*) malloc(sizeof(uv_getaddrinfo_t));
 
   r = uv_getaddrinfo(uv_default_loop(),
                      getaddrinfo_handle,
@@ -125,7 +125,7 @@ TEST_IMPL(getaddrinfo_concurrent) {
   for (i = 0; i < CONCURRENT_COUNT; i++) {
     callback_counts[i] = 0;
 
-    data = (int*)malloc(sizeof(int));
+    data = (int*) malloc(sizeof(int));
     ASSERT(data != NULL);
     *data = i;
     getaddrinfo_handles[i].data = data;

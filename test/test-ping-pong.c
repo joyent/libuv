@@ -55,7 +55,7 @@ static void alloc_cb(uv_handle_t* handle, size_t size, uv_buf_t* buf) {
 
 
 static void pinger_on_close(uv_handle_t* handle) {
-  pinger_t* pinger = (pinger_t*)handle->data;
+  pinger_t* pinger = (pinger_t*) handle->data;
 
   ASSERT(NUM_PINGS == pinger->pongs);
 
@@ -96,7 +96,7 @@ static void pinger_read_cb(uv_stream_t* stream,
   ssize_t i;
   pinger_t* pinger;
 
-  pinger = (pinger_t*)stream->data;
+  pinger = (pinger_t*) stream->data;
 
   if (nread < 0) {
     ASSERT(nread == UV_EOF);
@@ -133,7 +133,7 @@ static void pinger_read_cb(uv_stream_t* stream,
 
 
 static void pinger_on_connect(uv_connect_t *req, int status) {
-  pinger_t *pinger = (pinger_t*)req->handle->data;
+  pinger_t *pinger = (pinger_t*) req->handle->data;
 
   pinger_on_connect_count++;
 
@@ -213,7 +213,7 @@ static void pipe_pinger_new(void) {
   int r;
   pinger_t *pinger;
 
-  pinger = (pinger_t*)malloc(sizeof(*pinger));
+  pinger = (pinger_t*) malloc(sizeof(*pinger));
   ASSERT(pinger != NULL);
   pinger->state = 0;
   pinger->pongs = 0;

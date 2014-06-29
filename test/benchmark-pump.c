@@ -80,8 +80,8 @@ static uv_timer_t timer_handle;
 
 
 static double gbit(int64_t bytes, int64_t passed_ms) {
-  double gbits = ((double)bytes / (1024 * 1024 * 1024)) * 8;
-  return gbits / ((double)passed_ms / 1000);
+  double gbits = ((double) bytes / (1024 * 1024 * 1024)) * 8;
+  return gbits / ((double) passed_ms / 1000);
 }
 
 
@@ -145,7 +145,7 @@ static void read_sockets_close_cb(uv_handle_t* handle) {
    */
   if (uv_now(loop) - start_time > 1000 && read_sockets == 0) {
     read_show_stats();
-    uv_close((uv_handle_t*)server, NULL);
+    uv_close((uv_handle_t*) server, NULL);
   }
 }
 
@@ -173,7 +173,7 @@ static void read_cb(uv_stream_t* stream, ssize_t bytes, const uv_buf_t* buf) {
   }
 
   if (bytes < 0) {
-    uv_close((uv_handle_t*)stream, read_sockets_close_cb);
+    uv_close((uv_handle_t*) stream, read_sockets_close_cb);
     return;
   }
 
@@ -276,12 +276,12 @@ static void connection_cb(uv_stream_t* s, int status) {
   ASSERT(status == 0);
 
   if (type == TCP) {
-    stream = (uv_stream_t*)malloc(sizeof(uv_tcp_t));
-    r = uv_tcp_init(loop, (uv_tcp_t*)stream);
+    stream = (uv_stream_t*) malloc(sizeof(uv_tcp_t));
+    r = uv_tcp_init(loop, (uv_tcp_t*) stream);
     ASSERT(r == 0);
   } else {
-    stream = (uv_stream_t*)malloc(sizeof(uv_pipe_t));
-    r = uv_pipe_init(loop, (uv_pipe_t*)stream, 0);
+    stream = (uv_stream_t*) malloc(sizeof(uv_pipe_t));
+    r = uv_pipe_init(loop, (uv_pipe_t*) stream, 0);
     ASSERT(r == 0);
   }
 
@@ -376,12 +376,12 @@ HELPER_IMPL(tcp_pump_server) {
   ASSERT(0 == uv_ip4_addr("0.0.0.0", TEST_PORT, &listen_addr));
 
   /* Server */
-  server = (uv_stream_t*)&tcpServer;
+  server = (uv_stream_t*) &tcpServer;
   r = uv_tcp_init(loop, &tcpServer);
   ASSERT(r == 0);
   r = uv_tcp_bind(&tcpServer, (const struct sockaddr*) &listen_addr, 0);
   ASSERT(r == 0);
-  r = uv_listen((uv_stream_t*)&tcpServer, MAX_WRITE_HANDLES, connection_cb);
+  r = uv_listen((uv_stream_t*) &tcpServer, MAX_WRITE_HANDLES, connection_cb);
   ASSERT(r == 0);
 
   uv_run(loop, UV_RUN_DEFAULT);
@@ -397,12 +397,12 @@ HELPER_IMPL(pipe_pump_server) {
   loop = uv_default_loop();
 
   /* Server */
-  server = (uv_stream_t*)&pipeServer;
+  server = (uv_stream_t*) &pipeServer;
   r = uv_pipe_init(loop, &pipeServer, 0);
   ASSERT(r == 0);
   r = uv_pipe_bind(&pipeServer, TEST_PIPENAME);
   ASSERT(r == 0);
-  r = uv_listen((uv_stream_t*)&pipeServer, MAX_WRITE_HANDLES, connection_cb);
+  r = uv_listen((uv_stream_t*) &pipeServer, MAX_WRITE_HANDLES, connection_cb);
   ASSERT(r == 0);
 
   uv_run(loop, UV_RUN_DEFAULT);

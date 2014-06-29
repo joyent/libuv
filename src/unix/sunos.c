@@ -384,7 +384,7 @@ static void uv__fs_event_read(uv_loop_t* loop,
 
 
 int uv_fs_event_init(uv_loop_t* loop, uv_fs_event_t* handle) {
-  uv__handle_init(loop, (uv_handle_t*)handle, UV_FS_EVENT);
+  uv__handle_init(loop, (uv_handle_t*) handle, UV_FS_EVENT);
   return 0;
 }
 
@@ -509,7 +509,7 @@ int uv_resident_set_memory(size_t* rss) {
   /* FIXME(bnoordhuis) Handle EINTR. */
   err = -EINVAL;
   if (read(fd, &psinfo, sizeof(psinfo)) == sizeof(psinfo)) {
-    *rss = (size_t)psinfo.pr_rssize * 1024;
+    *rss = (size_t) psinfo.pr_rssize * 1024;
     err = 0;
   }
   uv__close(fd);

@@ -58,10 +58,10 @@ static void timer_cb(uv_timer_t* handle) {
   ASSERT(connect_cb_calls == 1);
 
   /* Close the tcp handle. */
-  uv_close((uv_handle_t*)&tcp, on_close);
+  uv_close((uv_handle_t*) &tcp, on_close);
 
   /* Close the timer. */
-  uv_close((uv_handle_t*)handle, timer_close_cb);
+  uv_close((uv_handle_t*) handle, timer_close_cb);
 }
 
 
@@ -71,7 +71,7 @@ static void on_connect_with_close(uv_connect_t *req, int status) {
   connect_cb_calls++;
 
   ASSERT(close_cb_calls == 0);
-  uv_close((uv_handle_t*)req->handle, on_close);
+  uv_close((uv_handle_t*) req->handle, on_close);
 }
 
 

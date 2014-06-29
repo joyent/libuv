@@ -35,7 +35,7 @@ static void uv__getnameinfo_work(struct uv__work* w) {
   int ret = 0;
 
   req = container_of(w, uv_getnameinfo_t, work_req);
-  ret = GetNameInfoW((struct sockaddr*)&req->storage,
+  ret = GetNameInfoW((struct sockaddr*) &req->storage,
                      sizeof(req->storage),
                      host,
                      sizeof(host),
@@ -114,7 +114,7 @@ int uv_getnameinfo(uv_loop_t* loop,
     return UV_EINVAL;
   }
 
-  uv_req_init(loop, (uv_req_t*)req);
+  uv_req_init(loop, (uv_req_t*) req);
   uv__req_register(loop, req);
 
   req->getnameinfo_cb = getnameinfo_cb;

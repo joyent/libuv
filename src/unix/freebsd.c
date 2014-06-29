@@ -229,8 +229,8 @@ int uv_uptime(double* uptime) {
 
 
 int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
-  unsigned int ticks = (unsigned int)sysconf(_SC_CLK_TCK),
-               multiplier = ((uint64_t)1000L / ticks), cpuspeed, maxcpus,
+  unsigned int ticks = (unsigned int) sysconf(_SC_CLK_TCK),
+               multiplier = ((uint64_t) 1000L / ticks), cpuspeed, maxcpus,
                cur = 0;
   uv_cpu_info_t* cpu_info;
   const char* maxcpus_key;

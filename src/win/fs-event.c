@@ -57,7 +57,7 @@ static void uv_fs_event_queue_readdirchanges(uv_loop_t* loop,
                              NULL)) {
     /* Make this req pending reporting an error. */
     SET_REQ_ERROR(&handle->req, GetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)&handle->req);
+    uv_insert_pending_req(loop, (uv_req_t*) &handle->req);
   }
 
   handle->req_pending = 1;
@@ -72,7 +72,7 @@ static int uv_split_path(const WCHAR* filename, WCHAR** dir,
 
   if (i == 0) {
     if (dir) {
-      *dir = (WCHAR*)malloc((MAX_PATH + 1) * sizeof(WCHAR));
+      *dir = (WCHAR*) malloc((MAX_PATH + 1) * sizeof(WCHAR));
       if (!*dir) {
         uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
       }
@@ -87,7 +87,7 @@ static int uv_split_path(const WCHAR* filename, WCHAR** dir,
     *file = wcsdup(filename);
   } else {
     if (dir) {
-      *dir = (WCHAR*)malloc((i + 1) * sizeof(WCHAR));
+      *dir = (WCHAR*) malloc((i + 1) * sizeof(WCHAR));
       if (!*dir) {
         uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
       }
@@ -95,7 +95,7 @@ static int uv_split_path(const WCHAR* filename, WCHAR** dir,
       (*dir)[i] = L'\0';
     }
 
-    *file = (WCHAR*)malloc((len - i) * sizeof(WCHAR));
+    *file = (WCHAR*) malloc((len - i) * sizeof(WCHAR));
     if (!*file) {
       uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
     }
@@ -116,7 +116,7 @@ int uv_fs_event_init(uv_loop_t* loop, uv_fs_event_t* handle) {
   handle->short_filew = NULL;
   handle->dirw = NULL;
 
-  uv_req_init(loop, (uv_req_t*)&handle->req);
+  uv_req_init(loop, (uv_req_t*) &handle->req);
   handle->req.type = UV_FS_EVENT_REQ;
   handle->req.data = handle;
 
@@ -146,7 +146,7 @@ int uv_fs_event_start(uv_fs_event_t* handle,
 
   /* Convert name to UTF16. */
   name_size = uv_utf8_to_utf16(path, NULL, 0) * sizeof(WCHAR);
-  pathw = (WCHAR*)malloc(name_size);
+  pathw = (WCHAR*) malloc(name_size);
   if (!pathw) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
@@ -218,14 +218,14 @@ int uv_fs_event_start(uv_fs_event_t* handle,
 
   if (CreateIoCompletionPort(handle->dir_handle,
                              handle->loop->iocp,
-                             (ULONG_PTR)handle,
+                             (ULONG_PTR) handle,
                              0) == NULL) {
     last_error = GetLastError();
     goto error;
   }
 
   if (!handle->buffer) {
-    handle->buffer = (char*)_aligned_malloc(uv_directory_watcher_buffer_size,
+    handle->buffer = (char*) _aligned_malloc(uv_directory_watcher_buffer_size,
                                             sizeof(DWORD));
   }
   if (!handle->buffer) {
@@ -351,7 +351,7 @@ void uv_process_fs_event_req(uv_loop_t* loop, uv_req_t* req,
   if (REQ_SUCCESS(req)) {
     if (req->overlapped.InternalHigh > 0) {
       do {
-        file_info = (FILE_NOTIFY_INFORMATION*)((char*)file_info + offset);
+        file_info = (FILE_NOTIFY_INFORMATION*)((char*) file_info + offset);
         assert(!filename);
         assert(!long_filenamew);
 
@@ -377,7 +377,7 @@ void uv_process_fs_event_req(uv_loop_t* loop, uv_req_t* req,
               size = wcslen(handle->dirw) +
                 file_info->FileNameLength / sizeof(WCHAR) + 2;
 
-              filenamew = (WCHAR*)malloc(size * sizeof(WCHAR));
+              filenamew = (WCHAR*) malloc(size * sizeof(WCHAR));
               if (!filenamew) {
                 uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
               }
@@ -392,7 +392,7 @@ void uv_process_fs_event_req(uv_loop_t* loop, uv_req_t* req,
               size = GetLongPathNameW(filenamew, NULL, 0);
 
               if (size) {
-                long_filenamew = (WCHAR*)malloc(size * sizeof(WCHAR));
+                long_filenamew = (WCHAR*) malloc(size * sizeof(WCHAR));
                 if (!long_filenamew) {
                   uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
                 }
@@ -446,7 +446,7 @@ void uv_process_fs_event_req(uv_loop_t* loop, uv_req_t* req,
                                     NULL,
                                     0);
             if (size) {
-              filename = (char*)malloc(size + 1);
+              filename = (char*) malloc(size + 1);
               if (!filename) {
                 uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
               }
@@ -496,7 +496,7 @@ void uv_process_fs_event_req(uv_loop_t* loop, uv_req_t* req,
   if (!(handle->flags & UV__HANDLE_CLOSING)) {
     uv_fs_event_queue_readdirchanges(loop, handle);
   } else {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 }
 
@@ -507,7 +507,7 @@ void uv_fs_event_close(uv_loop_t* loop, uv_fs_event_t* handle) {
   uv__handle_closing(handle);
 
   if (!handle->req_pending) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 
 }

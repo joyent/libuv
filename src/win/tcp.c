@@ -49,7 +49,7 @@ static int uv__tcp_nodelay(uv_tcp_t* handle, SOCKET socket, int enable) {
   if (setsockopt(socket,
                  IPPROTO_TCP,
                  TCP_NODELAY,
-                 (const char*)&enable,
+                 (const char*) &enable,
                  sizeof enable) == -1) {
     return WSAGetLastError();
   }
@@ -61,7 +61,7 @@ static int uv__tcp_keepalive(uv_tcp_t* handle, SOCKET socket, int enable, unsign
   if (setsockopt(socket,
                  SOL_SOCKET,
                  SO_KEEPALIVE,
-                 (const char*)&enable,
+                 (const char*) &enable,
                  sizeof enable) == -1) {
     return WSAGetLastError();
   }
@@ -69,7 +69,7 @@ static int uv__tcp_keepalive(uv_tcp_t* handle, SOCKET socket, int enable, unsign
   if (enable && setsockopt(socket,
                            IPPROTO_TCP,
                            TCP_KEEPALIVE,
-                           (const char*)&delay,
+                           (const char*) &delay,
                            sizeof delay) == -1) {
     return WSAGetLastError();
   }
@@ -93,9 +93,9 @@ static int uv_tcp_set_socket(uv_loop_t* loop, uv_tcp_t* handle,
 
   /* Associate it with the I/O completion port. */
   /* Use uv_handle_t pointer as completion key. */
-  if (CreateIoCompletionPort((HANDLE)socket,
+  if (CreateIoCompletionPort((HANDLE) socket,
                              loop->iocp,
-                             (ULONG_PTR)socket,
+                             (ULONG_PTR) socket,
                              0) == NULL) {
     if (imported) {
       handle->flags |= UV_HANDLE_EMULATE_IOCP;
@@ -280,7 +280,7 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
     setsockopt(handle->socket,
                IPPROTO_IPV6,
                IPV6_V6ONLY,
-               (const char*)&on,
+               (const char*) &on,
                sizeof on);
   }
 #endif
@@ -310,7 +310,7 @@ static void CALLBACK post_completion(void* context, BOOLEAN timed_out) {
 
   req = (uv_req_t*) context;
   assert(req != NULL);
-  handle = (uv_tcp_t*)req->data;
+  handle = (uv_tcp_t*) req->data;
   assert(handle != NULL);
   assert(!timed_out);
 
@@ -329,7 +329,7 @@ static void CALLBACK post_write_completion(void* context, BOOLEAN timed_out) {
 
   req = (uv_write_t*) context;
   assert(req != NULL);
-  handle = (uv_tcp_t*)req->handle;
+  handle = (uv_tcp_t*) req->handle;
   assert(handle != NULL);
   assert(!timed_out);
 
@@ -363,7 +363,7 @@ static void uv_tcp_queue_accept(uv_tcp_t* handle, uv_tcp_accept_t* req) {
   accept_socket = socket(family, SOCK_STREAM, 0);
   if (accept_socket == INVALID_SOCKET) {
     SET_REQ_ERROR(req, WSAGetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
     handle->reqs_pending++;
     return;
   }
@@ -371,7 +371,7 @@ static void uv_tcp_queue_accept(uv_tcp_t* handle, uv_tcp_accept_t* req) {
   /* Make the socket non-inheritable */
   if (!SetHandleInformation((HANDLE) accept_socket, HANDLE_FLAG_INHERIT, 0)) {
     SET_REQ_ERROR(req, GetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
     handle->reqs_pending++;
     closesocket(accept_socket);
     return;
@@ -385,7 +385,7 @@ static void uv_tcp_queue_accept(uv_tcp_t* handle, uv_tcp_accept_t* req) {
 
   success = handle->func_acceptex(handle->socket,
                                   accept_socket,
-                                  (void*)req->accept_buffer,
+                                  (void*) req->accept_buffer,
                                   0,
                                   sizeof(struct sockaddr_storage),
                                   sizeof(struct sockaddr_storage),
@@ -396,7 +396,7 @@ static void uv_tcp_queue_accept(uv_tcp_t* handle, uv_tcp_accept_t* req) {
     /* Process the req without IOCP. */
     req->accept_socket = accept_socket;
     handle->reqs_pending++;
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
     req->accept_socket = accept_socket;
@@ -407,14 +407,14 @@ static void uv_tcp_queue_accept(uv_tcp_t* handle, uv_tcp_accept_t* req) {
           req->event_handle, post_completion, (void*) req,
           INFINITE, WT_EXECUTEINWAITTHREAD)) {
       SET_REQ_ERROR(req, GetLastError());
-      uv_insert_pending_req(loop, (uv_req_t*)req);
+      uv_insert_pending_req(loop, (uv_req_t*) req);
       handle->reqs_pending++;
       return;
     }
   } else {
     /* Make this req pending reporting an error. */
     SET_REQ_ERROR(req, WSAGetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
     handle->reqs_pending++;
     /* Destroy the preallocated client socket. */
     closesocket(accept_socket);
@@ -467,7 +467,7 @@ static void uv_tcp_queue_read(uv_loop_t* loop, uv_tcp_t* handle) {
 
   flags = 0;
   result = WSARecv(handle->socket,
-                   (WSABUF*)&buf,
+                   (WSABUF*) &buf,
                    1,
                    &bytes,
                    &flags,
@@ -479,7 +479,7 @@ static void uv_tcp_queue_read(uv_loop_t* loop, uv_tcp_t* handle) {
     handle->flags |= UV_HANDLE_READ_PENDING;
     req->overlapped.InternalHigh = bytes;
     handle->reqs_pending++;
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   } else if (UV_SUCCEEDED_WITH_IOCP(result == 0)) {
     /* The req will be processed with IOCP. */
     handle->flags |= UV_HANDLE_READ_PENDING;
@@ -490,12 +490,12 @@ static void uv_tcp_queue_read(uv_loop_t* loop, uv_tcp_t* handle) {
           req->event_handle, post_completion, (void*) req,
           INFINITE, WT_EXECUTEINWAITTHREAD)) {
       SET_REQ_ERROR(req, GetLastError());
-      uv_insert_pending_req(loop, (uv_req_t*)req);
+      uv_insert_pending_req(loop, (uv_req_t*) req);
     }
   } else {
     /* Make this req pending reporting an error. */
     SET_REQ_ERROR(req, WSAGetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
     handle->reqs_pending++;
   }
 }
@@ -557,7 +557,7 @@ int uv_tcp_listen(uv_tcp_t* handle, int backlog, uv_connection_cb cb) {
 
     for (i = 0; i < simultaneous_accepts; i++) {
       req = &handle->accept_reqs[i];
-      uv_req_init(loop, (uv_req_t*)req);
+      uv_req_init(loop, (uv_req_t*) req);
       req->type = UV_ACCEPT;
       req->accept_socket = INVALID_SOCKET;
       req->data = handle;
@@ -740,7 +740,7 @@ static int uv_tcp_try_connect(uv_connect_t* req,
     /* Process the req without IOCP. */
     handle->reqs_pending++;
     REGISTER_HANDLE_REQ(loop, handle, req);
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
     handle->reqs_pending++;
@@ -849,7 +849,7 @@ int uv_tcp_write(uv_loop_t* loop,
           req->event_handle, post_write_completion, (void*) req,
           INFINITE, WT_EXECUTEINWAITTHREAD | WT_EXECUTEONLYONCE)) {
       SET_REQ_ERROR(req, GetLastError());
-      uv_insert_pending_req(loop, (uv_req_t*)req);
+      uv_insert_pending_req(loop, (uv_req_t*) req);
     }
   } else {
     /* Send failed due to an error. */
@@ -887,7 +887,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
         err = WSAECONNRESET;
       }
 
-      handle->read_cb((uv_stream_t*)handle,
+      handle->read_cb((uv_stream_t*) handle,
                       uv_translate_sys_error(err),
                       &buf);
     }
@@ -896,7 +896,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
       /* The read was done with a non-zero buffer length. */
       if (req->overlapped.InternalHigh > 0) {
         /* Successful read */
-        handle->read_cb((uv_stream_t*)handle,
+        handle->read_cb((uv_stream_t*) handle,
                         req->overlapped.InternalHigh,
                         &handle->read_buffer);
         /* Read again only if bytes == buf.len */
@@ -913,7 +913,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
 
         buf.base = 0;
         buf.len = 0;
-        handle->read_cb((uv_stream_t*)handle, UV_EOF, &handle->read_buffer);
+        handle->read_cb((uv_stream_t*) handle, UV_EOF, &handle->read_buffer);
         goto done;
       }
     }
@@ -929,7 +929,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
 
       flags = 0;
       if (WSARecv(handle->socket,
-                  (WSABUF*)&buf,
+                  (WSABUF*) &buf,
                   1,
                   &bytes,
                   &flags,
@@ -937,7 +937,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
                   NULL) != SOCKET_ERROR) {
         if (bytes > 0) {
           /* Successful read */
-          handle->read_cb((uv_stream_t*)handle, bytes, &buf);
+          handle->read_cb((uv_stream_t*) handle, bytes, &buf);
           /* Read again only if bytes == buf.len */
           if (bytes < buf.len) {
             break;
@@ -947,14 +947,14 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
           handle->flags &= ~(UV_HANDLE_READING | UV_HANDLE_READABLE);
           DECREASE_ACTIVE_COUNT(loop, handle);
 
-          handle->read_cb((uv_stream_t*)handle, UV_EOF, &buf);
+          handle->read_cb((uv_stream_t*) handle, UV_EOF, &buf);
           break;
         }
       } else {
         err = WSAGetLastError();
         if (err == WSAEWOULDBLOCK) {
           /* Read buffer was completely empty, report a 0-byte read. */
-          handle->read_cb((uv_stream_t*)handle, 0, &buf);
+          handle->read_cb((uv_stream_t*) handle, 0, &buf);
         } else {
           /* Ouch! serious error. */
           handle->flags &= ~UV_HANDLE_READING;
@@ -966,7 +966,7 @@ void uv_process_tcp_read_req(uv_loop_t* loop, uv_tcp_t* handle,
             err = WSAECONNRESET;
           }
 
-          handle->read_cb((uv_stream_t*)handle,
+          handle->read_cb((uv_stream_t*) handle,
                           uv_translate_sys_error(err),
                           &buf);
         }
@@ -1016,7 +1016,7 @@ void uv_process_tcp_write_req(uv_loop_t* loop, uv_tcp_t* handle,
   handle->write_reqs_pending--;
   if (handle->shutdown_req != NULL &&
       handle->write_reqs_pending == 0) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 
   DECREASE_PENDING_REQ_COUNT(handle);
@@ -1040,7 +1040,7 @@ void uv_process_tcp_accept_req(uv_loop_t* loop, uv_tcp_t* handle,
       DECREASE_ACTIVE_COUNT(loop, handle);
       if (handle->connection_cb) {
         err = GET_REQ_SOCK_ERROR(req);
-        handle->connection_cb((uv_stream_t*)handle,
+        handle->connection_cb((uv_stream_t*) handle,
                               uv_translate_sys_error(err));
       }
     }
@@ -1048,14 +1048,14 @@ void uv_process_tcp_accept_req(uv_loop_t* loop, uv_tcp_t* handle,
       setsockopt(req->accept_socket,
                   SOL_SOCKET,
                   SO_UPDATE_ACCEPT_CONTEXT,
-                  (char*)&handle->socket,
+                  (char*) &handle->socket,
                   sizeof(handle->socket)) == 0) {
     req->next_pending = handle->pending_accepts;
     handle->pending_accepts = req;
 
     /* Accept and SO_UPDATE_ACCEPT_CONTEXT were successful. */
     if (handle->connection_cb) {
-      handle->connection_cb((uv_stream_t*)handle, 0);
+      handle->connection_cb((uv_stream_t*) handle, 0);
     }
   } else {
     /* Error related to accepted socket is ignored because the server */
@@ -1087,7 +1087,7 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
                     SO_UPDATE_CONNECT_CONTEXT,
                     NULL,
                     0) == 0) {
-      uv_connection_init((uv_stream_t*)handle);
+      uv_connection_init((uv_stream_t*) handle);
       handle->flags |= UV_HANDLE_READABLE | UV_HANDLE_WRITABLE;
       loop->active_tcp_streams++;
     } else {
@@ -1134,7 +1134,7 @@ int uv_tcp_import(uv_tcp_t* tcp, WSAPROTOCOL_INFOW* socket_protocol_info,
   }
 
   if (tcp_connection) {
-    uv_connection_init((uv_stream_t*)tcp);
+    uv_connection_init((uv_stream_t*) tcp);
     tcp->flags |= UV_HANDLE_READABLE | UV_HANDLE_WRITABLE;
   }
 
@@ -1358,7 +1358,7 @@ void uv_tcp_close(uv_loop_t* loop, uv_tcp_t* tcp) {
   uv__handle_closing(tcp);
 
   if (tcp->reqs_pending == 0) {
-    uv_want_endgame(tcp->loop, (uv_handle_t*)tcp);
+    uv_want_endgame(tcp->loop, (uv_handle_t*) tcp);
   }
 }
 

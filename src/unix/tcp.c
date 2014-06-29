@@ -29,7 +29,7 @@
 
 
 int uv_tcp_init(uv_loop_t* loop, uv_tcp_t* tcp) {
-  uv__stream_init(loop, (uv_stream_t*)tcp, UV_TCP);
+  uv__stream_init(loop, (uv_stream_t*) tcp, UV_TCP);
   return 0;
 }
 
@@ -156,7 +156,7 @@ int uv__tcp_connect(uv_connect_t* req,
 
 
 int uv_tcp_open(uv_tcp_t* handle, uv_os_sock_t sock) {
-  return uv__stream_open((uv_stream_t*)handle,
+  return uv__stream_open((uv_stream_t*) handle,
                          sock,
                          UV_STREAM_READABLE | UV_STREAM_WRITABLE);
 }
@@ -317,5 +317,5 @@ int uv_tcp_simultaneous_accepts(uv_tcp_t* handle, int enable) {
 
 
 void uv__tcp_close(uv_tcp_t* handle) {
-  uv__stream_close((uv_stream_t*)handle);
+  uv__stream_close((uv_stream_t*) handle);
 }

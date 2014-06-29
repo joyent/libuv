@@ -66,7 +66,7 @@ TEST_IMPL(udp_multicast_interface6) {
   ASSERT(r == 0);
 
   ASSERT(0 == uv_ip6_addr("::", 0, &baddr));
-  r = uv_udp_bind(&server, (const struct sockaddr*)&baddr, 0);
+  r = uv_udp_bind(&server, (const struct sockaddr*) &baddr, 0);
   ASSERT(r == 0);
 
 #if defined(__APPLE__)
@@ -82,7 +82,7 @@ TEST_IMPL(udp_multicast_interface6) {
                   &server,
                   &buf,
                   1,
-                  (const struct sockaddr*)&addr,
+                  (const struct sockaddr*) &addr,
                   sv_send_cb);
   ASSERT(r == 0);
 

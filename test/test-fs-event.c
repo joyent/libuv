@@ -116,7 +116,7 @@ static void fs_event_cb_dir(uv_fs_event_t* handle, const char* filename,
   ASSERT(events == UV_RENAME);
   ASSERT(filename == NULL || strcmp(filename, "file1") == 0);
   ASSERT(0 == uv_fs_event_stop(handle));
-  uv_close((uv_handle_t*)handle, close_cb);
+  uv_close((uv_handle_t*) handle, close_cb);
 }
 
 static void fs_event_cb_dir_multi_file(uv_fs_event_t* handle,
@@ -190,7 +190,7 @@ static void fs_event_cb_file(uv_fs_event_t* handle, const char* filename,
   ASSERT(events == UV_CHANGE);
   ASSERT(filename == NULL || strcmp(filename, "file2") == 0);
   ASSERT(0 == uv_fs_event_stop(handle));
-  uv_close((uv_handle_t*)handle, close_cb);
+  uv_close((uv_handle_t*) handle, close_cb);
 }
 
 static void timer_cb_close_handle(uv_timer_t* timer) {
@@ -199,8 +199,8 @@ static void timer_cb_close_handle(uv_timer_t* timer) {
   ASSERT(timer != NULL);
   handle = timer->data;
 
-  uv_close((uv_handle_t*)timer, NULL);
-  uv_close((uv_handle_t*)handle, close_cb);
+  uv_close((uv_handle_t*) timer, NULL);
+  uv_close((uv_handle_t*) handle, close_cb);
 }
 
 static void fs_event_cb_file_current_dir(uv_fs_event_t* handle,
@@ -229,12 +229,12 @@ static void timer_cb_file(uv_timer_t* handle) {
     touch_file(handle->loop, "watch_dir/file1");
   } else {
     touch_file(handle->loop, "watch_dir/file2");
-    uv_close((uv_handle_t*)handle, close_cb);
+    uv_close((uv_handle_t*) handle, close_cb);
   }
 }
 
 static void timer_cb_touch(uv_timer_t* timer) {
-  uv_close((uv_handle_t*)timer, NULL);
+  uv_close((uv_handle_t*) timer, NULL);
   touch_file(timer->loop, "watch_file");
   timer_cb_touch_called++;
 }
@@ -401,7 +401,7 @@ TEST_IMPL(fs_event_no_callback_after_close) {
   ASSERT(r == 0);
 
 
-  uv_close((uv_handle_t*)&fs_event, close_cb);
+  uv_close((uv_handle_t*) &fs_event, close_cb);
   touch_file(loop, "watch_dir/file1");
   uv_run(loop, UV_RUN_DEFAULT);
 
@@ -434,7 +434,7 @@ TEST_IMPL(fs_event_no_callback_on_close) {
                         0);
   ASSERT(r == 0);
 
-  uv_close((uv_handle_t*)&fs_event, close_cb);
+  uv_close((uv_handle_t*) &fs_event, close_cb);
 
   uv_run(loop, UV_RUN_DEFAULT);
 
@@ -464,8 +464,8 @@ static void timer_cb(uv_timer_t* handle) {
   r = uv_fs_event_start(&fs_event, fs_event_fail, ".", 0);
   ASSERT(r == 0);
 
-  uv_close((uv_handle_t*)&fs_event, close_cb);
-  uv_close((uv_handle_t*)handle, close_cb);
+  uv_close((uv_handle_t*) &fs_event, close_cb);
+  uv_close((uv_handle_t*) handle, close_cb);
 }
 
 
@@ -508,7 +508,7 @@ TEST_IMPL(fs_event_close_with_pending_event) {
   /* Generate an fs event. */
   touch_file(loop, "watch_dir/file");
 
-  uv_close((uv_handle_t*)&fs_event, close_cb);
+  uv_close((uv_handle_t*) &fs_event, close_cb);
 
   uv_run(loop, UV_RUN_DEFAULT);
 

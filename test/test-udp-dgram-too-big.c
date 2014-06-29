@@ -51,7 +51,7 @@ static void send_cb(uv_udp_send_t* req, int status) {
 
   ASSERT(status == UV_EMSGSIZE);
 
-  uv_close((uv_handle_t*)req->handle, close_cb);
+  uv_close((uv_handle_t*) req->handle, close_cb);
   send_cb_called++;
 }
 
