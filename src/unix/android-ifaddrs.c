@@ -54,7 +54,7 @@ static int netlink_socket(void)
 
     memset(&l_addr, 0, sizeof(l_addr));
     l_addr.nl_family = AF_NETLINK;
-    if(bind(l_socket, (struct sockaddr *)&l_addr, sizeof(l_addr)) < 0)
+    if(bind(l_socket, (struct sockaddr *) &l_addr, sizeof(l_addr)) < 0)
     {
         close(l_socket);
         return -1;
@@ -73,8 +73,8 @@ static int netlink_send(int p_socket, int p_request)
 
     memset(l_buffer, 0, sizeof(l_buffer));
 
-    l_hdr = (struct nlmsghdr *)l_buffer;
-    l_msg = (struct rtgenmsg *)NLMSG_DATA(l_hdr);
+    l_hdr = (struct nlmsghdr *) l_buffer;
+    l_msg = (struct rtgenmsg *) NLMSG_DATA(l_hdr);
 
     l_hdr->nlmsg_len = NLMSG_LENGTH(sizeof(*l_msg));
     l_hdr->nlmsg_type = p_request;
@@ -85,7 +85,7 @@ static int netlink_send(int p_socket, int p_request)
 
     memset(&l_addr, 0, sizeof(l_addr));
     l_addr.nl_family = AF_NETLINK;
-    return (sendto(p_socket, l_hdr, l_hdr->nlmsg_len, 0, (struct sockaddr *)&l_addr, sizeof(l_addr)));
+    return (sendto(p_socket, l_hdr, l_hdr->nlmsg_len, 0, (struct sockaddr *) &l_addr, sizeof(l_addr)));
 }
 
 static int netlink_recv(int p_socket, void *p_buffer, size_t p_len)
@@ -100,7 +100,7 @@ static int netlink_recv(int p_socket, void *p_buffer, size_t p_len)
     for(;;)
     {
         int l_result;
-        l_msg.msg_name = (void *)&l_addr;
+        l_msg.msg_name = (void *) &l_addr;
         l_msg.msg_namelen = sizeof(l_addr);
         l_msg.msg_iov = &l_iov;
         l_msg.msg_iovlen = 1;
@@ -154,9 +154,9 @@ static struct nlmsghdr *getNetlinkResponse(int p_socket, int *p_size, int *p_don
         {
             pid_t l_pid = getpid();
             struct nlmsghdr *l_hdr;
-            for(l_hdr = (struct nlmsghdr *)l_buffer; NLMSG_OK(l_hdr, (unsigned int)l_read); l_hdr = (struct nlmsghdr *)NLMSG_NEXT(l_hdr, l_read))
+            for(l_hdr = (struct nlmsghdr *) l_buffer; NLMSG_OK(l_hdr, (unsigned int) l_read); l_hdr = (struct nlmsghdr *) NLMSG_NEXT(l_hdr, l_read))
             {
-                if((pid_t)l_hdr->nlmsg_pid != l_pid || (int)l_hdr->nlmsg_seq != p_socket)
+                if((pid_t) l_hdr->nlmsg_pid != l_pid || (int) l_hdr->nlmsg_seq != p_socket)
                 {
                     continue;
                 }
@@ -278,14 +278,14 @@ static void makeSockaddr(sa_family_t p_family, struct sockaddr *p_dest, void *p_
     switch(p_family)
     {
         case AF_INET:
-            memcpy(&((struct sockaddr_in*)p_dest)->sin_addr, p_data, p_size);
+            memcpy(&((struct sockaddr_in*) p_dest)->sin_addr, p_data, p_size);
             break;
         case AF_INET6:
-            memcpy(&((struct sockaddr_in6*)p_dest)->sin6_addr, p_data, p_size);
+            memcpy(&((struct sockaddr_in6*) p_dest)->sin6_addr, p_data, p_size);
             break;
         case AF_PACKET:
-            memcpy(((struct sockaddr_ll*)p_dest)->sll_addr, p_data, p_size);
-            ((struct sockaddr_ll*)p_dest)->sll_halen = p_size;
+            memcpy(((struct sockaddr_ll*) p_dest)->sll_addr, p_data, p_size);
+            ((struct sockaddr_ll*) p_dest)->sll_halen = p_size;
             break;
         default:
             memcpy(p_dest->sa_data, p_data, p_size);
@@ -320,7 +320,7 @@ static int interpretLink(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList)
     char *l_addr;
     char *l_data;
 
-    struct ifinfomsg *l_info = (struct ifinfomsg *)NLMSG_DATA(p_hdr);
+    struct ifinfomsg *l_info = (struct ifinfomsg *) NLMSG_DATA(p_hdr);
 
     size_t l_nameSize = 0;
     size_t l_addrSize = 0;
@@ -356,7 +356,7 @@ static int interpretLink(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList)
     memset(l_entry, 0, sizeof(struct ifaddrs));
     l_entry->ifa_name = "";
 
-    l_index = ((char *)l_entry) + sizeof(struct ifaddrs);
+    l_index = ((char *) l_entry) + sizeof(struct ifaddrs);
     l_name = l_index + sizeof(int);
     l_addr = l_name + l_nameSize;
     l_data = l_addr + l_addrSize;
@@ -379,16 +379,16 @@ static int interpretLink(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList)
             case IFLA_BROADCAST:
             {
                 size_t l_addrLen = calcAddrLen(AF_PACKET, l_rtaDataSize);
-                makeSockaddr(AF_PACKET, (struct sockaddr *)l_addr, l_rtaData, l_rtaDataSize);
-                ((struct sockaddr_ll *)l_addr)->sll_ifindex = l_info->ifi_index;
-                ((struct sockaddr_ll *)l_addr)->sll_hatype = l_info->ifi_type;
+                makeSockaddr(AF_PACKET, (struct sockaddr *) l_addr, l_rtaData, l_rtaDataSize);
+                ((struct sockaddr_ll *) l_addr)->sll_ifindex = l_info->ifi_index;
+                ((struct sockaddr_ll *) l_addr)->sll_hatype = l_info->ifi_type;
                 if(l_rta->rta_type == IFLA_ADDRESS)
                 {
-                    l_entry->ifa_addr = (struct sockaddr *)l_addr;
+                    l_entry->ifa_addr = (struct sockaddr *) l_addr;
                 }
                 else
                 {
-                    l_entry->ifa_broadaddr = (struct sockaddr *)l_addr;
+                    l_entry->ifa_broadaddr = (struct sockaddr *) l_addr;
                 }
                 l_addr += NLMSG_ALIGN(l_addrLen);
                 break;
@@ -417,7 +417,7 @@ static struct ifaddrs *findInterface(int p_index, struct ifaddrs **p_links, int 
     struct ifaddrs *l_cur = *p_links;
     while(l_cur && l_num < p_numLinks)
     {
-        char *l_indexPtr = ((char *)l_cur) + sizeof(struct ifaddrs);
+        char *l_indexPtr = ((char *) l_cur) + sizeof(struct ifaddrs);
         int l_index;
         memcpy(&l_index, l_indexPtr, sizeof(int));
         if(l_index == p_index)
@@ -433,7 +433,7 @@ static struct ifaddrs *findInterface(int p_index, struct ifaddrs **p_links, int 
 
 static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, int p_numLinks)
 {
-    struct ifaddrmsg *l_info = (struct ifaddrmsg *)NLMSG_DATA(p_hdr);
+    struct ifaddrmsg *l_info = (struct ifaddrmsg *) NLMSG_DATA(p_hdr);
     struct ifaddrs *l_interface = findInterface(l_info->ifa_index, p_resultList, p_numLinks);
 
     size_t l_nameSize = 0;
@@ -485,7 +485,7 @@ static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, 
     memset(l_entry, 0, sizeof(struct ifaddrs));
     l_entry->ifa_name = (l_interface ? l_interface->ifa_name : "");
 
-    l_name = ((char *)l_entry) + sizeof(struct ifaddrs);
+    l_name = ((char *) l_entry) + sizeof(struct ifaddrs);
     l_addr = l_name + l_nameSize;
 
     l_entry->ifa_flags = l_info->ifa_flags;
@@ -506,12 +506,12 @@ static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, 
             case IFA_LOCAL:
             {
                 size_t l_addrLen = calcAddrLen(l_info->ifa_family, l_rtaDataSize);
-                makeSockaddr(l_info->ifa_family, (struct sockaddr *)l_addr, l_rtaData, l_rtaDataSize);
+                makeSockaddr(l_info->ifa_family, (struct sockaddr *) l_addr, l_rtaData, l_rtaDataSize);
                 if(l_info->ifa_family == AF_INET6)
                 {
-                    if(IN6_IS_ADDR_LINKLOCAL((struct in6_addr *)l_rtaData) || IN6_IS_ADDR_MC_LINKLOCAL((struct in6_addr *)l_rtaData))
+                    if(IN6_IS_ADDR_LINKLOCAL((struct in6_addr *) l_rtaData) || IN6_IS_ADDR_MC_LINKLOCAL((struct in6_addr *) l_rtaData))
                     {
-                        ((struct sockaddr_in6 *)l_addr)->sin6_scope_id = l_info->ifa_index;
+                        ((struct sockaddr_in6 *) l_addr)->sin6_scope_id = l_info->ifa_index;
                     }
                 }
 
@@ -522,11 +522,11 @@ static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, 
                 {
                     if(l_entry->ifa_addr)
                     {
-                        l_entry->ifa_dstaddr = (struct sockaddr *)l_addr;
+                        l_entry->ifa_dstaddr = (struct sockaddr *) l_addr;
                     }
                     else
                     {
-                        l_entry->ifa_addr = (struct sockaddr *)l_addr;
+                        l_entry->ifa_addr = (struct sockaddr *) l_addr;
                     }
                 }
                 else if(l_rta->rta_type == IFA_LOCAL)
@@ -535,11 +535,11 @@ static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, 
                     {
                         l_entry->ifa_dstaddr = l_entry->ifa_addr;
                     }
-                    l_entry->ifa_addr = (struct sockaddr *)l_addr;
+                    l_entry->ifa_addr = (struct sockaddr *) l_addr;
                 }
                 else
                 {
-                    l_entry->ifa_broadaddr = (struct sockaddr *)l_addr;
+                    l_entry->ifa_broadaddr = (struct sockaddr *) l_addr;
                 }
                 l_addr += NLMSG_ALIGN(l_addrLen);
                 break;
@@ -569,8 +569,8 @@ static int interpretAddr(struct nlmsghdr *p_hdr, struct ifaddrs **p_resultList, 
             l_mask[i] = 0xff << (8 - (l_prefix % 8));
         }
 
-        makeSockaddr(l_entry->ifa_addr->sa_family, (struct sockaddr *)l_addr, l_mask, l_maxPrefix / 8);
-        l_entry->ifa_netmask = (struct sockaddr *)l_addr;
+        makeSockaddr(l_entry->ifa_addr->sa_family, (struct sockaddr *) l_addr, l_mask, l_maxPrefix / 8);
+        l_entry->ifa_netmask = (struct sockaddr *) l_addr;
     }
 
     addToEnd(p_resultList, l_entry);
@@ -588,7 +588,7 @@ static int interpretLinks(int p_socket, NetlinkList *p_netlinkList, struct ifadd
         struct nlmsghdr *l_hdr;
         for(l_hdr = p_netlinkList->m_data; NLMSG_OK(l_hdr, l_nlsize); l_hdr = NLMSG_NEXT(l_hdr, l_nlsize))
         {
-            if((pid_t)l_hdr->nlmsg_pid != l_pid || (int)l_hdr->nlmsg_seq != p_socket)
+            if((pid_t) l_hdr->nlmsg_pid != l_pid || (int) l_hdr->nlmsg_seq != p_socket)
             {
                 continue;
             }
@@ -620,7 +620,7 @@ static int interpretAddrs(int p_socket, NetlinkList *p_netlinkList, struct ifadd
         struct nlmsghdr *l_hdr;
         for(l_hdr = p_netlinkList->m_data; NLMSG_OK(l_hdr, l_nlsize); l_hdr = NLMSG_NEXT(l_hdr, l_nlsize))
         {
-            if((pid_t)l_hdr->nlmsg_pid != l_pid || (int)l_hdr->nlmsg_seq != p_socket)
+            if((pid_t) l_hdr->nlmsg_pid != l_pid || (int) l_hdr->nlmsg_seq != p_socket)
             {
                 continue;
             }

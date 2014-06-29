@@ -90,7 +90,7 @@ static void uv_unique_pipe_name(char* ptr, char* name, size_t size) {
 
 
 int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
-  uv_stream_init(loop, (uv_stream_t*)handle, UV_NAMED_PIPE);
+  uv_stream_init(loop, (uv_stream_t*) handle, UV_NAMED_PIPE);
 
   handle->reqs_pending = 0;
   handle->handle = INVALID_HANDLE_VALUE;
@@ -177,7 +177,7 @@ int uv_stdio_pipe_server(uv_loop_t* loop, uv_pipe_t* handle, DWORD access,
     char* name, size_t nameSize) {
   HANDLE pipeHandle;
   int err;
-  char* ptr = (char*)handle;
+  char* ptr = (char*) handle;
 
   for (;;) {
     uv_unique_pipe_name(ptr, name, nameSize);
@@ -203,7 +203,7 @@ int uv_stdio_pipe_server(uv_loop_t* loop, uv_pipe_t* handle, DWORD access,
 
   if (CreateIoCompletionPort(pipeHandle,
                              loop->iocp,
-                             (ULONG_PTR)handle,
+                             (ULONG_PTR) handle,
                              0) == NULL) {
     err = GetLastError();
     goto error;
@@ -280,7 +280,7 @@ static int uv_set_pipe_handle(uv_loop_t* loop,
     /* Overlapped pipe.  Try to associate with IOCP. */
     if (CreateIoCompletionPort(pipeHandle,
                                loop->iocp,
-                               (ULONG_PTR)handle,
+                               (ULONG_PTR) handle,
                                0) == NULL) {
       handle->flags |= UV_HANDLE_EMULATE_IOCP;
     }
@@ -484,7 +484,7 @@ int uv_pipe_bind(uv_pipe_t* handle, const char* name) {
 
   /* Convert name to UTF16. */
   nameSize = uv_utf8_to_utf16(name, NULL, 0) * sizeof(WCHAR);
-  handle->name = (WCHAR*)malloc(nameSize);
+  handle->name = (WCHAR*) malloc(nameSize);
   if (!handle->name) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
@@ -594,7 +594,7 @@ void uv_pipe_connect(uv_connect_t* req, uv_pipe_t* handle,
 
   /* Convert name to UTF16. */
   nameSize = uv_utf8_to_utf16(name, NULL, 0) * sizeof(WCHAR);
-  handle->name = (WCHAR*)malloc(nameSize);
+  handle->name = (WCHAR*) malloc(nameSize);
   if (!handle->name) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
@@ -788,7 +788,7 @@ int uv_pipe_accept(uv_pipe_t* server, uv_stream_t* client) {
     server->pending_ipc_info.queue_len--;
     item = QUEUE_DATA(q, uv__ipc_queue_item_t, member);
 
-    err = uv_tcp_import((uv_tcp_t*)client,
+    err = uv_tcp_import((uv_tcp_t*) client,
                         &item->socket_info,
                         item->tcp_connection);
     if (err != 0)
@@ -797,7 +797,7 @@ int uv_pipe_accept(uv_pipe_t* server, uv_stream_t* client) {
     free(item);
 
   } else {
-    pipe_client = (uv_pipe_t*)client;
+    pipe_client = (uv_pipe_t*) client;
 
     /* Find a connection instance that has been connected, but not yet */
     /* accepted. */
@@ -922,7 +922,7 @@ static void CALLBACK post_completion_read_wait(void* context, BOOLEAN timed_out)
 
   req = (uv_read_t*) context;
   assert(req != NULL);
-  handle = (uv_tcp_t*)req->data;
+  handle = (uv_tcp_t*) req->data;
   assert(handle != NULL);
   assert(!timed_out);
 
@@ -941,7 +941,7 @@ static void CALLBACK post_completion_write_wait(void* context, BOOLEAN timed_out
 
   req = (uv_write_t*) context;
   assert(req != NULL);
-  handle = (uv_tcp_t*)req->handle;
+  handle = (uv_tcp_t*) req->handle;
   assert(handle != NULL);
   assert(!timed_out);
 
@@ -1017,7 +1017,7 @@ static void uv_pipe_queue_read(uv_loop_t* loop, uv_pipe_t* handle) {
   return;
 
 error:
-  uv_insert_pending_req(loop, (uv_req_t*)req);
+  uv_insert_pending_req(loop, (uv_req_t*) req);
   handle->flags |= UV_HANDLE_READ_PENDING;
   handle->reqs_pending++;
 }
@@ -1048,10 +1048,10 @@ static void uv_insert_non_overlapped_write_req(uv_pipe_t* handle,
   if (handle->non_overlapped_writes_tail) {
     req->next_req =
       handle->non_overlapped_writes_tail->next_req;
-    handle->non_overlapped_writes_tail->next_req = (uv_req_t*)req;
+    handle->non_overlapped_writes_tail->next_req = (uv_req_t*) req;
     handle->non_overlapped_writes_tail = req;
   } else {
-    req->next_req = (uv_req_t*)req;
+    req->next_req = (uv_req_t*) req;
     handle->non_overlapped_writes_tail = req;
   }
 }
@@ -1061,7 +1061,7 @@ static uv_write_t* uv_remove_non_overlapped_write_req(uv_pipe_t* handle) {
   uv_write_t* req;
 
   if (handle->non_overlapped_writes_tail) {
-    req = (uv_write_t*)handle->non_overlapped_writes_tail->next_req;
+    req = (uv_write_t*) handle->non_overlapped_writes_tail->next_req;
 
     if (req == handle->non_overlapped_writes_tail) {
       handle->non_overlapped_writes_tail = NULL;
@@ -1131,7 +1131,7 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
 
     /* Use the IPC framing protocol. */
     if (send_handle) {
-      tcp_send_handle = (uv_tcp_t*)send_handle;
+      tcp_send_handle = (uv_tcp_t*) send_handle;
 
       err = uv_tcp_duplicate_socket(tcp_send_handle, handle->ipc_pid,
           &ipc_frame.socket_info);
@@ -1163,9 +1163,9 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
        * Otherwise allocate a new one.
        */
       if (handle->ipc_header_write_req.type != UV_WRITE) {
-        ipc_header_req = (uv_write_t*)&handle->ipc_header_write_req;
+        ipc_header_req = (uv_write_t*) &handle->ipc_header_write_req;
       } else {
-        ipc_header_req = (uv_write_t*)malloc(sizeof(uv_write_t));
+        ipc_header_req = (uv_write_t*) malloc(sizeof(uv_write_t));
         if (!ipc_header_req) {
           uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
         }
@@ -1382,7 +1382,7 @@ static void uv_pipe_read_error(uv_loop_t* loop, uv_pipe_t* handle, int error,
 
   uv_read_stop((uv_stream_t*) handle);
 
-  handle->read_cb((uv_stream_t*)handle, uv_translate_sys_error(error), &buf);
+  handle->read_cb((uv_stream_t*) handle, uv_translate_sys_error(error), &buf);
 }
 
 
@@ -1499,7 +1499,7 @@ void uv_process_pipe_read_req(uv_loop_t* loop, uv_pipe_t* handle,
             continue;
           }
         } else {
-          avail = min(avail, (DWORD)handle->remaining_ipc_rawdata_bytes);
+          avail = min(avail, (DWORD) handle->remaining_ipc_rawdata_bytes);
         }
       }
 
@@ -1521,7 +1521,7 @@ void uv_process_pipe_read_req(uv_loop_t* loop, uv_pipe_t* handle,
           handle->remaining_ipc_rawdata_bytes =
             handle->remaining_ipc_rawdata_bytes - bytes;
         }
-        handle->read_cb((uv_stream_t*)handle, bytes, &buf);
+        handle->read_cb((uv_stream_t*) handle, bytes, &buf);
 
         /* Read again only if bytes == buf.len */
         if (bytes <= buf.len) {
@@ -1589,7 +1589,7 @@ void uv_process_pipe_write_req(uv_loop_t* loop, uv_pipe_t* handle,
 
   if (handle->shutdown_req != NULL &&
       handle->write_reqs_pending == 0) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 
   DECREASE_PENDING_REQ_COUNT(handle);
@@ -1615,7 +1615,7 @@ void uv_process_pipe_accept_req(uv_loop_t* loop, uv_pipe_t* handle,
     handle->pending_accepts = req;
 
     if (handle->connection_cb) {
-      handle->connection_cb((uv_stream_t*)handle, 0);
+      handle->connection_cb((uv_stream_t*) handle, 0);
     }
   } else {
     if (req->pipeHandle != INVALID_HANDLE_VALUE) {

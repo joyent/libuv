@@ -97,7 +97,7 @@ int uv_getnameinfo(uv_loop_t* loop,
     return UV_EINVAL;
   }
 
-  uv__req_init(loop, (uv_req_t*)req, UV_GETNAMEINFO);
+  uv__req_init(loop, (uv_req_t*) req, UV_GETNAMEINFO);
 
   req->getnameinfo_cb = getnameinfo_cb;
   req->flags = flags;

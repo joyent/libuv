@@ -79,7 +79,7 @@ static void buf_free(const uv_buf_t* buf) {
 static void pinger_close_cb(uv_handle_t* handle) {
   pinger_t* pinger;
 
-  pinger = (pinger_t*)handle->data;
+  pinger = (pinger_t*) handle->data;
   LOGF("ping_pongs: %d roundtrips/s\n", (1000 * pinger->pongs) / TIME);
 
   free(pinger);
@@ -126,7 +126,7 @@ static void pinger_read_cb(uv_stream_t* tcp,
   ssize_t i;
   pinger_t* pinger;
 
-  pinger = (pinger_t*)tcp->data;
+  pinger = (pinger_t*) tcp->data;
 
   if (nread < 0) {
     ASSERT(nread == UV_EOF);
@@ -136,7 +136,7 @@ static void pinger_read_cb(uv_stream_t* tcp,
     }
 
     ASSERT(pinger_shutdown_cb_called == 1);
-    uv_close((uv_handle_t*)tcp, pinger_close_cb);
+    uv_close((uv_handle_t*) tcp, pinger_close_cb);
 
     return;
   }
@@ -163,7 +163,7 @@ static void pinger_read_cb(uv_stream_t* tcp,
 
 
 static void pinger_connect_cb(uv_connect_t* req, int status) {
-  pinger_t *pinger = (pinger_t*)req->handle->data;
+  pinger_t *pinger = (pinger_t*) req->handle->data;
 
   ASSERT(status == 0);
 

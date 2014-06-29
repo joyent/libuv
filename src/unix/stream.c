@@ -80,7 +80,7 @@ void uv__stream_init(uv_loop_t* loop,
                      uv_handle_type type) {
   int err;
 
-  uv__handle_init(loop, (uv_handle_t*)stream, type);
+  uv__handle_init(loop, (uv_handle_t*) stream, type);
   stream->read_cb = NULL;
   stream->alloc_cb = NULL;
   stream->close_cb = NULL;
@@ -606,11 +606,11 @@ int uv_listen(uv_stream_t* stream, int backlog, uv_connection_cb cb) {
   err = -EINVAL;
   switch (stream->type) {
   case UV_TCP:
-    err = uv_tcp_listen((uv_tcp_t*)stream, backlog, cb);
+    err = uv_tcp_listen((uv_tcp_t*) stream, backlog, cb);
     break;
 
   case UV_NAMED_PIPE:
-    err = uv_pipe_listen((uv_pipe_t*)stream, backlog, cb);
+    err = uv_pipe_listen((uv_pipe_t*) stream, backlog, cb);
     break;
 
   default:
@@ -826,7 +826,7 @@ start:
 
       assert(req->write_index < req->nbufs);
 
-      if ((size_t)n < len) {
+      if ((size_t) n < len) {
         buf->base += n;
         buf->len -= n;
         stream->write_queue_size -= n;
@@ -848,7 +848,7 @@ start:
         /* Finished writing the buf at index req->write_index. */
         req->write_index++;
 
-        assert((size_t)n >= len);
+        assert((size_t) n >= len);
         n -= len;
 
         assert(stream->write_queue_size >= len);
@@ -918,7 +918,7 @@ uv_handle_type uv__handle_type(int fd) {
   memset(&ss, 0, sizeof(ss));
   len = sizeof(ss);
 
-  if (getsockname(fd, (struct sockaddr*)&ss, &len))
+  if (getsockname(fd, (struct sockaddr*) &ss, &len))
     return UV_UNKNOWN_HANDLE;
 
   len = sizeof type;
@@ -1073,7 +1073,7 @@ static void uv__read(uv_stream_t* stream) {
       && (count-- > 0)) {
     assert(stream->alloc_cb != NULL);
 
-    stream->alloc_cb((uv_handle_t*)stream, 64 * 1024, &buf);
+    stream->alloc_cb((uv_handle_t*) stream, 64 * 1024, &buf);
     if (buf.len == 0) {
       /* User indicates it can't or won't handle the read. */
       stream->read_cb(stream, UV_ENOBUFS, &buf);
@@ -1288,7 +1288,7 @@ int uv_write2(uv_write_t* req,
     return -EBADF;
 
   if (send_handle) {
-    if (stream->type != UV_NAMED_PIPE || !((uv_pipe_t*)stream)->ipc)
+    if (stream->type != UV_NAMED_PIPE || !((uv_pipe_t*) stream)->ipc)
       return -EINVAL;
 
     /* XXX We abuse uv_write2() to send over UDP handles to child processes.

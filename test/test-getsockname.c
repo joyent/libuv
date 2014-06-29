@@ -50,7 +50,7 @@ static void alloc(uv_handle_t* handle, size_t suggested_size, uv_buf_t* buf) {
 
 static void on_close(uv_handle_t* peer) {
   free(peer);
-  uv_close((uv_handle_t*)&tcpServer, NULL);
+  uv_close((uv_handle_t*) &tcpServer, NULL);
 }
 
 
@@ -124,7 +124,7 @@ static void on_connection(uv_stream_t* server, int status) {
   /* associate server with stream */
   handle->data = server;
 
-  r = uv_accept(server, (uv_stream_t*)handle);
+  r = uv_accept(server, (uv_stream_t*) handle);
   ASSERT(r == 0);
 
   namelen = sizeof sockname;
@@ -139,7 +139,7 @@ static void on_connection(uv_stream_t* server, int status) {
   check_sockname(&peername, "127.0.0.1", connect_port, "accepted socket peer");
   getpeernamecount++;
 
-  r = uv_read_start((uv_stream_t*)handle, alloc, after_read);
+  r = uv_read_start((uv_stream_t*) handle, alloc, after_read);
   ASSERT(r == 0);
 }
 
@@ -162,7 +162,7 @@ static void on_connect(uv_connect_t* req, int status) {
   check_sockname(&peername, "127.0.0.1", server_port, "connected socket peer");
   getpeernamecount++;
 
-  uv_close((uv_handle_t*)&tcp, NULL);
+  uv_close((uv_handle_t*) &tcp, NULL);
 }
 
 
@@ -186,7 +186,7 @@ static int tcp_listener(void) {
     return 1;
   }
 
-  r = uv_listen((uv_stream_t*)&tcpServer, 128, on_connection);
+  r = uv_listen((uv_stream_t*) &tcpServer, 128, on_connection);
   if (r) {
     fprintf(stderr, "Listen error\n");
     return 1;

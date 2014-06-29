@@ -79,12 +79,12 @@ int process_start(char *name, char *part, process_info_t *p, int is_helper) {
   PROCESS_INFORMATION pi;
   DWORD result;
 
-  if (GetTempPathW(sizeof(path) / sizeof(WCHAR), (WCHAR*)&path) == 0)
+  if (GetTempPathW(sizeof(path) / sizeof(WCHAR), (WCHAR*) &path) == 0)
     goto error;
-  if (GetTempFileNameW((WCHAR*)&path, L"uv", 0, (WCHAR*)&filename) == 0)
+  if (GetTempFileNameW((WCHAR*) &path, L"uv", 0, (WCHAR*) &filename) == 0)
     goto error;
 
-  file = CreateFileW((WCHAR*)filename,
+  file = CreateFileW((WCHAR*) filename,
                      GENERIC_READ | GENERIC_WRITE,
                      0,
                      NULL,
@@ -117,7 +117,7 @@ int process_start(char *name, char *part, process_info_t *p, int is_helper) {
     goto error;
 
   if (part) {
-    if (_snwprintf((WCHAR*)args,
+    if (_snwprintf((WCHAR*) args,
                    sizeof(args) / sizeof(WCHAR),
                    L"\"%s\" %S %S",
                    image,
@@ -126,7 +126,7 @@ int process_start(char *name, char *part, process_info_t *p, int is_helper) {
       goto error;
     }
   } else {
-    if (_snwprintf((WCHAR*)args,
+    if (_snwprintf((WCHAR*) args,
                    sizeof(args) / sizeof(WCHAR),
                    L"\"%s\" %S",
                    image,
@@ -135,7 +135,7 @@ int process_start(char *name, char *part, process_info_t *p, int is_helper) {
     }
   }
 
-  memset((void*)&si, 0, sizeof(si));
+  memset((void*) &si, 0, sizeof(si));
   si.cb = sizeof(si);
   si.dwFlags = STARTF_USESTDHANDLES;
   si.hStdInput = nul;
@@ -185,7 +185,7 @@ int process_wait(process_info_t *vec, int n, int timeout) {
     handles[i] = vec[i].process;
 
   if (timeout >= 0) {
-    timeout_api = (DWORD)timeout;
+    timeout_api = (DWORD) timeout;
   } else {
     timeout_api = INFINITE;
   }
@@ -207,7 +207,7 @@ long int process_output_size(process_info_t *p) {
   LARGE_INTEGER size;
   if (!GetFileSizeEx(p->stdio_out, &size))
     return -1;
-  return (long int)size.QuadPart;
+  return (long int) size.QuadPart;
 }
 
 
@@ -226,7 +226,7 @@ int process_copy_output(process_info_t *p, int fd) {
   if (tap_output)
     write(fd, "#", 1);
 
-  while (ReadFile(p->stdio_out, (void*)&buf, sizeof(buf), &read, NULL) &&
+  while (ReadFile(p->stdio_out, (void*) &buf, sizeof(buf), &read, NULL) &&
          read > 0) {
     if (tap_output) {
       start = buf;
@@ -310,7 +310,7 @@ int process_reap(process_info_t *p) {
   DWORD exitCode;
   if (!GetExitCodeProcess(p->process, &exitCode))
     return -1;
-  return (int)exitCode;
+  return (int) exitCode;
 }
 
 
@@ -327,7 +327,7 @@ static int clear_line() {
   COORD coord;
   DWORD written;
 
-  handle = (HANDLE)_get_osfhandle(fileno(stderr));
+  handle = (HANDLE) _get_osfhandle(fileno(stderr));
   if (handle == INVALID_HANDLE_VALUE)
     return -1;
 

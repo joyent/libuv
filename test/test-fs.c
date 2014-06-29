@@ -166,7 +166,7 @@ static void fchmod_cb(uv_fs_t* req) {
   ASSERT(req->result == 0);
   fchmod_cb_count++;
   uv_fs_req_cleanup(req);
-  check_permission("test_file", *(int*)req->data);
+  check_permission("test_file", *(int*) req->data);
 }
 
 
@@ -175,7 +175,7 @@ static void chmod_cb(uv_fs_t* req) {
   ASSERT(req->result == 0);
   chmod_cb_count++;
   uv_fs_req_cleanup(req);
-  check_permission("test_file", *(int*)req->data);
+  check_permission("test_file", *(int*) req->data);
 }
 
 
@@ -1488,16 +1488,16 @@ TEST_IMPL(fs_symlink_dir) {
 
   r = uv_fs_stat(loop, &req, "test_dir_symlink", NULL);
   ASSERT(r == 0);
-  ASSERT(((uv_stat_t*)req.ptr)->st_mode & S_IFDIR);
+  ASSERT(((uv_stat_t*) req.ptr)->st_mode & S_IFDIR);
   uv_fs_req_cleanup(&req);
 
   r = uv_fs_lstat(loop, &req, "test_dir_symlink", NULL);
   ASSERT(r == 0);
-  ASSERT(((uv_stat_t*)req.ptr)->st_mode & S_IFLNK);
+  ASSERT(((uv_stat_t*) req.ptr)->st_mode & S_IFLNK);
 #ifdef _WIN32
-  ASSERT(((uv_stat_t*)req.ptr)->st_size == strlen(test_dir + 4));
+  ASSERT(((uv_stat_t*) req.ptr)->st_size == strlen(test_dir + 4));
 #else
-  ASSERT(((uv_stat_t*)req.ptr)->st_size == strlen(test_dir));
+  ASSERT(((uv_stat_t*) req.ptr)->st_size == strlen(test_dir));
 #endif
   uv_fs_req_cleanup(&req);
 

@@ -47,7 +47,7 @@ static BOOL uv_get_extension_function(SOCKET socket, GUID guid,
                     SIO_GET_EXTENSION_FUNCTION_POINTER,
                     &guid,
                     sizeof(guid),
-                    (void*)target,
+                    (void*) target,
                     sizeof(*target),
                     &bytes,
                     NULL,
@@ -64,13 +64,13 @@ static BOOL uv_get_extension_function(SOCKET socket, GUID guid,
 
 BOOL uv_get_acceptex_function(SOCKET socket, LPFN_ACCEPTEX* target) {
   const GUID wsaid_acceptex = WSAID_ACCEPTEX;
-  return uv_get_extension_function(socket, wsaid_acceptex, (void**)target);
+  return uv_get_extension_function(socket, wsaid_acceptex, (void**) target);
 }
 
 
 BOOL uv_get_connectex_function(SOCKET socket, LPFN_CONNECTEX* target) {
   const GUID wsaid_connectex = WSAID_CONNECTEX;
-  return uv_get_extension_function(socket, wsaid_connectex, (void**)target);
+  return uv_get_extension_function(socket, wsaid_connectex, (void**) target);
 }
 
 

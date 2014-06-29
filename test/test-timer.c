@@ -52,7 +52,7 @@ static void once_cb(uv_timer_t* handle) {
 
   once_cb_called++;
 
-  uv_close((uv_handle_t*)handle, once_close_cb);
+  uv_close((uv_handle_t*) handle, once_close_cb);
 
   /* Just call this randomly for the code coverage. */
   uv_update_time(uv_default_loop());
@@ -77,7 +77,7 @@ static void repeat_cb(uv_timer_t* handle) {
   repeat_cb_called++;
 
   if (repeat_cb_called == 5) {
-    uv_close((uv_handle_t*)handle, repeat_close_cb);
+    uv_close((uv_handle_t*) handle, repeat_close_cb);
   }
 }
 
@@ -119,7 +119,7 @@ TEST_IMPL(timer) {
   ASSERT(r == 0);
   r = uv_timer_stop(&never);
   ASSERT(r == 0);
-  uv_unref((uv_handle_t*)&never);
+  uv_unref((uv_handle_t*) &never);
 
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
 
@@ -169,12 +169,12 @@ TEST_IMPL(timer_init) {
 
 
 static void order_cb_a(uv_timer_t *handle) {
-  ASSERT(order_cb_called++ == *(int*)handle->data);
+  ASSERT(order_cb_called++ == *(int*) handle->data);
 }
 
 
 static void order_cb_b(uv_timer_t *handle) {
-  ASSERT(order_cb_called++ == *(int*)handle->data);
+  ASSERT(order_cb_called++ == *(int*) handle->data);
 }
 
 

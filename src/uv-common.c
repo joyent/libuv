@@ -349,7 +349,7 @@ static void uv__print_handles(uv_loop_t* loop, int only_active) {
             "A-"[!(h->flags & UV__HANDLE_ACTIVE)],
             "I-"[!(h->flags & UV__HANDLE_INTERNAL)],
             type,
-            (void*)h);
+            (void*) h);
   }
 }
 

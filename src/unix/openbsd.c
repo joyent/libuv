@@ -223,8 +223,8 @@ int uv_uptime(double* uptime) {
 
 
 int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
-  unsigned int ticks = (unsigned int)sysconf(_SC_CLK_TCK),
-               multiplier = ((uint64_t)1000L / ticks), cpuspeed;
+  unsigned int ticks = (unsigned int) sysconf(_SC_CLK_TCK),
+               multiplier = ((uint64_t) 1000L / ticks), cpuspeed;
   uint64_t info[CPUSTATES];
   char model[512];
   int numcpus = 1;

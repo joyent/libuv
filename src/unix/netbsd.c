@@ -205,8 +205,8 @@ int uv_uptime(double* uptime) {
 
 
 int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
-  unsigned int ticks = (unsigned int)sysconf(_SC_CLK_TCK);
-  unsigned int multiplier = ((uint64_t)1000L / ticks);
+  unsigned int ticks = (unsigned int) sysconf(_SC_CLK_TCK);
+  unsigned int multiplier = ((uint64_t) 1000L / ticks);
   unsigned int cur = 0;
   uv_cpu_info_t* cpu_info;
   u_int64_t* cp_times;

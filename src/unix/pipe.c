@@ -31,7 +31,7 @@
 
 
 int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
-  uv__stream_init(loop, (uv_stream_t*)handle, UV_NAMED_PIPE);
+  uv__stream_init(loop, (uv_stream_t*) handle, UV_NAMED_PIPE);
   handle->shutdown_req = NULL;
   handle->connect_req = NULL;
   handle->pipe_fname = NULL;
@@ -76,7 +76,7 @@ int uv_pipe_bind(uv_pipe_t* handle, const char* name) {
   saddr.sun_path[sizeof(saddr.sun_path) - 1] = '\0';
   saddr.sun_family = AF_UNIX;
 
-  if (bind(sockfd, (struct sockaddr*)&saddr, sizeof saddr)) {
+  if (bind(sockfd, (struct sockaddr*) &saddr, sizeof saddr)) {
     err = -errno;
     /* Convert ENOENT to EACCES for compatibility with Windows. */
     if (err == -ENOENT)
@@ -97,7 +97,7 @@ out:
     unlink(pipe_fname);
   }
   uv__close(sockfd);
-  free((void*)pipe_fname);
+  free((void*) pipe_fname);
   return err;
 }
 
@@ -125,11 +125,11 @@ void uv__pipe_close(uv_pipe_t* handle) {
      * another thread or process.
      */
     unlink(handle->pipe_fname);
-    free((void*)handle->pipe_fname);
+    free((void*) handle->pipe_fname);
     handle->pipe_fname = NULL;
   }
 
-  uv__stream_close((uv_stream_t*)handle);
+  uv__stream_close((uv_stream_t*) handle);
 }
 
 
@@ -142,7 +142,7 @@ int uv_pipe_open(uv_pipe_t* handle, uv_file fd) {
     return err;
 #endif /* defined(__APPLE__) */
 
-  return uv__stream_open((uv_stream_t*)handle,
+  return uv__stream_open((uv_stream_t*) handle,
                          fd,
                          UV_STREAM_READABLE | UV_STREAM_WRITABLE);
 }
@@ -174,7 +174,7 @@ void uv_pipe_connect(uv_connect_t* req,
 
   do {
     r = connect(uv__stream_fd(handle),
-                (struct sockaddr*)&saddr, sizeof saddr);
+                (struct sockaddr*) &saddr, sizeof saddr);
   }
   while (r == -1 && errno == EINTR);
 
@@ -185,7 +185,7 @@ void uv_pipe_connect(uv_connect_t* req,
 
   err = 0;
   if (new_sock) {
-    err = uv__stream_open((uv_stream_t*)handle,
+    err = uv__stream_open((uv_stream_t*) handle,
                           uv__stream_fd(handle),
                           UV_STREAM_READABLE | UV_STREAM_WRITABLE);
   }
@@ -198,7 +198,7 @@ out:
   handle->connect_req = req;
 
   uv__req_init(handle->loop, req, UV_CONNECT);
-  req->handle = (uv_stream_t*)handle;
+  req->handle = (uv_stream_t*) handle;
   req->cb = cb;
   QUEUE_INIT(&req->queue);
 

@@ -747,7 +747,7 @@ void fs__readdir(uv_fs_t* req) {
     return;
   }
 
-  path2 = (WCHAR*)malloc(sizeof(WCHAR) * (len + 4));
+  path2 = (WCHAR*) malloc(sizeof(WCHAR) * (len + 4));
   if (!path2) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
@@ -770,7 +770,7 @@ void fs__readdir(uv_fs_t* req) {
       len = wcslen(name);
 
       if (!buf) {
-        buf = (WCHAR*)malloc(buf_char_len * sizeof(WCHAR));
+        buf = (WCHAR*) malloc(buf_char_len * sizeof(WCHAR));
         if (!buf) {
           uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
         }
@@ -781,7 +781,7 @@ void fs__readdir(uv_fs_t* req) {
       while ((ptr - buf) + len + 1 > buf_char_len) {
         buf_char_len *= 2;
         path2 = buf;
-        buf = (WCHAR*)realloc(buf, buf_char_len * sizeof(WCHAR));
+        buf = (WCHAR*) realloc(buf, buf_char_len * sizeof(WCHAR));
         if (!buf) {
           uv_fatal_error(ERROR_OUTOFMEMORY, "realloc");
         }
@@ -805,12 +805,12 @@ void fs__readdir(uv_fs_t* req) {
       return;
     }
 
-    req->ptr = (char*)malloc(size + 1);
+    req->ptr = (char*) malloc(size + 1);
     if (!req->ptr) {
       uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
     }
 
-    size = uv_utf16_to_utf8(buf, buf_char_len, (char*)req->ptr, size);
+    size = uv_utf16_to_utf8(buf, buf_char_len, (char*) req->ptr, size);
     if (!size) {
       free(buf);
       free(req->ptr);
@@ -820,7 +820,7 @@ void fs__readdir(uv_fs_t* req) {
     }
     free(buf);
 
-    ((char*)req->ptr)[size] = '\0';
+    ((char*) req->ptr)[size] = '\0';
     req->flags |= UV_FS_FREE_PTR;
   } else {
     req->ptr = NULL;
@@ -1304,19 +1304,19 @@ static void fs__create_junction(uv_fs_t* req, const WCHAR* path,
       2 * (target_len + 2) * sizeof(WCHAR);
 
   /* Allocate the buffer */
-  buffer = (REPARSE_DATA_BUFFER*)malloc(needed_buf_size);
+  buffer = (REPARSE_DATA_BUFFER*) malloc(needed_buf_size);
   if (!buffer) {
     uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
   }
 
   /* Grab a pointer to the part of the buffer where filenames go */
-  path_buf = (WCHAR*)&(buffer->MountPointReparseBuffer.PathBuffer);
+  path_buf = (WCHAR*) &(buffer->MountPointReparseBuffer.PathBuffer);
   path_buf_len = 0;
 
   /* Copy the substitute (internal) target path */
   start = path_buf_len;
 
-  wcsncpy((WCHAR*)&path_buf[path_buf_len], JUNCTION_PREFIX,
+  wcsncpy((WCHAR*) &path_buf[path_buf_len], JUNCTION_PREFIX,
     JUNCTION_PREFIX_LEN);
   path_buf_len += JUNCTION_PREFIX_LEN;
 

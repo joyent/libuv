@@ -59,7 +59,7 @@ TEST_IMPL(tcp_connect6_error_fault) {
                      connect_cb);
   ASSERT(r == UV_EINVAL);
 
-  uv_close((uv_handle_t*)&server, close_cb);
+  uv_close((uv_handle_t*) &server, close_cb);
 
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
 

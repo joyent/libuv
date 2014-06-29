@@ -217,7 +217,7 @@ int uv_loop_close(uv_loop_t* loop) {
 uv_loop_t* uv_loop_new(void) {
   uv_loop_t* loop;
 
-  loop = (uv_loop_t*)malloc(sizeof(uv_loop_t));
+  loop = (uv_loop_t*) malloc(sizeof(uv_loop_t));
   if (loop == NULL) {
     return NULL;
   }

@@ -46,7 +46,7 @@ int uv_async_init(uv_loop_t* loop, uv_async_t* handle, uv_async_cb async_cb) {
   if (err)
     return err;
 
-  uv__handle_init(loop, (uv_handle_t*)handle, UV_ASYNC);
+  uv__handle_init(loop, (uv_handle_t*) handle, UV_ASYNC);
   handle->async_cb = async_cb;
   handle->pending = 0;
 

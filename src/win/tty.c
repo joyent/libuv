@@ -292,7 +292,7 @@ static void uv_tty_queue_read_raw(uv_loop_t* loop, uv_tty_t* handle) {
   if (!r) {
     handle->read_raw_wait = NULL;
     SET_REQ_ERROR(req, GetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   }
 
   handle->flags |= UV_HANDLE_READ_PENDING;
@@ -386,7 +386,7 @@ static void uv_tty_queue_read_line(uv_loop_t* loop, uv_tty_t* handle) {
     if (!r) {
       handle->read_line_handle = NULL;
       SET_REQ_ERROR(req, GetLastError());
-      uv_insert_pending_req(loop, (uv_req_t*)req);
+      uv_insert_pending_req(loop, (uv_req_t*) req);
       goto out;
     }
   }
@@ -396,7 +396,7 @@ static void uv_tty_queue_read_line(uv_loop_t* loop, uv_tty_t* handle) {
                         WT_EXECUTELONGFUNCTION);
   if (!r) {
     SET_REQ_ERROR(req, GetLastError());
-    uv_insert_pending_req(loop, (uv_req_t*)req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   }
 
  out:
@@ -502,7 +502,7 @@ void uv_process_tty_read_raw_req(uv_loop_t* loop, uv_tty_t* handle,
     /* An error occurred while waiting for the event. */
     if ((handle->flags & UV_HANDLE_READING)) {
       handle->flags &= ~UV_HANDLE_READING;
-      handle->read_cb((uv_stream_t*)handle,
+      handle->read_cb((uv_stream_t*) handle,
                       uv_translate_sys_error(GET_REQ_ERROR(req)),
                       &uv_null_buf_);
     }
@@ -513,7 +513,7 @@ void uv_process_tty_read_raw_req(uv_loop_t* loop, uv_tty_t* handle,
   if (!GetNumberOfConsoleInputEvents(handle->handle, &records_left)) {
     handle->flags &= ~UV_HANDLE_READING;
     DECREASE_ACTIVE_COUNT(loop, handle);
-    handle->read_cb((uv_stream_t*)handle,
+    handle->read_cb((uv_stream_t*) handle,
                     uv_translate_sys_error(GetLastError()),
                     &uv_null_buf_);
     goto out;
@@ -1886,7 +1886,7 @@ void uv_process_tty_write_req(uv_loop_t* loop, uv_tty_t* handle,
   handle->write_reqs_pending--;
   if (handle->shutdown_req != NULL &&
       handle->write_reqs_pending == 0) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 
   DECREASE_PENDING_REQ_COUNT(handle);

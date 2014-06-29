@@ -77,7 +77,7 @@ void uv_close(uv_handle_t* handle, uv_close_cb cb) {
   /* Handle-specific close actions */
   switch (handle->type) {
     case UV_TCP:
-      uv_tcp_close(loop, (uv_tcp_t*)handle);
+      uv_tcp_close(loop, (uv_tcp_t*) handle);
       return;
 
     case UV_NAMED_PIPE:
@@ -97,25 +97,25 @@ void uv_close(uv_handle_t* handle, uv_close_cb cb) {
       return;
 
     case UV_TIMER:
-      uv_timer_stop((uv_timer_t*)handle);
+      uv_timer_stop((uv_timer_t*) handle);
       uv__handle_closing(handle);
       uv_want_endgame(loop, handle);
       return;
 
     case UV_PREPARE:
-      uv_prepare_stop((uv_prepare_t*)handle);
+      uv_prepare_stop((uv_prepare_t*) handle);
       uv__handle_closing(handle);
       uv_want_endgame(loop, handle);
       return;
 
     case UV_CHECK:
-      uv_check_stop((uv_check_t*)handle);
+      uv_check_stop((uv_check_t*) handle);
       uv__handle_closing(handle);
       uv_want_endgame(loop, handle);
       return;
 
     case UV_IDLE:
-      uv_idle_stop((uv_idle_t*)handle);
+      uv_idle_stop((uv_idle_t*) handle);
       uv__handle_closing(handle);
       uv_want_endgame(loop, handle);
       return;

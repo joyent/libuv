@@ -94,7 +94,7 @@ getopt(nargc, nargv, ostr)
 		if (*place == 0)
 			++optind;
 		if (opterr && *ostr != ':')
-			(void)fprintf(stderr,
+			(void) fprintf(stderr,
 			    "%s: illegal option -- %c\n", _getprogname(),
 			    optopt);
 		return (BADCH);
@@ -119,7 +119,7 @@ getopt(nargc, nargv, ostr)
 			if (*ostr == ':')
 				return (BADARG);
 			if (opterr)
-				(void)fprintf(stderr,
+				(void) fprintf(stderr,
 				    "%s: option requires an argument -- %c\n",
 				    _getprogname(), optopt);
 			return (BADCH);

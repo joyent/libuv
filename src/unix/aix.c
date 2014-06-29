@@ -184,7 +184,7 @@ int uv_resident_set_memory(size_t* rss) {
   /* FIXME(bnoordhuis) Handle EINTR. */
   err = -EINVAL;
   if (read(fd, &psinfo, sizeof(psinfo)) == sizeof(psinfo)) {
-    *rss = (size_t)psinfo.pr_rssize * 1024;
+    *rss = (size_t) psinfo.pr_rssize * 1024;
     err = 0;
   }
   uv__close(fd);
@@ -303,7 +303,7 @@ int uv_interface_addresses(uv_interface_address_t** addresses,
     return -ENOSYS;
   }
 
-  ifc.ifc_req = (struct ifreq*)malloc(size);
+  ifc.ifc_req = (struct ifreq*) malloc(size);
   ifc.ifc_len = size;
   if (ioctl(sockfd, SIOCGIFCONF, &ifc) == -1) {
     uv__close(sockfd);
@@ -314,10 +314,10 @@ int uv_interface_addresses(uv_interface_address_t** addresses,
 
   /* Count all up and running ipv4/ipv6 addresses */
   ifr = ifc.ifc_req;
-  while ((char*)ifr < (char*)ifc.ifc_req + ifc.ifc_len) {
+  while ((char*) ifr < (char*) ifc.ifc_req + ifc.ifc_len) {
     p = ifr;
     ifr = (struct ifreq*)
-      ((char*)ifr + sizeof(ifr->ifr_name) + ADDR_SIZE(ifr->ifr_addr));
+      ((char*) ifr + sizeof(ifr->ifr_name) + ADDR_SIZE(ifr->ifr_addr));
 
     if (!(p->ifr_addr.sa_family == AF_INET6 ||
           p->ifr_addr.sa_family == AF_INET))
@@ -345,10 +345,10 @@ int uv_interface_addresses(uv_interface_address_t** addresses,
   address = *addresses;
 
   ifr = ifc.ifc_req;
-  while ((char*)ifr < (char*)ifc.ifc_req + ifc.ifc_len) {
+  while ((char*) ifr < (char*) ifc.ifc_req + ifc.ifc_len) {
     p = ifr;
     ifr = (struct ifreq*)
-      ((char*)ifr + sizeof(ifr->ifr_name) + ADDR_SIZE(ifr->ifr_addr));
+      ((char*) ifr + sizeof(ifr->ifr_name) + ADDR_SIZE(ifr->ifr_addr));
 
     if (!(p->ifr_addr.sa_family == AF_INET6 ||
           p->ifr_addr.sa_family == AF_INET))

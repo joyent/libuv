@@ -122,7 +122,7 @@ static void uv__getaddrinfo_done(struct uv__work* w, int status) {
     }
 
     /* allocate memory for addrinfo results */
-    alloc_ptr = (char*)malloc(addrinfo_len);
+    alloc_ptr = (char*) malloc(addrinfo_len);
 
     /* do conversions */
     if (alloc_ptr != NULL) {
@@ -132,7 +132,7 @@ static void uv__getaddrinfo_done(struct uv__work* w, int status) {
       while (addrinfow_ptr != NULL) {
         /* copy addrinfo struct data */
         assert(cur_ptr + addrinfo_struct_len <= alloc_ptr + addrinfo_len);
-        addrinfo_ptr = (struct addrinfo*)cur_ptr;
+        addrinfo_ptr = (struct addrinfo*) cur_ptr;
         addrinfo_ptr->ai_family = addrinfow_ptr->ai_family;
         addrinfo_ptr->ai_socktype = addrinfow_ptr->ai_socktype;
         addrinfo_ptr->ai_protocol = addrinfow_ptr->ai_protocol;
@@ -149,7 +149,7 @@ static void uv__getaddrinfo_done(struct uv__work* w, int status) {
           assert(cur_ptr + addrinfo_ptr->ai_addrlen <=
                  alloc_ptr + addrinfo_len);
           memcpy(cur_ptr, addrinfow_ptr->ai_addr, addrinfo_ptr->ai_addrlen);
-          addrinfo_ptr->ai_addr = (struct sockaddr*)cur_ptr;
+          addrinfo_ptr->ai_addr = (struct sockaddr*) cur_ptr;
           cur_ptr += ALIGNED_SIZE(addrinfo_ptr->ai_addrlen);
         }
 
@@ -174,7 +174,7 @@ static void uv__getaddrinfo_done(struct uv__work* w, int status) {
         /* set next ptr */
         addrinfow_ptr = addrinfow_ptr->ai_next;
         if (addrinfow_ptr != NULL) {
-          addrinfo_ptr->ai_next = (struct addrinfo*)cur_ptr;
+          addrinfo_ptr->ai_next = (struct addrinfo*) cur_ptr;
         }
       }
     } else {
@@ -192,12 +192,12 @@ complete:
   uv__req_unregister(req->loop, req);
 
   /* finally do callback with converted result */
-  req->getaddrinfo_cb(req, req->retcode, (struct addrinfo*)alloc_ptr);
+  req->getaddrinfo_cb(req, req->retcode, (struct addrinfo*) alloc_ptr);
 }
 
 
 void uv_freeaddrinfo(struct addrinfo* ai) {
-  char* alloc_ptr = (char*)ai;
+  char* alloc_ptr = (char*) ai;
 
   /* release copied result memory */
   if (alloc_ptr != NULL) {
@@ -237,7 +237,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
     goto error;
   }
 
-  uv_req_init(loop, (uv_req_t*)req);
+  uv_req_init(loop, (uv_req_t*) req);
 
   req->getaddrinfo_cb = getaddrinfo_cb;
   req->res = NULL;
@@ -267,19 +267,19 @@ int uv_getaddrinfo(uv_loop_t* loop,
   }
 
   /* allocate memory for inputs, and partition it as needed */
-  alloc_ptr = (char*)malloc(nodesize + servicesize + hintssize);
+  alloc_ptr = (char*) malloc(nodesize + servicesize + hintssize);
   if (!alloc_ptr) {
     err = WSAENOBUFS;
     goto error;
   }
 
   /* save alloc_ptr now so we can free if error */
-  req->alloc = (void*)alloc_ptr;
+  req->alloc = (void*) alloc_ptr;
 
   /* convert node string to UTF16 into allocated memory and save pointer in */
   /* the reques. */
   if (node != NULL) {
-    req->node = (WCHAR*)alloc_ptr;
+    req->node = (WCHAR*) alloc_ptr;
     if (uv_utf8_to_utf16(node,
                          (WCHAR*) alloc_ptr,
                          nodesize / sizeof(WCHAR)) == 0) {
@@ -294,7 +294,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
   /* convert service string to UTF16 into allocated memory and save pointer */
   /* in the req. */
   if (service != NULL) {
-    req->service = (WCHAR*)alloc_ptr;
+    req->service = (WCHAR*) alloc_ptr;
     if (uv_utf8_to_utf16(service,
                          (WCHAR*) alloc_ptr,
                          servicesize / sizeof(WCHAR)) == 0) {
@@ -308,7 +308,7 @@ int uv_getaddrinfo(uv_loop_t* loop,
 
   /* copy hints to allocated memory and save pointer in req */
   if (hints != NULL) {
-    req->hints = (struct addrinfoW*)alloc_ptr;
+    req->hints = (struct addrinfoW*) alloc_ptr;
     req->hints->ai_family = hints->ai_family;
     req->hints->ai_socktype = hints->ai_socktype;
     req->hints->ai_protocol = hints->ai_protocol;

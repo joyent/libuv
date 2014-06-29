@@ -46,7 +46,7 @@ int uv_dlopen(const char* filename, uv_lib_t* lib) {
 
 void uv_dlclose(uv_lib_t* lib) {
   if (lib->errmsg) {
-    LocalFree((void*)lib->errmsg);
+    LocalFree((void*) lib->errmsg);
     lib->errmsg = NULL;
   }
 
@@ -71,7 +71,7 @@ const char* uv_dlerror(const uv_lib_t* lib) {
 
 static int uv__dlerror(uv_lib_t* lib, int errorno) {
   if (lib->errmsg) {
-    LocalFree((void*)lib->errmsg);
+    LocalFree((void*) lib->errmsg);
     lib->errmsg = NULL;
   }
 
@@ -79,7 +79,7 @@ static int uv__dlerror(uv_lib_t* lib, int errorno) {
     FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
                    FORMAT_MESSAGE_IGNORE_INSERTS, NULL, errorno,
                    MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US),
-                   (LPSTR)&lib->errmsg, 0, NULL);
+                   (LPSTR) &lib->errmsg, 0, NULL);
   }
 
   return errorno ? -1 : 0;

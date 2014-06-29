@@ -93,7 +93,7 @@ static void alloc_cb(uv_handle_t* handle,
 static void after_write(uv_write_t* req, int status) {
   if (status != 0) {
     fprintf(stderr, "write error %s\n", uv_err_name(status));
-    uv_close((uv_handle_t*)req->handle, close_cb);
+    uv_close((uv_handle_t*) req->handle, close_cb);
     conns_failed++;
     return;
   }
@@ -109,7 +109,7 @@ static void connect_cb(uv_connect_t* req, int status) {
 #if DEBUG
     fprintf(stderr, "connect error %s\n", uv_err_name(status));
 #endif
-    uv_close((uv_handle_t*)req->handle, close_cb);
+    uv_close((uv_handle_t*) req->handle, close_cb);
     conns_failed++;
     return;
   }
@@ -117,7 +117,7 @@ static void connect_cb(uv_connect_t* req, int status) {
   ASSERT(req != NULL);
   ASSERT(status == 0);
 
-  conn = (conn_rec*)req->data;
+  conn = (conn_rec*) req->data;
   ASSERT(conn != NULL);
 
 #if DEBUG
@@ -143,7 +143,7 @@ static void read_cb(uv_stream_t* stream, ssize_t nread, const uv_buf_t* buf) {
   printf("read_cb %d\n", p->i);
 #endif
 
-  uv_close((uv_handle_t*)stream, close_cb);
+  uv_close((uv_handle_t*) stream, close_cb);
 
   if (nread < 0) {
     if (nread == UV_EOF) {
@@ -159,7 +159,7 @@ static void read_cb(uv_stream_t* stream, ssize_t nread, const uv_buf_t* buf) {
 
 
 static void close_cb(uv_handle_t* handle) {
-  conn_rec* p = (conn_rec*)handle->data;
+  conn_rec* p = (conn_rec*) handle->data;
 
   ASSERT(handle != NULL);
   closed_streams++;
@@ -199,7 +199,7 @@ static void tcp_make_connect(conn_rec* p) {
 
   tp = (tcp_conn_rec*) p;
 
-  r = uv_tcp_init(loop, (uv_tcp_t*)&p->stream);
+  r = uv_tcp_init(loop, (uv_tcp_t*) &p->stream);
   ASSERT(r == 0);
 
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
@@ -226,7 +226,7 @@ static void tcp_make_connect(conn_rec* p) {
 static void pipe_make_connect(conn_rec* p) {
   int r;
 
-  r = uv_pipe_init(loop, (uv_pipe_t*)&p->stream, 0);
+  r = uv_pipe_init(loop, (uv_pipe_t*) &p->stream, 0);
   ASSERT(r == 0);
 
   uv_pipe_connect(&((pipe_conn_rec*) p)->conn_req,
@@ -248,7 +248,7 @@ static int tcp_do_connect(int num, make_connect_fn make_connect, void* arg) {
   int i;
 
   for (i = 0; i < num; i++) {
-    tcp_make_connect((conn_rec*)&tcp_conns[i]);
+    tcp_make_connect((conn_rec*) &tcp_conns[i]);
     tcp_conns[i].make_connect = make_connect;
   }
 
@@ -260,7 +260,7 @@ static int pipe_do_connect(int num, make_connect_fn make_connect, void* arg) {
   int i;
 
   for (i = 0; i < num; i++) {
-    pipe_make_connect((conn_rec*)&pipe_conns[i]);
+    pipe_make_connect((conn_rec*) &pipe_conns[i]);
     pipe_conns[i].make_connect = make_connect;
   }
 

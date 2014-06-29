@@ -56,7 +56,7 @@ int uv_async_init(uv_loop_t* loop, uv_async_t* handle, uv_async_cb async_cb) {
 
 
 void uv_async_close(uv_loop_t* loop, uv_async_t* handle) {
-  if (!((uv_async_t*)handle)->async_sent) {
+  if (!((uv_async_t*) handle)->async_sent) {
     uv_want_endgame(loop, (uv_handle_t*) handle);
   }
 
@@ -92,7 +92,7 @@ void uv_process_async_wakeup_req(uv_loop_t* loop, uv_async_t* handle,
   handle->async_sent = 0;
 
   if (handle->flags & UV__HANDLE_CLOSING) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    uv_want_endgame(loop, (uv_handle_t*) handle);
   } else if (handle->async_cb != NULL) {
     handle->async_cb(handle);
   }

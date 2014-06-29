@@ -96,7 +96,7 @@ uint64_t uv_get_free_memory(void) {
   mach_msg_type_number_t count = sizeof(info) / sizeof(integer_t);
 
   if (host_statistics(mach_host_self(), HOST_VM_INFO,
-                      (host_info_t)&info, &count) != KERN_SUCCESS) {
+                      (host_info_t) &info, &count) != KERN_SUCCESS) {
     return -EINVAL;  /* FIXME(bnoordhuis) Translate error. */
   }
 
@@ -166,8 +166,8 @@ int uv_uptime(double* uptime) {
 }
 
 int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
-  unsigned int ticks = (unsigned int)sysconf(_SC_CLK_TCK),
-               multiplier = ((uint64_t)1000L / ticks);
+  unsigned int ticks = (unsigned int) sysconf(_SC_CLK_TCK),
+               multiplier = ((uint64_t) 1000L / ticks);
   char model[512];
   uint64_t cpuspeed;
   size_t size;
@@ -188,7 +188,7 @@ int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
     return -errno;
 
   if (host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &numcpus,
-                          (processor_info_array_t*)&info,
+                          (processor_info_array_t*) &info,
                           &msg_type) != KERN_SUCCESS) {
     return -EINVAL;  /* FIXME(bnoordhuis) Translate error. */
   }
@@ -211,7 +211,7 @@ int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
     cpu_info->model = strdup(model);
     cpu_info->speed = cpuspeed/1000000;
   }
-  vm_deallocate(mach_task_self(), (vm_address_t)info, msg_type);
+  vm_deallocate(mach_task_self(), (vm_address_t) info, msg_type);
 
   return 0;
 }

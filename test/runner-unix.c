@@ -182,7 +182,7 @@ int process_wait(process_info_t* vec, int n, int timeout) {
   pthread_t tid;
   int retval;
 
-  int r = pipe((int*)&(args.pipe));
+  int r = pipe((int*) &(args.pipe));
   if (r) {
     perror("pipe()");
     return -1;
@@ -246,7 +246,7 @@ long int process_output_size(process_info_t *p) {
     return -1;
   }
 
-  return (long)buf.st_size;
+  return (long) buf.st_size;
 }
 
 
