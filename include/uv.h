@@ -258,7 +258,7 @@ UV_EXTERN const char* uv_version_string(void);
  */
 
 /*
- * Returns the default loop.
+ * Returns the initialized default loop.
  */
 UV_EXTERN uv_loop_t* uv_default_loop(void);
 
