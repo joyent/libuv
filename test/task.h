@@ -188,6 +188,7 @@ enum test_status {
 /* Emulate snprintf() on Windows, _snprintf() doesn't zero-terminate the buffer
  * on overflow...
  */
+#ifndef snprintf
 static int snprintf(char* buf, size_t len, const char* fmt, ...) {
   va_list ap;
   int n;
@@ -206,7 +207,7 @@ static int snprintf(char* buf, size_t len, const char* fmt, ...) {
 
   return n;
 }
-
+#endif
 #endif
 
 #if defined(__clang__) ||                                \
