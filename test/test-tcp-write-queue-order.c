@@ -36,7 +36,6 @@ static int connect_cb_called;
 static int close_cb_called;
 static int connection_cb_called;
 static int write_callbacks;
-static int write_cancelled_callbacks;
 static int write_error_callbacks;
 
 static uv_write_t write_requests[REQ_COUNT];
@@ -55,9 +54,7 @@ void timer_cb(uv_timer_t* handle) {
 void write_cb(uv_write_t* req, int status) {
   if (status == 0)
     write_callbacks++;
-  else if (status == UV_ECANCELED)
-    write_cancelled_callbacks++;
-  else
+  else if (status == UV_ECONNABORTED)
     write_error_callbacks++;
 }
 
@@ -126,13 +123,9 @@ TEST_IMPL(tcp_write_queue_order) {
   ASSERT(connect_cb_called == 1);
   ASSERT(connection_cb_called == 1);
   ASSERT(write_callbacks > 0);
-#ifndef _WIN32
-  /* on Windows we never get ECANCELED */
-  ASSERT(write_cancelled_callbacks > 0);
-#endif
+  ASSERT(write_error_callbacks > 0);
   ASSERT(write_callbacks +
-         write_error_callbacks +
-         write_cancelled_callbacks == REQ_COUNT);
+         write_error_callbacks == REQ_COUNT);
   ASSERT(close_cb_called == 3);
 
   MAKE_VALGRIND_HAPPY();
