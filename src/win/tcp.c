@@ -252,6 +252,7 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
                            unsigned int flags) {
   DWORD err;
   int r;
+  int on;
 
   if (handle->socket == INVALID_SOCKET) {
     SOCKET sock;
@@ -277,6 +278,12 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
       closesocket(sock);
       return err;
     }
+
+    on = 1;
+    if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&on, sizeof(on))) {
+      closesocket(sock);
+      return WSAGetLastError();
+    }
   }
 
 #ifdef IPV6_V6ONLY
@@ -299,14 +306,7 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
   r = bind(handle->socket, addr, addrlen);
 
   if (r == SOCKET_ERROR) {
-    err = WSAGetLastError();
-    if (err == WSAEADDRINUSE) {
-      /* Some errors are not to be reported until connect() or listen() */
-      handle->bind_error = err;
-      handle->flags |= UV_HANDLE_BIND_ERROR;
-    } else {
-      return err;
-    }
+    return WSAGetLastError();
   }
 
   handle->flags |= UV_HANDLE_BOUND;
@@ -528,10 +528,6 @@ int uv_tcp_listen(uv_tcp_t* handle, int backlog, uv_connection_cb cb) {
     return WSAEISCONN;
   }
 
-  if (handle->flags & UV_HANDLE_BIND_ERROR) {
-    return handle->bind_error;
-  }
-
   if (!(handle->flags & UV_HANDLE_BOUND)) {
     err = uv_tcp_try_bind(handle,
                           (const struct sockaddr*) &uv_addr_ip4_any_,
@@ -710,10 +706,6 @@ static int uv_tcp_try_connect(uv_connect_t* req,
   DWORD bytes;
   int err;
 
-  if (handle->flags & UV_HANDLE_BIND_ERROR) {
-    return handle->bind_error;
-  }
-
   if (!(handle->flags & UV_HANDLE_BOUND)) {
     if (addrlen == sizeof(uv_addr_ip4_any_)) {
       bind_addr = (const struct sockaddr*) &uv_addr_ip4_any_;
@@ -773,10 +765,6 @@ int uv_tcp_getsockname(const uv_tcp_t* handle,
     return UV_EINVAL;
   }
 
-  if (handle->flags & UV_HANDLE_BIND_ERROR) {
-    return uv_translate_sys_error(handle->bind_error);
-  }
-
   result = getsockname(handle->socket, name, namelen);
   if (result != 0) {
     return uv_translate_sys_error(WSAGetLastError());
@@ -793,10 +781,6 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 
   if (!(handle->flags & UV_HANDLE_BOUND)) {
     return UV_EINVAL;
-  }
-
-  if (handle->flags & UV_HANDLE_BIND_ERROR) {
-    return uv_translate_sys_error(handle->bind_error);
   }
 
   result = getpeername(handle->socket, name, namelen);
@@ -1210,11 +1194,6 @@ int uv_tcp_duplicate_socket(uv_tcp_t* handle, int pid,
     if (!(handle->flags & UV_HANDLE_LISTENING)) {
       if (!(handle->flags & UV_HANDLE_BOUND)) {
         return ERROR_INVALID_PARAMETER;
-      }
-
-      /* Report any deferred bind errors now. */
-      if (handle->flags & UV_HANDLE_BIND_ERROR) {
-        return handle->bind_error;
       }
 
       if (listen(handle->socket, SOMAXCONN) == SOCKET_ERROR) {
