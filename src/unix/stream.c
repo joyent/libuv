@@ -379,7 +379,7 @@ void uv__stream_destroy(uv_stream_t* stream) {
     QUEUE_REMOVE(q);
 
     req = QUEUE_DATA(q, uv_write_t, queue);
-    req->error = -ECANCELED;
+    req->error = -ECONNABORTED;
 
     QUEUE_INSERT_TAIL(&stream->write_completed_queue, &req->queue);
   }
