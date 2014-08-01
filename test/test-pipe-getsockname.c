@@ -123,6 +123,7 @@ TEST_IMPL(pipe_getsockname_abstract) {
 }
 
 TEST_IMPL(pipe_getsockname_blocking) {
+#ifdef _WIN32
   uv_pipe_t reader;
   HANDLE readh, writeh;
   int readfd;
@@ -172,6 +173,7 @@ TEST_IMPL(pipe_getsockname_blocking) {
 
   _close(readfd);
   CloseHandle(writeh);
+#endif
 
   MAKE_VALGRIND_HAPPY();
   return 0;
