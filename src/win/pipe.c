@@ -101,7 +101,6 @@ int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
   handle->pending_ipc_info.queue_len = 0;
   handle->ipc = ipc;
   handle->non_overlapped_writes_tail = NULL;
-  handle->readfile_mutex = NULL;
   handle->readfile_thread = NULL;
 
   uv_req_init(loop, (uv_req_t*) &handle->ipc_header_write_req);
@@ -117,14 +116,8 @@ static void uv_pipe_connection_init(uv_pipe_t* handle) {
   assert(!(handle->flags & UV_HANDLE_PIPESERVER));
   if (pCancelSynchronousIo &&
       handle->flags & UV_HANDLE_NON_OVERLAPPED_PIPE) {
-    /* allocate a mutex for synchronizing the blocking ReadFile calls */
-    uv_mutex_t *m = (uv_mutex_t*)malloc(sizeof(uv_mutex_t));
-    /* libuv will be somewhat more likely to deadlock if this fails,
-       but it won't be catastrophic, so we can safely continue */
-    if (m) {
-      uv_mutex_init(m);
-      handle->readfile_mutex = m;
-    }
+      uv_mutex_init(&handle->readfile_mutex);
+      handle->flags |= UV_HANDLE_PIPE_READ_CANCELABLE;
   }
 }
 
@@ -236,6 +229,7 @@ int uv_stdio_pipe_server(uv_loop_t* loop, uv_pipe_t* handle, DWORD access,
   return err;
 }
 
+
 static int uv_set_pipe_handle(uv_loop_t* loop,
                               uv_pipe_t* handle,
                               HANDLE pipeHandle,
@@ -333,10 +327,10 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
   IO_STATUS_BLOCK io_status;
   FILE_PIPE_LOCAL_INFORMATION pipe_info;
   uv__ipc_queue_item_t* item;
-  uv_mutex_t* m = handle->readfile_mutex;
-  if (m) {
-    handle->readfile_mutex = NULL;
-    uv_mutex_destroy(m);
+
+  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+    handle->flags &= ~UV_HANDLE_PIPE_READ_CANCELABLE;
+    uv_mutex_destroy(&handle->readfile_mutex);
   }
 
   if ((handle->flags & UV_HANDLE_CONNECTION) &&
@@ -675,15 +669,22 @@ error:
   return;
 }
 
-uv_mutex_t *uv_pipe_readfile_pause(const uv_pipe_t* handle) {
-  uv_mutex_t *m = handle->readfile_mutex;
-  if (m) {
+
+void uv__pipe_unlock_read(const uv_pipe_t* handle) {
+  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+    uv_mutex_unlock((uv_mutex_t*)&handle->readfile_mutex); /* cast away const warning */
+  }
+}
+
+
+void uv__pipe_lock_read(const uv_pipe_t* handle) {
+  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
       /* Pause the ReadFile task briefly, to work
          around the Windows kernel bug that causes
          any access to a NamedPipe to deadlock if
          any process has called ReadFile */
       HANDLE h;
-      uv_mutex_lock(m);
+      uv_mutex_lock((uv_mutex_t*)&handle->readfile_mutex); /* cast away const warning */
       h = handle->readfile_thread;
       while (h) {
         /* spinlock: we expect this to finish quickly,
@@ -694,21 +695,18 @@ uv_mutex_t *uv_pipe_readfile_pause(const uv_pipe_t* handle) {
         h = handle->readfile_thread;
       }
   }
-  return m;
 }
+
 
 /* Cleans up uv_pipe_t (server or connection) and all resources associated */
 /* with it. */
 void uv_pipe_cleanup(uv_loop_t* loop, uv_pipe_t* handle) {
   int i;
   HANDLE pipeHandle;
-  uv_mutex_t *m;
 
   handle->flags &= ~UV_HANDLE_READING;
-  m = uv_pipe_readfile_pause(handle);
-  if (m) {
-    uv_mutex_unlock(m);
-  }
+  uv__pipe_lock_read(handle);
+  uv__pipe_unlock_read(handle);
 
   if (handle->name) {
     free(handle->name);
@@ -916,18 +914,18 @@ static DWORD WINAPI uv_pipe_zero_readfile_thread_proc(void* parameter) {
   uv_loop_t* loop = handle->loop;
   HANDLE hThread = NULL;
   DWORD err;
-  uv_mutex_t *m = handle->readfile_mutex;
+  uv_mutex_t *m = &handle->readfile_mutex;
 
   assert(req != NULL);
   assert(req->type == UV_READ);
   assert(handle->type == UV_NAMED_PIPE);
 
-  if (m) {
+  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
     uv_mutex_lock(m); /* mutex controls *setting* of readfile_thread */
     if (DuplicateHandle(GetCurrentProcess(), GetCurrentThread(),
                         GetCurrentProcess(), &hThread,
                         0, TRUE, DUPLICATE_SAME_ACCESS)) {
-        handle->readfile_thread = hThread;
+      handle->readfile_thread = hThread;
     } else {
       hThread = NULL;
     }
@@ -940,20 +938,21 @@ restart_readfile:
                     &bytes,
                     NULL);
   if (!result) {
-      err = GetLastError();
-      if (err == ERROR_OPERATION_ABORTED && m) {
-          if (handle->flags & UV_HANDLE_READING) {
-            /* just a brief break to do something else */
-            handle->readfile_thread = NULL;
-            /* resume after it is finished */
-            uv_mutex_lock(m);
-            handle->readfile_thread = hThread;
-            uv_mutex_unlock(m);
-            goto restart_readfile;
-         } else {
-            result = 1; /* successfully stopped reading */
-         }
+    err = GetLastError();
+    if (err == ERROR_OPERATION_ABORTED &&
+        handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+      if (handle->flags & UV_HANDLE_READING) {
+        /* just a brief break to do something else */
+        handle->readfile_thread = NULL;
+        /* resume after it is finished */
+        uv_mutex_lock(m);
+        handle->readfile_thread = hThread;
+        uv_mutex_unlock(m);
+        goto restart_readfile;
+      } else {
+        result = 1; /* successfully stopped reading */
       }
+    }
   }
   if (hThread) {
     assert(hThread == handle->readfile_thread);
@@ -1915,7 +1914,6 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
   unsigned int name_size;
   unsigned int name_len;
   int err;
-  uv_mutex_t *m;
 
   name_info = NULL;
 
@@ -1924,7 +1922,7 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
     return UV_EINVAL;
   }
 
-  m = uv_pipe_readfile_pause(handle);
+  uv__pipe_lock_read(handle);
 
   nt_status = pNtQueryInformationFile(handle->handle,
                                       &io_status,
@@ -1937,7 +1935,7 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
     if (!name_info) {
       *len = 0;
       err = UV_ENOMEM;
-      goto error;
+      goto error1;
     }
 
     nt_status = pNtQueryInformationFile(handle->handle,
@@ -2009,19 +2007,14 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
   buf[addrlen++] = '\0';
   *len = addrlen;
 
-  if (m) {
-    uv_mutex_unlock(m);
-  }
+  uv__pipe_unlock_read(handle);
 
   return 0;
 
 error:
-  if (name_info) {
-    free(name_info);
-  }
-  if (m) {
-    uv_mutex_unlock(m);
-  }
+  free(name_info);
+error1:
+  uv__pipe_unlock_read(handle);
   return err;
 }
 

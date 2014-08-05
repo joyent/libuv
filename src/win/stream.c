@@ -108,10 +108,8 @@ int uv_read_stop(uv_stream_t* handle) {
   } else {
     handle->flags &= ~UV_HANDLE_READING;
     if (handle->type == UV_NAMED_PIPE) {
-      uv_mutex_t *m = uv_pipe_readfile_pause((uv_pipe_t*)handle);
-      if (m) {
-        uv_mutex_unlock(m);
-      }
+      uv__pipe_lock_read((uv_pipe_t*)handle);
+      uv__pipe_unlock_read((uv_pipe_t*)handle);
     }
     DECREASE_ACTIVE_COUNT(handle->loop, handle);
   }
