@@ -328,7 +328,7 @@ void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle) {
   FILE_PIPE_LOCAL_INFORMATION pipe_info;
   uv__ipc_queue_item_t* item;
 
-  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+  if (handle->flags & UV_HANDLE_PIPE_READ_CANCELABLE) {
     handle->flags &= ~UV_HANDLE_PIPE_READ_CANCELABLE;
     uv_mutex_destroy(&handle->readfile_mutex);
   }
@@ -670,21 +670,14 @@ error:
 }
 
 
-void uv__pipe_unlock_read(const uv_pipe_t* handle) {
-  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
-    uv_mutex_unlock((uv_mutex_t*)&handle->readfile_mutex); /* cast away const warning */
-  }
-}
-
-
-void uv__pipe_lock_read(const uv_pipe_t* handle) {
-  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+void uv__pipe_pause_read(uv_pipe_t* handle) {
+  if (handle->flags & UV_HANDLE_PIPE_READ_CANCELABLE) {
       /* Pause the ReadFile task briefly, to work
          around the Windows kernel bug that causes
          any access to a NamedPipe to deadlock if
          any process has called ReadFile */
       HANDLE h;
-      uv_mutex_lock((uv_mutex_t*)&handle->readfile_mutex); /* cast away const warning */
+      uv_mutex_lock(&handle->readfile_mutex);
       h = handle->readfile_thread;
       while (h) {
         /* spinlock: we expect this to finish quickly,
@@ -698,15 +691,27 @@ void uv__pipe_lock_read(const uv_pipe_t* handle) {
 }
 
 
+void uv__pipe_unpause_read(uv_pipe_t* handle) {
+  if (handle->flags & UV_HANDLE_PIPE_READ_CANCELABLE) {
+    uv_mutex_unlock(&handle->readfile_mutex);
+  }
+}
+
+
+void uv__pipe_stop_read(uv_pipe_t* handle) {
+  handle->flags &= ~UV_HANDLE_READING;
+  uv__pipe_pause_read((uv_pipe_t*)handle);
+  uv__pipe_unpause_read((uv_pipe_t*)handle);
+}
+
+
 /* Cleans up uv_pipe_t (server or connection) and all resources associated */
 /* with it. */
 void uv_pipe_cleanup(uv_loop_t* loop, uv_pipe_t* handle) {
   int i;
   HANDLE pipeHandle;
 
-  handle->flags &= ~UV_HANDLE_READING;
-  uv__pipe_lock_read(handle);
-  uv__pipe_unlock_read(handle);
+  uv__pipe_stop_read(handle);
 
   if (handle->name) {
     free(handle->name);
@@ -920,7 +925,7 @@ static DWORD WINAPI uv_pipe_zero_readfile_thread_proc(void* parameter) {
   assert(req->type == UV_READ);
   assert(handle->type == UV_NAMED_PIPE);
 
-  if (handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+  if (handle->flags & UV_HANDLE_PIPE_READ_CANCELABLE) {
     uv_mutex_lock(m); /* mutex controls *setting* of readfile_thread */
     if (DuplicateHandle(GetCurrentProcess(), GetCurrentThread(),
                         GetCurrentProcess(), &hThread,
@@ -940,7 +945,7 @@ restart_readfile:
   if (!result) {
     err = GetLastError();
     if (err == ERROR_OPERATION_ABORTED &&
-        handle->flags&UV_HANDLE_PIPE_READ_CANCELABLE) {
+        handle->flags & UV_HANDLE_PIPE_READ_CANCELABLE) {
       if (handle->flags & UV_HANDLE_READING) {
         /* just a brief break to do something else */
         handle->readfile_thread = NULL;
@@ -1904,6 +1909,7 @@ int uv_pipe_open(uv_pipe_t* pipe, uv_file file) {
   return 0;
 }
 
+
 int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
   NTSTATUS nt_status;
   IO_STATUS_BLOCK io_status;
@@ -1922,7 +1928,7 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
     return UV_EINVAL;
   }
 
-  uv__pipe_lock_read(handle);
+  uv__pipe_pause_read((uv_pipe_t*)handle); /* cast away const warning */
 
   nt_status = pNtQueryInformationFile(handle->handle,
                                       &io_status,
@@ -1935,7 +1941,7 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
     if (!name_info) {
       *len = 0;
       err = UV_ENOMEM;
-      goto error1;
+      goto cleanup;
     }
 
     nt_status = pNtQueryInformationFile(handle->handle,
@@ -2007,14 +2013,14 @@ int uv_pipe_getsockname(const uv_pipe_t* handle, char* buf, size_t* len) {
   buf[addrlen++] = '\0';
   *len = addrlen;
 
-  uv__pipe_unlock_read(handle);
-
-  return 0;
+  err = 0;
+  goto cleanup;
 
 error:
   free(name_info);
-error1:
-  uv__pipe_unlock_read(handle);
+
+cleanup:
+  uv__pipe_unpause_read((uv_pipe_t*)handle); /* cast away const warning */
   return err;
 }
 

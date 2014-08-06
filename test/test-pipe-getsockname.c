@@ -131,7 +131,7 @@ TEST_IMPL(pipe_getsockname_blocking) {
   size_t len1, len2;
   int r;
 
-  r = CreatePipe(&readh,&writeh,NULL,65536);
+  r = CreatePipe(&readh, &writeh, NULL, 65536);
   ASSERT(r != 0);
 
   r = uv_pipe_init(uv_default_loop(), &reader, 0);
