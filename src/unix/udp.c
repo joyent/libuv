@@ -340,7 +340,8 @@ static int uv__udp_maybe_deferred_bind(uv_udp_t* handle,
   unsigned char taddr[sizeof(struct sockaddr_in6)];
   socklen_t addrlen;
 
-  assert(domain == AF_INET || domain == AF_INET6);
+  if (domain == AF_INET || domain == AF_INET6)
+    return -EINVAL;
 
   if (handle->io_watcher.fd != -1)
     return 0;
