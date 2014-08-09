@@ -80,7 +80,7 @@ To have GYP generate build script for another system, checkout GYP into the
 project tree manually:
 
     $ mkdir -p build
-    $ git clone https://git.chromium.org/external/gyp.git build/gyp
+    $ git clone http://git.chromium.org/external/gyp.git build/gyp
 
 ### Unix
 
