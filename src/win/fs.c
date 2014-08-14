@@ -812,7 +812,8 @@ void fs__readdir(uv_fs_t* req) {
 
   path2 = (WCHAR*)malloc(sizeof(WCHAR) * (len + 4));
   if (!path2) {
-    uv_fatal_error(ERROR_OUTOFMEMORY, "malloc");
+    SET_REQ_UV_ERROR(req, UV_ENOMEM, ERROR_OUTOFMEMORY);
+    return;
   }
 
   _snwprintf(path2, len + 3, fmt, pathw);
@@ -839,10 +840,15 @@ void fs__readdir(uv_fs_t* req) {
 
     /* Grow dents buffer, if needed */
     if (result >= dent_size) {
+      uv__dirent_t** tmp;
+
       dent_size += uv__fs_dirent_slide;
-      dents = realloc(dents, dent_size * sizeof(*dents));
-      if (dents == NULL)
-        uv_fatal_error(ERROR_OUTOFMEMORY, "realloc");
+      tmp = realloc(dents, dent_size * sizeof(*dents));
+      if (tmp == NULL) {
+        SET_REQ_UV_ERROR(req, UV_ENOMEM, ERROR_OUTOFMEMORY);
+        goto fatal;
+      }
+      dents = tmp;
     }
 
     /* Allocate enough space to fit utf8 encoding of file name */
@@ -854,8 +860,10 @@ void fs__readdir(uv_fs_t* req) {
     }
 
     dent = malloc(sizeof(*dent) + utf8_len + 1);
-    if (dent == NULL)
-      uv_fatal_error(ERROR_OUTOFMEMORY, "realloc");
+    if (dent == NULL) {
+      SET_REQ_UV_ERROR(req, UV_ENOMEM, ERROR_OUTOFMEMORY);
+      goto fatal;
+    }
 
     /* Copy file name */
     utf8_len = uv_utf16_to_utf8(name, len, dent->d_name, utf8_len);
