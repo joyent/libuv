@@ -1944,10 +1944,10 @@ UV_EXTERN int uv_fs_readdir(uv_loop_t* loop, uv_fs_t* req,
 
 /*
  * Call this after `uv_fs_readdir` cb's invocation, this function should be
- * called until it will return `UV_EOF`.
+ * called until it returns `UV_EOF`.
  *
- * The data that is put into `ent` is managed by the libuv and should not be
- * deallocated by the API user.
+ * The data that is put into `ent` is managed by libuv and should not be
+ * deallocated by the user.
  */
 UV_EXTERN int uv_fs_readdir_next(uv_fs_t* req, uv_dirent_t* ent);
 

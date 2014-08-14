@@ -839,6 +839,7 @@ void fs__readdir(uv_fs_t* req) {
 
     /* Grow dents buffer, if needed */
     if (result >= dent_size) {
+      /* NOTE: UV_FS_DIRENT_SLIDE is just a constant and used only here */
       dent_size += UV_FS_DIRENT_SLIDE;
       dents = realloc(dents, dent_size * sizeof(*dents));
       if (dents == NULL)
