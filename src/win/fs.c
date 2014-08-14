@@ -43,7 +43,7 @@
 #define UV_FS_FREE_PTR           0x0008
 #define UV_FS_CLEANEDUP          0x0010
 
-#define UV_FS_DIRENT_SLIDE 0x20
+static const int uv__fs_dirent_slide = 0x20;
 
 
 #define QUEUE_FS_TP_JOB(loop, req)                                          \
@@ -839,8 +839,7 @@ void fs__readdir(uv_fs_t* req) {
 
     /* Grow dents buffer, if needed */
     if (result >= dent_size) {
-      /* NOTE: UV_FS_DIRENT_SLIDE is just a constant and used only here */
-      dent_size += UV_FS_DIRENT_SLIDE;
+      dent_size += uv__fs_dirent_slide;
       dents = realloc(dents, dent_size * sizeof(*dents));
       if (dents == NULL)
         uv_fatal_error(ERROR_OUTOFMEMORY, "realloc");
