@@ -260,7 +260,7 @@ UV_EXTERN const char* uv_version_string(void);
 
 /*
  * Returns the initialized default loop. It may return NULL in case of
- * allocation failture.
+ * allocation failure.
  */
 UV_EXTERN uv_loop_t* uv_default_loop(void);
 
@@ -286,7 +286,7 @@ UV_EXTERN int uv_loop_close(uv_loop_t* loop);
 UV_EXTERN uv_loop_t* uv_loop_new(void);
 
 /*
- * Cleans up a loop once it has finished executio and frees its memory.
+ * Cleans up a loop once it has finished execution and frees its memory.
  *
  * NOTE:
  *  This function is DEPRECATED (to be removed after 0.12). Users should use
