@@ -18,6 +18,9 @@
  * IN THE SOFTWARE.
  */
 
+#include "uv.h"
+#include "uv-common.h"
+
 #include <dlfcn.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -27,8 +30,10 @@
 #if !TARGET_OS_IPHONE
 # include <CoreFoundation/CoreFoundation.h>
 # include <ApplicationServices/ApplicationServices.h>
-#endif
+# include <dispatch/dispatch.h>
+# include <xpc/xpc.h>
 
+#endif
 
 static int uv__pthread_setname_np(const char* name) {
   int (*dynamic_pthread_setname_np)(const char* name);
@@ -51,6 +56,186 @@ static int uv__pthread_setname_np(const char* name) {
 }
 
 
+#if !TARGET_OS_IPHONE && defined(MAC_OS_X_VERSION_10_9)
+static uv_once_t xpc_once;
+static dispatch_queue_t xpc_queue;
+static xpc_connection_t xpc_conn;
+
+
+/*
+{
+  "session": 186a4,
+  "clientversion": u10900000,
+  "command": 64
+}
+*/
+static xpc_object_t uv__xpc_setup_msg() {
+  static const char* keys[] = { "session", "clientversion", "command" };
+  xpc_object_t values[ARRAY_SIZE(keys)];
+
+  /* Session */
+  values[0] = xpc_int64_create(0x186a4);
+  /* Client version, NOTE: update it once new OSX version will be released */
+  values[1] = xpc_uint64_create(0x10900000);
+  /* Command */
+  values[2] = xpc_int64_create(100);
+  if (values[0] == NULL || values[1] == NULL || values[2] == NULL) {
+    unsigned int i;
+
+    for (i = 0; i < ARRAY_SIZE(values); i++)
+      if (values[i] != NULL)
+        xpc_release(values[i]);
+
+    return NULL;
+  }
+
+  return xpc_dictionary_create(keys, values, ARRAY_SIZE(keys));
+}
+
+
+static void uv__xpc_init() {
+  xpc_object_t msg;
+
+  xpc_queue = dispatch_queue_create("com.libuv.proc-title",
+                                    DISPATCH_QUEUE_SERIAL);
+  if (xpc_queue == NULL)
+    return;
+
+  xpc_conn = xpc_connection_create_mach_service(
+      "com.apple.coreservices.launchservicesd",
+      xpc_queue,
+      XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
+  if (xpc_conn == NULL)
+    return;
+
+  // Just ignore all events
+  xpc_connection_set_event_handler(xpc_conn, ^(xpc_object_t peer) {});
+  xpc_connection_resume(xpc_conn);
+
+  msg = uv__xpc_setup_msg();
+  if (msg == NULL) {
+    xpc_conn = NULL;
+    return;
+  }
+
+  /* Setup connection */
+  xpc_connection_send_message_with_reply(xpc_conn,
+                                         msg,
+                                         xpc_queue,
+                                         ^(xpc_object_t reply) {
+  });
+  xpc_release(msg);
+}
+
+
+/*
+{
+  "deathport": <unknown>,
+  "info": {
+    "LSCheckInTime*": <date:138fde193afe2700>,
+    "LSDisplayName": "node",
+    "LSArchitecture": "x86_64",
+    "CFBundleExecutablePath": "/usr/local/bin/node"
+  },
+  "command": 1f4,
+  "apptaskport": <unknown>
+}
+*/
+static xpc_object_t uv__xpc_checkin_msg(const char* title) {
+  xpc_object_t msg;
+  static const char* keys[] = { "command", "info" };
+  xpc_object_t values[ARRAY_SIZE(keys)];
+  xpc_object_t info;
+  static const char* info_keys[] = {
+    "LSCheckInTime*",
+    "LSDisplayName",
+    "LSArchitecture",
+    "CFBundleExecutablePath"
+  };
+  xpc_object_t info_values[ARRAY_SIZE(info_keys)];
+  char exepath[PATH_MAX];
+  size_t exepath_len;
+
+  exepath_len = sizeof(exepath);
+  if (uv_exepath(exepath, &exepath_len) != 0)
+    return NULL;
+
+  /* Date */
+  info_values[0] = xpc_date_create(uv_hrtime());
+  /* Name */
+  info_values[1] = xpc_string_create(title);
+  /* Architecture */
+#if defined(__x86_64__)
+  info_values[2] = xpc_string_create("x86_64");
+#else
+  info_values[2] = xpc_string_create("i386");
+#endif
+  /* Executable path */
+  info_values[3] = xpc_string_create(exepath);
+
+  if (info_values[0] == NULL ||
+      info_values[1] == NULL ||
+      info_values[2] == NULL ||
+      info_values[3] == NULL) {
+    unsigned int i;
+
+    for (i = 0; i < ARRAY_SIZE(info_values); i++)
+      if (info_values[i] != NULL)
+        xpc_release(info_values[i]);
+
+    return NULL;
+  }
+
+  info = xpc_dictionary_create(info_keys, info_values, ARRAY_SIZE(info_keys));
+  if (info == NULL) {
+    xpc_release(info_values[0]);
+    xpc_release(info_values[1]);
+    xpc_release(info_values[2]);
+    xpc_release(info_values[3]);
+    return NULL;
+  }
+
+  values[0] = xpc_int64_create(500);
+  values[1] = info;
+  if (values[0] == NULL) {
+    xpc_release(info);
+    return NULL;
+  }
+
+  msg = xpc_dictionary_create(keys, values, ARRAY_SIZE(keys));
+  if (msg == NULL) {
+    xpc_release(values[0]);
+    xpc_release(values[1]);
+    return NULL;
+  }
+
+  return msg;
+}
+
+
+static int uv__xpc_set_title(const char* title) {
+  xpc_object_t msg;
+
+  uv_once(&xpc_once, uv__xpc_init);
+  if (xpc_conn == NULL)
+    return -ENOMEM;
+
+  /* CheckIn */
+  msg = uv__xpc_checkin_msg(title);
+  if (msg == NULL)
+    return -ENOMEM;
+  xpc_connection_send_message_with_reply(xpc_conn,
+                                         msg,
+                                         xpc_queue,
+                                         ^(xpc_object_t reply) {
+  });
+  xpc_release(msg);
+
+  return 0;
+}
+#endif
+
+
 int uv__set_process_title(const char* title) {
 #if TARGET_OS_IPHONE
   return uv__pthread_setname_np(title);
@@ -59,26 +244,13 @@ int uv__set_process_title(const char* title) {
                                             const char*,
                                             CFStringEncoding);
   CFBundleRef (*pCFBundleGetBundleWithIdentifier)(CFStringRef);
-  void *(*pCFBundleGetDataPointerForName)(CFBundleRef, CFStringRef);
   void *(*pCFBundleGetFunctionPointerForName)(CFBundleRef, CFStringRef);
-  CFTypeRef (*pLSGetCurrentApplicationASN)(void);
-  OSStatus (*pLSSetApplicationInformationItem)(int,
-                                               CFTypeRef,
-                                               CFStringRef,
-                                               CFStringRef,
-                                               CFDictionaryRef*);
   void* application_services_handle;
   void* core_foundation_handle;
-  CFBundleRef launch_services_bundle;
-  CFStringRef* display_name_key;
   CFDictionaryRef (*pCFBundleGetInfoDictionary)(CFBundleRef);
   CFBundleRef (*pCFBundleGetMainBundle)(void);
   CFBundleRef hi_services_bundle;
   OSStatus (*pSetApplicationIsDaemon)(int);
-  CFDictionaryRef (*pLSApplicationCheckIn)(int, CFDictionaryRef);
-  void (*pLSSetApplicationLaunchServicesServerConnectionStatus)(uint64_t,
-                                                                void*);
-  CFTypeRef asn;
   int err;
 
   err = -ENOENT;
@@ -98,45 +270,16 @@ int uv__set_process_title(const char* title) {
       dlsym(core_foundation_handle, "CFStringCreateWithCString");
   pCFBundleGetBundleWithIdentifier =
       dlsym(core_foundation_handle, "CFBundleGetBundleWithIdentifier");
-  pCFBundleGetDataPointerForName =
-      dlsym(core_foundation_handle, "CFBundleGetDataPointerForName");
   pCFBundleGetFunctionPointerForName =
       dlsym(core_foundation_handle, "CFBundleGetFunctionPointerForName");
 
   if (pCFStringCreateWithCString == NULL ||
       pCFBundleGetBundleWithIdentifier == NULL ||
-      pCFBundleGetDataPointerForName == NULL ||
       pCFBundleGetFunctionPointerForName == NULL) {
     goto out;
   }
 
 #define S(s) pCFStringCreateWithCString(NULL, (s), kCFStringEncodingUTF8)
-
-  launch_services_bundle =
-      pCFBundleGetBundleWithIdentifier(S("com.apple.LaunchServices"));
-
-  if (launch_services_bundle == NULL)
-    goto out;
-
-  pLSGetCurrentApplicationASN =
-      pCFBundleGetFunctionPointerForName(launch_services_bundle,
-                                         S("_LSGetCurrentApplicationASN"));
-
-  if (pLSGetCurrentApplicationASN == NULL)
-    goto out;
-
-  pLSSetApplicationInformationItem =
-      pCFBundleGetFunctionPointerForName(launch_services_bundle,
-                                         S("_LSSetApplicationInformationItem"));
-
-  if (pLSSetApplicationInformationItem == NULL)
-    goto out;
-
-  display_name_key = pCFBundleGetDataPointerForName(launch_services_bundle,
-                                                    S("_kLSDisplayNameKey"));
-
-  if (display_name_key == NULL || *display_name_key == NULL)
-    goto out;
 
   pCFBundleGetInfoDictionary = dlsym(core_foundation_handle,
                                      "CFBundleGetInfoDictionary");
@@ -155,38 +298,19 @@ int uv__set_process_title(const char* title) {
   pSetApplicationIsDaemon = pCFBundleGetFunctionPointerForName(
       hi_services_bundle,
       S("SetApplicationIsDaemon"));
-  pLSApplicationCheckIn = pCFBundleGetFunctionPointerForName(
-      launch_services_bundle,
-      S("_LSApplicationCheckIn"));
-  pLSSetApplicationLaunchServicesServerConnectionStatus =
-      pCFBundleGetFunctionPointerForName(
-          launch_services_bundle,
-          S("_LSSetApplicationLaunchServicesServerConnectionStatus"));
-  if (pSetApplicationIsDaemon == NULL ||
-      pLSApplicationCheckIn == NULL ||
-      pLSSetApplicationLaunchServicesServerConnectionStatus == NULL) {
+  if (pSetApplicationIsDaemon == NULL)
     goto out;
-  }
 
+  /*
   if (pSetApplicationIsDaemon(1) != noErr)
     goto out;
+   */
 
-  pLSSetApplicationLaunchServicesServerConnectionStatus(0, NULL);
-
-  /* Check into process manager?! */
-  pLSApplicationCheckIn(-2,
-                        pCFBundleGetInfoDictionary(pCFBundleGetMainBundle()));
-
-  asn = pLSGetCurrentApplicationASN();
-
-  err = -EINVAL;
-  if (pLSSetApplicationInformationItem(-2,  /* Magic value. */
-                                       asn,
-                                       *display_name_key,
-                                       S(title),
-                                       NULL) != noErr) {
+#if defined(MAC_OS_X_VERSION_10_9)
+  err = uv__xpc_set_title(title);
+  if (err != 0)
     goto out;
-  }
+#endif
 
   uv__pthread_setname_np(title);  /* Don't care if it fails. */
   err = 0;
