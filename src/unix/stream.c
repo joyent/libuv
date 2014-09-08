@@ -317,10 +317,8 @@ int uv__stream_try_select(uv_stream_t* stream, int* fd) {
   s->swrite_sz = swrite_sz;
 
   err = uv_async_init(stream->loop, &s->async, uv__stream_osx_select_cb);
-  if (err) {
-    free(s);
+  if (err)
     goto failed_async_init;
-  }
 
   s->async.flags |= UV__HANDLE_INTERNAL;
   uv__handle_unref(&s->async);
