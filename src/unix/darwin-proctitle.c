@@ -36,7 +36,7 @@ static int uv__pthread_setname_np(const char* name) {
   int err;
 
   /* pthread_setname_np() first appeared in OS X 10.6 and iOS 3.2. */
-  *(void **)(&dynamic_pthread_setname_np) = *(void **)dlsym(RTLD_DEFAULT, "pthread_setname_np");
+  *(void **)(&dynamic_pthread_setname_np) = dlsym(RTLD_DEFAULT, "pthread_setname_np");
   if (dynamic_pthread_setname_np == NULL)
     return -ENOSYS;
 
@@ -95,13 +95,13 @@ int uv__set_process_title(const char* title) {
     goto out;
 
   *(void **)(&pCFStringCreateWithCString) =
-      *(void **)dlsym(core_foundation_handle, "CFStringCreateWithCString");
+      dlsym(core_foundation_handle, "CFStringCreateWithCString");
   *(void **)(&pCFBundleGetBundleWithIdentifier) =
-      *(void **)dlsym(core_foundation_handle, "CFBundleGetBundleWithIdentifier");
+      dlsym(core_foundation_handle, "CFBundleGetBundleWithIdentifier");
   *(void **)(&pCFBundleGetDataPointerForName) =
-      *(void **)dlsym(core_foundation_handle, "CFBundleGetDataPointerForName");
+      dlsym(core_foundation_handle, "CFBundleGetDataPointerForName");
   *(void **)(&pCFBundleGetFunctionPointerForName) =
-      *(void **)dlsym(core_foundation_handle, "CFBundleGetFunctionPointerForName");
+      dlsym(core_foundation_handle, "CFBundleGetFunctionPointerForName");
 
   if (pCFStringCreateWithCString == NULL ||
       pCFBundleGetBundleWithIdentifier == NULL ||
@@ -138,9 +138,9 @@ int uv__set_process_title(const char* title) {
   if (display_name_key == NULL || *display_name_key == NULL)
     goto out;
 
-  *(void **)(&pCFBundleGetInfoDictionary) = *(void **)dlsym(core_foundation_handle,
+  *(void **)(&pCFBundleGetInfoDictionary) = dlsym(core_foundation_handle,
                                      "CFBundleGetInfoDictionary");
-  *(void **)(&pCFBundleGetMainBundle) = *(void **)dlsym(core_foundation_handle,
+  *(void **)(&pCFBundleGetMainBundle) = dlsym(core_foundation_handle,
                                  "CFBundleGetMainBundle");
   if (pCFBundleGetInfoDictionary == NULL || pCFBundleGetMainBundle == NULL)
     goto out;
