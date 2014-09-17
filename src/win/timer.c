@@ -26,6 +26,7 @@
 #include "internal.h"
 #include "tree.h"
 #include "handle-inl.h"
+#include "heap-inl.h"
 
 
 void uv_update_time(uv_loop_t* loop) {
@@ -66,24 +67,26 @@ void uv__time_forward(uv_loop_t* loop, uint64_t msecs) {
 }
 
 
-static int uv_timer_compare(uv_timer_t* a, uv_timer_t* b) {
+static int timer_less_than(const struct heap_node* ha,
+                           const struct heap_node* hb) {
+  const uv_timer_t* a;
+  const uv_timer_t* b;
+
+  a = container_of(ha, const uv_timer_t, heap_node);
+  b = container_of(hb, const uv_timer_t, heap_node);
+
   if (a->due < b->due)
-    return -1;
-  if (a->due > b->due)
     return 1;
-  /*
-   *  compare start_id when both has the same due. start_id is
-   *  allocated with loop->timer_counter in uv_timer_start().
-   */
-  if (a->start_id < b->start_id)
-    return -1;
-  if (a->start_id > b->start_id)
+  if (b->due < a->due)
+    return 0;
+
+  if (a->start_id < b->start_id) 
     return 1;
+  if (b->start_id < a->start_id) 
+    return 0;
+
   return 0;
 }
-
-
-RB_GENERATE_STATIC(uv_timer_tree_s, uv_timer_s, tree_entry, uv_timer_compare);
 
 
 int uv_timer_init(uv_loop_t* loop, uv_timer_t* handle) {
@@ -117,7 +120,6 @@ static uint64_t get_clamped_due_time(uint64_t loop_time, uint64_t timeout) {
 int uv_timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, uint64_t timeout,
     uint64_t repeat) {
   uv_loop_t* loop = handle->loop;
-  uv_timer_t* old;
 
   if (timer_cb == NULL)
     return UV_EINVAL;
@@ -128,14 +130,14 @@ int uv_timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, uint64_t timeout,
   handle->timer_cb = timer_cb;
   handle->due = get_clamped_due_time(loop->time, timeout);
   handle->repeat = repeat;
-  uv__handle_start(handle);
 
   /* start_id is the second index to be compared in uv__timer_cmp() */
   handle->start_id = handle->loop->timer_counter++;
 
-  old = RB_INSERT(uv_timer_tree_s, &loop->timers, handle);
-  assert(old == NULL);
-
+  heap_insert((struct heap*) &handle->loop->timer_heap,
+              (struct heap_node*) &handle->heap_node,
+              timer_less_than);
+  uv__handle_start(handle);
   return 0;
 }
 
@@ -146,7 +148,9 @@ int uv_timer_stop(uv_timer_t* handle) {
   if (!uv__is_active(handle))
     return 0;
 
-  RB_REMOVE(uv_timer_tree_s, &loop->timers, handle);
+  heap_remove((struct heap*) &handle->loop->timer_heap,
+              (struct heap_node*) &handle->heap_node,
+              timer_less_than);
   uv__handle_stop(handle);
 
   return 0;
@@ -181,46 +185,53 @@ uint64_t uv_timer_get_repeat(const uv_timer_t* handle) {
 
 
 DWORD uv__next_timeout(const uv_loop_t* loop) {
-  uv_timer_t* timer;
+  const struct heap_node* heap_node;
+  const uv_timer_t* timer;
   int64_t delta;
 
-  /* Check if there are any running timers
-   * Need to cast away const first, since RB_MIN doesn't know what we are
-   * going to do with this return value, it can't be marked const
-   */
-  timer = RB_MIN(uv_timer_tree_s, &((uv_loop_t*)loop)->timers);
-  if (timer) {
-    delta = timer->due - loop->time;
-    if (delta >= UINT_MAX >> 1) {
-      /* A timeout value of UINT_MAX means infinite, so that's no good. But
-       * more importantly, there's always the risk that GetTickCount wraps.
-       * uv_update_time can detect this, but we must make sure that the
-       * tick counter never overflows twice between two subsequent
-       * uv_update_time calls. We do this by never sleeping more than half
-       * the time it takes to wrap  the counter - which is huge overkill,
-       * but hey, it's not so bad to wake up every 25 days.
-       */
-      return UINT_MAX >> 1;
-    } else if (delta < 0) {
-      /* Negative timeout values are not allowed */
-      return 0;
-    } else {
-      return (DWORD)delta;
-    }
+  heap_node = heap_min((const struct heap*) &loop->timer_heap);
+  if (heap_node == NULL)
+    return INFINITE; /* block indefinitely */
+
+  timer = container_of(heap_node, const uv_timer_t, heap_node);
+  if (timer->due <= loop->time)
+    return 0;
+
+  assert(timer);
+
+  delta = timer->due - loop->time;
+  if (delta >= UINT_MAX >> 1) {
+    /* A timeout value of UINT_MAX means infinite, so that's no good. But
+     * more importantly, there's always the risk that GetTickCount wraps.
+     * uv_update_time can detect this, but we must make sure that the
+     * tick counter never overflows twice between two subsequent
+     * uv_update_time calls. We do this by never sleeping more than half
+     * the time it takes to wrap  the counter - which is huge overkill,
+     * but hey, it's not so bad to wake up every 25 days.
+     */
+     return UINT_MAX >> 1;
+  } else if (delta < 0) {
+    /* Negative timeout values are not allowed */
+    return 0;
   } else {
-    /* No timers */
-    return INFINITE;
+    return (DWORD)delta;
   }
+  return INFINITE;
 }
 
 
 void uv_process_timers(uv_loop_t* loop) {
   uv_timer_t* timer;
+  struct heap_node* heap_node;
+ 
+  for (;;) {
+    heap_node = heap_min((struct heap*) &loop->timer_heap);
+    if (heap_node == NULL)
+      break;
 
-  /* Call timer callbacks */
-  for (timer = RB_MIN(uv_timer_tree_s, &loop->timers);
-       timer != NULL && timer->due <= loop->time;
-       timer = RB_MIN(uv_timer_tree_s, &loop->timers)) {
+    timer = container_of(heap_node, uv_timer_t, heap_node);
+    if (timer->due > loop->time)
+      break;
 
     uv_timer_stop(timer);
     uv_timer_again(timer);

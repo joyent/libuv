@@ -33,6 +33,7 @@
 #include "uv.h"
 #include "internal.h"
 #include "handle-inl.h"
+#include "heap-inl.h"
 #include "req-inl.h"
 
 
@@ -149,7 +150,7 @@ int uv_loop_init(uv_loop_t* loop) {
 
   loop->endgame_handles = NULL;
 
-  RB_INIT(&loop->timers);
+  heap_init((struct heap*) &loop->timer_heap);
 
   loop->check_handles = NULL;
   loop->prepare_handles = NULL;
