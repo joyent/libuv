@@ -19,8 +19,6 @@
  * IN THE SOFTWARE.
  */
 
-#ifndef _WIN32
-
 #include "uv.h"
 #include "task.h"
 
@@ -28,12 +26,13 @@ uv_loop_t loop;
 uv_tcp_t tcp_client;
 uv_connect_t connection_request;
 uv_write_t write_request;
-uv_buf_t buf = { "HELLO", 4 };
+int write_callbacks;
 
 
 static void write_cb(uv_write_t *req, int status) {
   ASSERT(status == UV_ECANCELED);
   uv_close((uv_handle_t*) req->handle, NULL);
+  write_callbacks++;
 }
 
 
@@ -43,7 +42,11 @@ static void connect_cb(uv_connect_t *req, int status) {
 
 
 TEST_IMPL(tcp_write_after_connect) {
+  int r;
   struct sockaddr_in sa;
+  uv_buf_t buf;
+
+  buf = uv_buf_init("HELLO", 4);
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &sa));
   ASSERT(0 == uv_loop_init(&loop));
   ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
@@ -61,8 +64,8 @@ TEST_IMPL(tcp_write_after_connect) {
 
   uv_run(&loop, UV_RUN_DEFAULT);
 
+  ASSERT(write_callbacks == 1);
+
   MAKE_VALGRIND_HAPPY();
   return 0;
 }
-
-#endif
