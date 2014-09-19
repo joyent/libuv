@@ -53,4 +53,27 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
+INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int err, int (*callback)(uv_write_t* request)) {
+  uv_write_t* req;
+  QUEUE *q;
+
+  while (!QUEUE_EMPTY(&stream->write_queue)) {
+    q = QUEUE_HEAD(&stream->write_queue);
+    QUEUE_REMOVE(q);
+
+    req = QUEUE_DATA(q, uv_write_t, queue);
+
+    if (req != NULL) {
+      if (err && req->cb != NULL)
+        req->cb(req, err);
+      else {
+        (*callback)(req);
+        if (req->bufs != req->bufsml)
+          free(req->bufs);
+      }
+    }
+  }
+}
+
+
 #endif /* UV_WIN_STREAM_INL_H_ */

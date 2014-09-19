@@ -19,21 +19,21 @@
  * IN THE SOFTWARE.
  */
 
-#ifndef _WIN32
-
 #include "uv.h"
 #include "task.h"
 
 uv_loop_t loop;
 uv_tcp_t tcp_client;
+uv_tcp_t tcp_server;
 uv_connect_t connection_request;
 uv_write_t write_request;
-uv_buf_t buf = { "HELLO", 4 };
+int write_callbacks;
 
 
 static void write_cb(uv_write_t *req, int status) {
   ASSERT(status == UV_ECANCELED);
   uv_close((uv_handle_t*) req->handle, NULL);
+  write_callbacks++;
 }
 
 
@@ -41,17 +41,37 @@ static void connect_cb(uv_connect_t *req, int status) {
   ASSERT(status == UV_ECONNREFUSED);
 }
 
+static void listen_cb(uv_stream_t* server, int status) {
+  ASSERT(status == 0);
+}
+
+static void successful_connect_cb(uv_connect_t *req, int status) {
+  ASSERT(status == 0);
+}
+
+static void successful_write_cb(uv_write_t *req, int status) {
+  ASSERT(status == 0);
+  write_callbacks++;
+
+  uv_close((uv_handle_t*) &tcp_client, NULL);
+  uv_close((uv_handle_t*) &tcp_server, NULL);
+}
 
 TEST_IMPL(tcp_write_after_connect) {
-  struct sockaddr_in sa;
-  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &sa));
+  int r;
+  struct sockaddr_in addr;
+  uv_buf_t buf;
+
+  buf = uv_buf_init("HELLO", 4);
+  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
   ASSERT(0 == uv_loop_init(&loop));
+
   ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
 
   ASSERT(0 == uv_tcp_connect(&connection_request,
                              &tcp_client,
                              (const struct sockaddr *)
-                             &sa,
+                             &addr,
                              connect_cb));
 
   ASSERT(0 == uv_write(&write_request,
@@ -61,8 +81,28 @@ TEST_IMPL(tcp_write_after_connect) {
 
   uv_run(&loop, UV_RUN_DEFAULT);
 
+  ASSERT(write_callbacks == 1);
+
+  write_callbacks = 0;
+
+  ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
+  ASSERT(0 == uv_tcp_init(&loop, &tcp_server));
+  ASSERT(0 == uv_tcp_bind(&tcp_server, (const struct sockaddr*) &addr, 0));
+  ASSERT(0 == uv_listen((uv_stream_t*) &tcp_server, 128, listen_cb));
+
+  ASSERT(0 == uv_tcp_connect(&connection_request,
+                             &tcp_client,
+                             (const struct sockaddr *)
+                             &addr,
+                             successful_connect_cb));
+
+  ASSERT(0 == uv_write(&write_request,
+                       (uv_stream_t *)&tcp_client,
+                       &buf, 1,
+                       successful_write_cb));
+
+  uv_run(&loop, UV_RUN_DEFAULT);
+
   MAKE_VALGRIND_HAPPY();
   return 0;
 }
-
-#endif

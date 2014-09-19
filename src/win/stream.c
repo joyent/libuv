@@ -126,9 +126,18 @@ int uv_write(uv_write_t* req,
   uv_loop_t* loop = handle->loop;
   int err;
 
-  if (!(handle->flags & UV_HANDLE_WRITABLE)) {
+  if (handle->flags & UV_HANDLE_CLOSED)
     return UV_EPIPE;
-  }
+
+  if (handle->type == UV_NAMED_PIPE && ((uv_pipe_t*) handle)->handle == INVALID_HANDLE_VALUE)
+    return UV_EPIPE;
+
+  if (handle->type == UV_TTY && ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE)
+    return UV_EPIPE;
+
+  if (handle->flags & UV_HANDLE_LISTENING)
+    return UV_EINVAL;
+
 
   err = ERROR_INVALID_PARAMETER;
   switch (handle->type) {
@@ -139,6 +148,9 @@ int uv_write(uv_write_t* req,
       err = uv_pipe_write(loop, req, (uv_pipe_t*) handle, bufs, nbufs, cb);
       break;
     case UV_TTY:
+      if (!(handle->flags & UV_HANDLE_WRITABLE))
+        return UV_EPIPE;
+
       err = uv_tty_write(loop, req, (uv_tty_t*) handle, bufs, nbufs, cb);
       break;
     default:

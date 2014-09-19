@@ -158,6 +158,8 @@ int uv_tcp_init(uv_loop_t* loop, uv_tcp_t* handle) {
   handle->processed_accepts = 0;
   handle->delayed_error = 0;
 
+  QUEUE_INIT(&handle->write_queue);
+
   return 0;
 }
 
@@ -813,19 +815,22 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv_tcp_write(uv_loop_t* loop,
-                 uv_write_t* req,
-                 uv_tcp_t* handle,
-                 const uv_buf_t bufs[],
-                 unsigned int nbufs,
-                 uv_write_cb cb) {
+int uv_tcp_write_req(uv_write_t* req)
+{
   int result;
   DWORD bytes;
 
-  uv_req_init(loop, (uv_req_t*) req);
-  req->type = UV_WRITE;
-  req->handle = (uv_stream_t*) handle;
-  req->cb = cb;
+  uv_loop_t* loop;
+  uv_tcp_t* handle;
+  uv_buf_t* bufs;
+  unsigned int nbufs;
+  uv_write_cb cb;
+
+  loop = req->handle->loop;
+  handle = (uv_tcp_t*) req->handle;
+  bufs = req->bufs;
+  nbufs = req->nbufs;
+  cb = req->cb;
 
   /* Prepare the overlapped structure. */
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
@@ -870,6 +875,42 @@ int uv_tcp_write(uv_loop_t* loop,
   } else {
     /* Send failed due to an error. */
     return WSAGetLastError();
+  }
+
+  return 0;
+}
+
+
+int uv_tcp_write(uv_loop_t* loop,
+                 uv_write_t* req,
+                 uv_tcp_t* handle,
+                 const uv_buf_t bufs[],
+                 unsigned int nbufs,
+                 uv_write_cb cb) {
+  int size;
+
+  uv_req_init(loop, (uv_req_t*) req);
+  req->type = UV_WRITE;
+  req->handle = (uv_stream_t*) handle;
+  req->nbufs = nbufs;
+  req->cb = cb;
+
+  if (handle->flags & UV_HANDLE_WRITABLE) {
+    req->bufs = (uv_buf_t*) bufs;
+    return uv_tcp_write_req(req);
+  } else {
+    size = nbufs * sizeof(uv_buf_t);
+    if (nbufs > ARRAY_SIZE(req->bufsml)) {
+      req->bufs = malloc(size);
+      if (req->bufs == 0)
+        return UV_ENOMEM;
+    } else
+      req->bufs = req->bufsml;
+
+    memcpy(req->bufs, bufs, size);
+
+    QUEUE_INIT(&req->queue);
+    QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
   }
 
   return 0;
@@ -1116,7 +1157,10 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
   } else {
     err = GET_REQ_SOCK_ERROR(req);
   }
+
   req->cb(req, uv_translate_sys_error(err));
+
+  uv__stream_flush_write_queue((uv_stream_t*) handle, err ? UV_ECANCELED : 0, uv_tcp_write_req);
 
   DECREASE_PENDING_REQ_COUNT(handle);
 }
