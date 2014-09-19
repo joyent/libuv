@@ -370,6 +370,8 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   struct uv_req_s* next_req;
 
 #define UV_WRITE_PRIVATE_FIELDS                                               \
+  uv_buf_t* bufs;                                                             \
+  unsigned int nbufs;                                                         \
   int ipc_header;                                                             \
   uv_buf_t write_buffer;                                                      \
   HANDLE event_handle;                                                        \

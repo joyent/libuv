@@ -813,19 +813,21 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv_tcp_write(uv_loop_t* loop,
-                 uv_write_t* req,
-                 uv_tcp_t* handle,
-                 const uv_buf_t bufs[],
-                 unsigned int nbufs,
-                 uv_write_cb cb) {
+int uv_tcp_write_req(uv_write_t* req)
+{
   int result;
   DWORD bytes;
+  uv_loop_t* loop;
+  uv_tcp_t* handle;
+  uv_buf_t* bufs;
+  unsigned int nbufs;
+  uv_write_cb cb;
 
-  uv_req_init(loop, (uv_req_t*) req);
-  req->type = UV_WRITE;
-  req->handle = (uv_stream_t*) handle;
-  req->cb = cb;
+  loop = req->handle->loop;
+  handle = (uv_tcp_t*) req->handle;
+  bufs = req->bufs;
+  nbufs = req->nbufs;
+  cb = req->cb;
 
   /* Prepare the overlapped structure. */
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
@@ -873,6 +875,23 @@ int uv_tcp_write(uv_loop_t* loop,
   }
 
   return 0;
+}
+
+
+int uv_tcp_write(uv_loop_t* loop,
+                 uv_write_t* req,
+                 uv_tcp_t* handle,
+                 const uv_buf_t bufs[],
+                 unsigned int nbufs,
+                 uv_write_cb cb) {
+  uv_req_init(loop, (uv_req_t*) req);
+  req->type = UV_WRITE;
+  req->handle = (uv_stream_t*) handle;
+  req->bufs = bufs;
+  req->nbufs = nbufs;
+  req->cb = cb;
+
+  return uv_tcp_write_req(req);
 }
 
 
