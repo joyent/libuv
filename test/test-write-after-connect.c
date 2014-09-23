@@ -69,7 +69,7 @@ static void successful_write_cb(uv_write_t* req, int status) {
   uv_close((uv_handle_t*) &server, NULL);
 }
 
-static void tcp_init(uv_connect_cb callback) {
+static void tcp_client(uv_connect_cb callback) {
   ASSERT(0 == uv_tcp_init(&loop, &client.tcp));
 
   ASSERT(0 == uv_tcp_connect(&connection_request,
@@ -80,39 +80,36 @@ static void tcp_init(uv_connect_cb callback) {
 }
 
 
-static void tcp_init2(uv_connect_cb callback) {
+static void tcp_server(uv_connection_cb callback) {
   ASSERT(0 == uv_tcp_init(&loop, &client.tcp));
   ASSERT(0 == uv_tcp_init(&loop, &server.tcp));
   ASSERT(0 == uv_tcp_bind(&server.tcp, (const struct sockaddr*) &addr, 0));
-  ASSERT(0 == uv_listen((uv_stream_t*) &server.tcp, 128, listen_cb));
-
-  tcp_init(callback);
+  ASSERT(0 == uv_listen((uv_stream_t*) &server.tcp, 128, callback));
 }
 
 
-static void pipe_init(uv_connect_cb callback) {
+static void pipe_client(uv_connect_cb callback) {
   ASSERT(0 == uv_pipe_init(&loop, &client.pipe, 0));
   uv_pipe_connect(&connection_request, &client.pipe, TEST_PIPENAME, callback);
 }
 
 
-static void pipe_init2(uv_connect_cb callback) {
+static void pipe_server(uv_connection_cb callback) {
   ASSERT(0 == uv_pipe_init(&loop, &server.pipe, 0));
   ASSERT(0 == uv_pipe_bind(&server.pipe, TEST_PIPENAME));
-  ASSERT(0 == uv_listen((uv_stream_t*) &server.pipe, 128, listen_cb));
-
-  pipe_init(callback);
+  ASSERT(0 == uv_listen((uv_stream_t*) &server.pipe, 128, callback));
 }
 
 
-static void test(void (*first)(uv_connect_cb), void (*second)(uv_connect_cb)) {
+static void test(void (*client_init)(uv_connect_cb), void (*server_init)(uv_connection_cb)) {
   uv_buf_t buf;
 
   write_callbacks = 0;
   buf = uv_buf_init("HELLO", 4);
   ASSERT(0 == uv_loop_init(&loop));
 
-  (*first)(connect_cb);
+  /* queue write with fail connect */
+  (*client_init)(connect_cb);
   ASSERT(0 == uv_write(&write_request,
                        (uv_stream_t*) &client,
                        &buf, 1,
@@ -124,7 +121,9 @@ static void test(void (*first)(uv_connect_cb), void (*second)(uv_connect_cb)) {
 
   write_callbacks = 0;
 
-  (*second)(successful_connect_cb);
+  /* queue write with successful connect */
+  (*server_init)(listen_cb);
+  (*client_init)(successful_connect_cb);
   ASSERT(0 == uv_write(&write_request,
                        (uv_stream_t*) &client,
                        &buf, 1,
@@ -139,8 +138,8 @@ static void test(void (*first)(uv_connect_cb), void (*second)(uv_connect_cb)) {
 TEST_IMPL(write_after_connect) {
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
 
-  test(tcp_init, tcp_init2);
-  test(pipe_init, pipe_init2);
+  test(tcp_client, tcp_server);
+  test(pipe_client, pipe_server);
 
   MAKE_VALGRIND_HAPPY();
   return 0;
