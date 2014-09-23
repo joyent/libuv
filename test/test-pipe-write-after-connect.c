@@ -93,6 +93,8 @@ TEST_IMPL(pipe_write_after_connect) {
 
   uv_run(&loop, UV_RUN_DEFAULT);
 
+  ASSERT(write_callbacks == 1);
+
   MAKE_VALGRIND_HAPPY();
   return 0;
 }
