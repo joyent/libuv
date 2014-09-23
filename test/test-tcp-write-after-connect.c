@@ -23,8 +23,19 @@
 #include "task.h"
 
 uv_loop_t loop;
-uv_tcp_t tcp_client;
-uv_tcp_t tcp_server;
+
+struct sockaddr_in addr;
+
+union {
+  uv_tcp_t tcp;
+  uv_pipe_t pipe;
+} client;
+
+union {
+  uv_tcp_t tcp;
+  uv_pipe_t pipe;
+} server;
+
 uv_connect_t connection_request;
 uv_write_t write_request;
 int write_callbacks;
@@ -53,29 +64,72 @@ static void successful_write_cb(uv_write_t* req, int status) {
   ASSERT(status == 0);
   write_callbacks++;
 
-  uv_close((uv_handle_t*) &tcp_client, NULL);
-  uv_close((uv_handle_t*) &tcp_server, NULL);
+  uv_close((uv_handle_t*) &client, NULL);
+  uv_close((uv_handle_t*) &server, NULL);
 }
 
-TEST_IMPL(tcp_write_after_connect) {
-  int r;
-  struct sockaddr_in addr;
+static uv_stream_t* tcp_init() {
+  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
+
+  ASSERT(0 == uv_tcp_init(&loop, &client.tcp));
+
+  ASSERT(0 == uv_tcp_connect(&connection_request,
+                             &client.tcp,
+                             (const struct sockaddr*)
+                             &addr,
+                             connect_cb));
+
+  return (uv_stream_t*) &client;
+}
+
+
+static uv_stream_t* tcp_init2() {
+  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
+
+  ASSERT(0 == uv_tcp_init(&loop, &client.tcp));
+  ASSERT(0 == uv_tcp_init(&loop, &server.tcp));
+  ASSERT(0 == uv_tcp_bind(&server.tcp, (const struct sockaddr*) &addr, 0));
+  ASSERT(0 == uv_listen((uv_stream_t*) &server.tcp, 128, listen_cb));
+
+  ASSERT(0 == uv_tcp_connect(&connection_request,
+                             &client.tcp,
+                             (const struct sockaddr*)
+                             &addr,
+                             successful_connect_cb));
+
+  return (uv_stream_t*) &client;
+}
+
+
+static uv_stream_t* pipe_init() {
+  ASSERT(0 == uv_pipe_init(&loop, &client.pipe, 0));
+
+  uv_pipe_connect(&connection_request, &client.pipe, TEST_PIPENAME, connect_cb);
+
+  return (uv_stream_t*) &client;
+}
+
+
+static uv_stream_t* pipe_init2() {
+  ASSERT(0 == uv_pipe_init(&loop, &client.pipe, 0));
+  ASSERT(0 == uv_pipe_init(&loop, &server.pipe, 0));
+  ASSERT(0 == uv_pipe_bind(&server.pipe, TEST_PIPENAME));
+  ASSERT(0 == uv_listen((uv_stream_t*) &server.pipe, 128, listen_cb));
+
+  uv_pipe_connect(&connection_request, &client.pipe, TEST_PIPENAME, successful_connect_cb);
+
+  return (uv_stream_t*) &client;
+}
+
+
+static void test(uv_stream_t* (*first)(), uv_stream_t* (*second)()) {
   uv_buf_t buf;
 
   buf = uv_buf_init("HELLO", 4);
   ASSERT(0 == uv_loop_init(&loop));
 
-  ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
-
-  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
-  ASSERT(0 == uv_tcp_connect(&connection_request,
-                             &tcp_client,
-                             (const struct sockaddr*)
-                             &addr,
-                             connect_cb));
-
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t*) &tcp_client,
+                       (*first)(),
                        &buf, 1,
                        write_cb));
 
@@ -85,25 +139,20 @@ TEST_IMPL(tcp_write_after_connect) {
 
   write_callbacks = 0;
 
-  ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
-  ASSERT(0 == uv_tcp_init(&loop, &tcp_server));
-  ASSERT(0 == uv_tcp_bind(&tcp_server, (const struct sockaddr*) &addr, 0));
-  ASSERT(0 == uv_listen((uv_stream_t*) &tcp_server, 128, listen_cb));
-
-  ASSERT(0 == uv_tcp_connect(&connection_request,
-                             &tcp_client,
-                             (const struct sockaddr*)
-                             &addr,
-                             successful_connect_cb));
-
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t*) &tcp_client,
+                       (*second)(),
                        &buf, 1,
                        successful_write_cb));
 
   uv_run(&loop, UV_RUN_DEFAULT);
 
   ASSERT(write_callbacks == 1);
+}
+
+
+TEST_IMPL(tcp_write_after_connect) {
+  test(tcp_init, tcp_init2);
+  //test(pipe_init, pipe_init2);
 
   MAKE_VALGRIND_HAPPY();
   return 0;

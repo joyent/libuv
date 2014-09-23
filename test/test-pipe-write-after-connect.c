@@ -23,8 +23,10 @@
 #include "task.h"
 
 uv_loop_t loop;
+
 uv_pipe_t pipe_client;
 uv_pipe_t pipe_server;
+
 uv_connect_t connection_request;
 uv_write_t write_request;
 int write_callbacks;
