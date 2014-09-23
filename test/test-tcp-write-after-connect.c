@@ -63,11 +63,11 @@ TEST_IMPL(tcp_write_after_connect) {
   uv_buf_t buf;
 
   buf = uv_buf_init("HELLO", 4);
-  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
   ASSERT(0 == uv_loop_init(&loop));
 
   ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
 
+  ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
   ASSERT(0 == uv_tcp_connect(&connection_request,
                              &tcp_client,
                              (const struct sockaddr *)
