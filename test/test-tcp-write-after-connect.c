@@ -30,14 +30,14 @@ uv_write_t write_request;
 int write_callbacks;
 
 
-static void write_cb(uv_write_t *req, int status) {
+static void write_cb(uv_write_t* req, int status) {
   ASSERT(status == UV_ECANCELED);
   uv_close((uv_handle_t*) req->handle, NULL);
   write_callbacks++;
 }
 
 
-static void connect_cb(uv_connect_t *req, int status) {
+static void connect_cb(uv_connect_t* req, int status) {
   ASSERT(status == UV_ECONNREFUSED);
 }
 
@@ -45,11 +45,11 @@ static void listen_cb(uv_stream_t* server, int status) {
   ASSERT(status == 0);
 }
 
-static void successful_connect_cb(uv_connect_t *req, int status) {
+static void successful_connect_cb(uv_connect_t* req, int status) {
   ASSERT(status == 0);
 }
 
-static void successful_write_cb(uv_write_t *req, int status) {
+static void successful_write_cb(uv_write_t* req, int status) {
   ASSERT(status == 0);
   write_callbacks++;
 
@@ -70,12 +70,12 @@ TEST_IMPL(tcp_write_after_connect) {
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
   ASSERT(0 == uv_tcp_connect(&connection_request,
                              &tcp_client,
-                             (const struct sockaddr *)
+                             (const struct sockaddr*)
                              &addr,
                              connect_cb));
 
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t *)&tcp_client,
+                       (uv_stream_t*) &tcp_client,
                        &buf, 1,
                        write_cb));
 
@@ -92,12 +92,12 @@ TEST_IMPL(tcp_write_after_connect) {
 
   ASSERT(0 == uv_tcp_connect(&connection_request,
                              &tcp_client,
-                             (const struct sockaddr *)
+                             (const struct sockaddr*)
                              &addr,
                              successful_connect_cb));
 
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t *)&tcp_client,
+                       (uv_stream_t*) &tcp_client,
                        &buf, 1,
                        successful_write_cb));
 

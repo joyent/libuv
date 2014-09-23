@@ -30,14 +30,14 @@ uv_write_t write_request;
 int write_callbacks;
 
 
-static void write_cb(uv_write_t *req, int status) {
+static void write_cb(uv_write_t* req, int status) {
   ASSERT(status == UV_ECANCELED);
   uv_close((uv_handle_t*) req->handle, NULL);
   write_callbacks++;
 }
 
 
-static void connect_cb(uv_connect_t *req, int status) {
+static void connect_cb(uv_connect_t* req, int status) {
   ASSERT(status == UV_ENOENT);
 }
 
@@ -45,11 +45,11 @@ static void listen_cb(uv_stream_t* server, int status) {
   ASSERT(status == 0);
 }
 
-static void successful_connect_cb(uv_connect_t *req, int status) {
+static void successful_connect_cb(uv_connect_t* req, int status) {
   ASSERT(status == 0);
 }
 
-static void successful_write_cb(uv_write_t *req, int status) {
+static void successful_write_cb(uv_write_t* req, int status) {
   ASSERT(status == 0);
   write_callbacks++;
 
@@ -69,7 +69,7 @@ TEST_IMPL(pipe_write_after_connect) {
   uv_pipe_connect(&connection_request, &pipe_client, TEST_PIPENAME, connect_cb);
 
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t *)&pipe_client,
+                       (uv_stream_t*) &pipe_client,
                        &buf, 1,
                        write_cb));
 
@@ -87,7 +87,7 @@ TEST_IMPL(pipe_write_after_connect) {
   uv_pipe_connect(&connection_request, &pipe_client, TEST_PIPENAME, successful_connect_cb);
 
   ASSERT(0 == uv_write(&write_request,
-                       (uv_stream_t *)&pipe_client,
+                       (uv_stream_t*) &pipe_client,
                        &buf, 1,
                        successful_write_cb));
 
