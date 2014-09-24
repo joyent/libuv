@@ -135,10 +135,16 @@ static void test(void (*client_init)(uv_connect_cb), void (*server_init)(uv_conn
 }
 
 
-TEST_IMPL(write_after_connect) {
+TEST_IMPL(tcp_write_after_connect) {
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
 
   test(tcp_client, tcp_server);
+
+  MAKE_VALGRIND_HAPPY();
+  return 0;
+}
+
+TEST_IMPL(pipe_write_after_connect) {
   test(pipe_client, pipe_server);
 
   MAKE_VALGRIND_HAPPY();
