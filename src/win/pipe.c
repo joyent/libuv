@@ -1184,8 +1184,7 @@ static void uv_queue_non_overlapped_write(uv_pipe_t* handle) {
 }
 
 
-int uv_pipe_write_impl_req(uv_write_t* req)
-{
+int uv_pipe_write_impl_req(uv_write_t* req) {
   int err;
   int result;
   uv_tcp_t* tcp_send_handle;
