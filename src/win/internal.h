@@ -154,6 +154,7 @@ int uv_tcp_import(uv_tcp_t* tcp, uv__ipc_socket_info_ex* socket_info_ex,
 int uv_tcp_duplicate_socket(uv_tcp_t* handle, int pid,
     LPWSAPROTOCOL_INFOW protocol_info);
 
+int uv_tcp_write_req(uv_write_t* req);
 
 /*
  * UDP
@@ -199,6 +200,8 @@ void uv_process_pipe_shutdown_req(uv_loop_t* loop, uv_pipe_t* handle,
 void uv_pipe_close(uv_loop_t* loop, uv_pipe_t* handle);
 void uv_pipe_cleanup(uv_loop_t* loop, uv_pipe_t* handle);
 void uv_pipe_endgame(uv_loop_t* loop, uv_pipe_t* handle);
+
+int uv_pipe_write_impl_req(uv_write_t* req);
 
 
 /*

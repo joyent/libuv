@@ -53,7 +53,7 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
-INLINE static void uv__write_callbacks(uv_stream_t* stream, int (*callback)(uv_write_t* request)) {
+INLINE static void uv__write_callbacks(uv_stream_t* stream) {
   uv_write_t* req;
   QUEUE *q;
 
@@ -63,8 +63,12 @@ INLINE static void uv__write_callbacks(uv_stream_t* stream, int (*callback)(uv_w
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    if (req != NULL && callback != NULL) {
-      (*callback)(req);
+    if (req != NULL) {
+      if (stream->type == UV_TCP)
+        uv_tcp_write_req(req);
+      else if (stream->type == UV_NAMED_PIPE)
+        uv_pipe_write_impl_req(req);
+
       if (req->bufs != req->bufsml)
         free(req->bufs);
     }
