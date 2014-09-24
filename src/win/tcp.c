@@ -1,4 +1,4 @@
-/* Copyright Joyent, Inc. and other Node contributors. All rights reserved.
+/* iopyright Joyent, Inc. and other Node contributors. All rights reserved.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to
@@ -1160,7 +1160,10 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
 
   req->cb(req, uv_translate_sys_error(err));
 
-  uv__stream_flush_write_queue((uv_stream_t*) handle, err ? UV_ECANCELED : 0, uv_tcp_write_req);
+  if (!err)
+    uv__write_callbacks((uv_stream_t*) handle, uv_tcp_write_req);
+  else
+    uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
   DECREASE_PENDING_REQ_COUNT(handle);
 }

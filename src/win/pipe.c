@@ -1776,7 +1776,10 @@ void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
     req->cb(req, uv_translate_sys_error(err));
   }
 
-  uv__stream_flush_write_queue((uv_stream_t*) handle, err ? UV_ECANCELED : 0, uv_pipe_write_impl_req);
+  if (!err)
+    uv__write_callbacks((uv_stream_t*) handle, uv_pipe_write_impl_req);
+  else
+    uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
   DECREASE_PENDING_REQ_COUNT(handle);
 }
