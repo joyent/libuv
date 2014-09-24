@@ -126,17 +126,16 @@ int uv_write(uv_write_t* req,
   uv_loop_t* loop = handle->loop;
   int err;
 
-  if (handle->flags & UV_HANDLE_CLOSED)
+  if (handle->flags & UV_HANDLE_CLOSED || handle->flags & UV__HANDLE_CLOSING)
     return UV_EPIPE;
 
-  /* brakes the test */
-  /*
-  if (handle->type == UV_NAMED_PIPE && ((uv_pipe_t*) handle)->handle == INVALID_HANDLE_VALUE)
-    return UV_EPIPE;
-  */
+  if (handle->type == UV_NAMED_PIPE &&
+      !((uv_pipe_t*) handle)->connect_req &&
+      ((uv_pipe_t*) handle)->handle == INVALID_HANDLE_VALUE)
+    return UV_EINVAL;
 
   if (handle->type == UV_TTY && ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE)
-    return UV_EPIPE;
+    return UV_EINVAL;
 
   if (handle->flags & UV_HANDLE_LISTENING)
     return UV_EINVAL;

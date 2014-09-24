@@ -443,7 +443,8 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   union {                                                                     \
     struct { uv_tcp_server_fields };                                          \
     struct { uv_tcp_connection_fields };                                      \
-  };
+  };                                                                          \
+  int connect_req;
 
 #define UV_UDP_PRIVATE_FIELDS                                                 \
   SOCKET socket;                                                              \
@@ -482,7 +483,8 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   union {                                                                     \
     struct { uv_pipe_server_fields };                                         \
     struct { uv_pipe_connection_fields };                                     \
-  };
+  };                                                                          \
+  int connect_req;
 
 /* TODO: put the parser states in an union - TTY handles are always */
 /* half-duplex so read-state can safely overlap write-state. */

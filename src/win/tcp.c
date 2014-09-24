@@ -762,6 +762,7 @@ static int uv_tcp_try_connect(uv_connect_t* req,
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
     handle->reqs_pending++;
+    handle->connect_req = 1;
     REGISTER_HANDLE_REQ(loop, handle, req);
   } else {
     return WSAGetLastError();
@@ -1140,6 +1141,8 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
   assert(handle->type == UV_TCP);
 
   UNREGISTER_HANDLE_REQ(loop, handle, req);
+
+  handle->connect_req = 0;
 
   err = 0;
   if (REQ_SUCCESS(req)) {
