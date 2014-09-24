@@ -816,8 +816,7 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv_tcp_write_req(uv_write_t* req)
-{
+int uv_tcp_write_req(uv_write_t* req) {
   int result;
   DWORD bytes;
 
