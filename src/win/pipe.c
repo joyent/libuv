@@ -1450,7 +1450,7 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
 
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
     req->bufs = malloc(size);
-    if (req->bufs == 0)
+    if (req->bufs == NULL)
       return UV_ENOMEM;
   } else
     req->bufs = req->bufsml;

@@ -903,7 +903,7 @@ int uv_tcp_write(uv_loop_t* loop,
   size = nbufs * sizeof(uv_buf_t);
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
     req->bufs = malloc(size);
-    if (req->bufs == 0)
+    if (req->bufs == NULL)
       return UV_ENOMEM;
   } else
     req->bufs = req->bufsml;
