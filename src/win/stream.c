@@ -139,7 +139,8 @@ int uv_write(uv_write_t* req,
       !(handle->flags & UV_HANDLE_WRITABLE))
     return UV_EINVAL;
 
-  if (handle->type == UV_TTY && ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE)
+  if (handle->type == UV_TTY &&
+      ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE)
     return UV_EINVAL;
 
   err = ERROR_INVALID_PARAMETER;
