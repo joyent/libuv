@@ -40,6 +40,28 @@ int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
 }
 
 
+static int strlen2(const char* str) {
+  if (str[0] == '\0')
+    return strlen(str + 1) + 2;
+  else
+    return strlen(str);
+}
+
+
+static char* strdup2(const char* str) {
+  int size;
+  char* buf;
+  size = strlen(str + 1) + 2;
+  if (size == 0)
+    return NULL;
+
+  buf = malloc(size);
+  memcpy(buf, str, size);
+  buf[size] = '\0';
+  return buf;
+}
+
+
 int uv_pipe_bind(uv_pipe_t* handle, const char* name) {
   struct sockaddr_un saddr;
   const char* pipe_fname;
@@ -57,7 +79,11 @@ int uv_pipe_bind(uv_pipe_t* handle, const char* name) {
     return -EINVAL;
 
   /* Make a copy of the file name, it outlives this function's scope. */
-  pipe_fname = strdup(name);
+  if (name[0] == '\0')
+    pipe_fname = strdup2(name);
+  else
+    pipe_fname = (const char*) strdup(name);
+
   if (pipe_fname == NULL) {
     err = -ENOMEM;
     goto out;
@@ -72,7 +98,7 @@ int uv_pipe_bind(uv_pipe_t* handle, const char* name) {
   sockfd = err;
 
   memset(&saddr, 0, sizeof saddr);
-  strncpy(saddr.sun_path, pipe_fname, sizeof(saddr.sun_path) - 1);
+  memcpy(saddr.sun_path, pipe_fname, strlen2(pipe_fname));
   saddr.sun_path[sizeof(saddr.sun_path) - 1] = '\0';
   saddr.sun_family = AF_UNIX;
 
@@ -168,7 +194,7 @@ void uv_pipe_connect(uv_connect_t* req,
   }
 
   memset(&saddr, 0, sizeof saddr);
-  strncpy(saddr.sun_path, name, sizeof(saddr.sun_path) - 1);
+  memcpy(saddr.sun_path, name, strlen2(name));
   saddr.sun_path[sizeof(saddr.sun_path) - 1] = '\0';
   saddr.sun_family = AF_UNIX;
 
