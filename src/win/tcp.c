@@ -898,20 +898,20 @@ int uv_tcp_write(uv_loop_t* loop,
   if (handle->flags & UV_HANDLE_WRITABLE) {
     req->bufs = (uv_buf_t*) bufs;
     return uv_tcp_write_req(req);
-  } else {
-    size = nbufs * sizeof(uv_buf_t);
-    if (nbufs > ARRAY_SIZE(req->bufsml)) {
-      req->bufs = malloc(size);
-      if (req->bufs == 0)
-        return UV_ENOMEM;
-    } else
-      req->bufs = req->bufsml;
-
-    memcpy(req->bufs, bufs, size);
-
-    QUEUE_INIT(&req->queue);
-    QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
   }
+
+  size = nbufs * sizeof(uv_buf_t);
+  if (nbufs > ARRAY_SIZE(req->bufsml)) {
+    req->bufs = malloc(size);
+    if (req->bufs == 0)
+      return UV_ENOMEM;
+  } else
+    req->bufs = req->bufsml;
+
+  memcpy(req->bufs, bufs, size);
+
+  QUEUE_INIT(&req->queue);
+  QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
 
   return 0;
 }
