@@ -1184,7 +1184,7 @@ static void uv_queue_non_overlapped_write(uv_pipe_t* handle) {
 }
 
 
-int uv_pipe_write_impl_req(uv_write_t* req) {
+int uv__pipe_write_impl_req(uv_write_t* req) {
   int err;
   int result;
   uv_tcp_t* tcp_send_handle;
@@ -1445,7 +1445,7 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
 
   if (handle->handle != INVALID_HANDLE_VALUE) {
     req->bufs = (uv_buf_t*) bufs;
-    return uv_pipe_write_impl_req(req);
+    return uv__pipe_write_impl_req(req);
   }
 
   if (nbufs > ARRAY_SIZE(req->bufsml)) {

@@ -68,9 +68,9 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
 
     err = 0;
     if (stream->type == UV_TCP)
-      err = uv_tcp_write_req(req);
+      err = uv__tcp_write_req(req);
     else if (stream->type == UV_NAMED_PIPE)
-      err = uv_pipe_write_impl_req(req);
+      err = uv__pipe_write_impl_req(req);
     else
       assert(0);
 

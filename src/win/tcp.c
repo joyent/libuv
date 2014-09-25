@@ -816,7 +816,7 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv_tcp_write_req(uv_write_t* req) {
+int uv__tcp_write_req(uv_write_t* req) {
   int result;
   DWORD bytes;
 
@@ -897,7 +897,7 @@ int uv_tcp_write(uv_loop_t* loop,
 
   if (handle->flags & UV_HANDLE_WRITABLE) {
     req->bufs = (uv_buf_t*) bufs;
-    return uv_tcp_write_req(req);
+    return uv__tcp_write_req(req);
   }
 
   size = nbufs * sizeof(uv_buf_t);
