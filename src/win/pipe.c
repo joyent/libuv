@@ -1193,7 +1193,7 @@ int uv_pipe_write_impl_req(uv_write_t* req) {
 
   uv_loop_t* loop = req->handle->loop;
   uv_pipe_t* handle = (uv_pipe_t*) req->handle;
-  const uv_buf_t *bufs = req->bufs;
+  const uv_buf_t* bufs = req->bufs;
   unsigned int nbufs = req->nbufs;
   uv_stream_t* send_handle = req->send_handle;
   uv_write_cb cb = req->cb;
