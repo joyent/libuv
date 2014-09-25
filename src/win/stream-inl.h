@@ -53,7 +53,7 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
-INLINE static void uv__write_callbacks(uv_stream_t* stream) {
+INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
   uv_write_t* req;
   int err;
   QUEUE *q;
