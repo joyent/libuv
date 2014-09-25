@@ -1443,22 +1443,22 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
 
   memset(&req->overlapped, 0, sizeof(req->overlapped));
 
-  if (handle->handle == INVALID_HANDLE_VALUE) {
-    if (nbufs > ARRAY_SIZE(req->bufsml)) {
-      req->bufs = malloc(size);
-      if (req->bufs == 0)
-        return UV_ENOMEM;
-    } else
-      req->bufs = req->bufsml;
-
-    memcpy(req->bufs, bufs, size);
-
-    QUEUE_INIT(&req->queue);
-    QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
-  } else {
+  if (handle->handle != INVALID_HANDLE_VALUE) {
     req->bufs = (uv_buf_t*) bufs;
     return uv_pipe_write_impl_req(req);
   }
+
+  if (nbufs > ARRAY_SIZE(req->bufsml)) {
+    req->bufs = malloc(size);
+    if (req->bufs == 0)
+      return UV_ENOMEM;
+  } else
+    req->bufs = req->bufsml;
+
+  memcpy(req->bufs, bufs, size);
+
+  QUEUE_INIT(&req->queue);
+  QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
 
   return 0;
 }
