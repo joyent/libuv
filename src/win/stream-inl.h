@@ -64,21 +64,21 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    if (req != NULL) {
-      err = 0;
-      if (stream->type == UV_TCP)
-        err = uv_tcp_write_req(req);
-      else if (stream->type == UV_NAMED_PIPE)
-        err = uv_pipe_write_impl_req(req);
-      else
-        assert(0);
+    assert(req != NULL);
 
-      if (err && req->cb != NULL)
-        (*req->cb)(req, uv_translate_sys_error(err));
+    err = 0;
+    if (stream->type == UV_TCP)
+      err = uv_tcp_write_req(req);
+    else if (stream->type == UV_NAMED_PIPE)
+      err = uv_pipe_write_impl_req(req);
+    else
+      assert(0);
 
-      if (req->bufs != req->bufsml)
-        free(req->bufs);
-    }
+    if (err && req->cb != NULL)
+      (*req->cb)(req, uv_translate_sys_error(err));
+
+    if (req->bufs != req->bufsml)
+      free(req->bufs);
   }
 }
 
@@ -93,7 +93,9 @@ INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) 
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    if (req != NULL && req->cb != NULL)
+    assert(req != NULL);
+
+    if (req->cb != NULL)
       req->cb(req, error);
   }
 }
