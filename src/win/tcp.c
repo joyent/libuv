@@ -881,12 +881,12 @@ int uv__tcp_write_req(uv_write_t* req) {
 }
 
 
-int uv_tcp_write(uv_loop_t* loop,
-                 uv_write_t* req,
-                 uv_tcp_t* handle,
-                 const uv_buf_t bufs[],
-                 unsigned int nbufs,
-                 uv_write_cb cb) {
+int uv__tcp_write(uv_loop_t* loop,
+                  uv_write_t* req,
+                  uv_tcp_t* handle,
+                  const uv_buf_t bufs[],
+                  unsigned int nbufs,
+                  uv_write_cb cb) {
   int size;
 
   uv_req_init(loop, (uv_req_t*) req);

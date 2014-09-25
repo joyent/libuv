@@ -1411,13 +1411,13 @@ int uv__pipe_write_impl_req(uv_write_t* req) {
   return 0;
 }
 
-static int uv_pipe_write_impl(uv_loop_t* loop,
-                              uv_write_t* req,
-                              uv_pipe_t* handle,
-                              const uv_buf_t bufs[],
-                              unsigned int nbufs,
-                              uv_stream_t* send_handle,
-                              uv_write_cb cb) {
+static int uv__pipe_write_impl(uv_loop_t* loop,
+                               uv_write_t* req,
+                               uv_pipe_t* handle,
+                               const uv_buf_t bufs[],
+                               unsigned int nbufs,
+                               uv_stream_t* send_handle,
+                               uv_write_cb cb) {
   int size;
 
   if (nbufs != 1 && (nbufs != 0 || !send_handle)) {
@@ -1464,13 +1464,13 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
 }
 
 
-int uv_pipe_write(uv_loop_t* loop,
+int uv__pipe_write(uv_loop_t* loop,
                   uv_write_t* req,
                   uv_pipe_t* handle,
                   const uv_buf_t bufs[],
                   unsigned int nbufs,
                   uv_write_cb cb) {
-  return uv_pipe_write_impl(loop, req, handle, bufs, nbufs, NULL, cb);
+  return uv__pipe_write_impl(loop, req, handle, bufs, nbufs, NULL, cb);
 }
 
 
@@ -1485,7 +1485,7 @@ int uv_pipe_write2(uv_loop_t* loop,
     return WSAEINVAL;
   }
 
-  return uv_pipe_write_impl(loop, req, handle, bufs, nbufs, send_handle, cb);
+  return uv__pipe_write_impl(loop, req, handle, bufs, nbufs, send_handle, cb);
 }
 
 
