@@ -1153,7 +1153,7 @@ TEST_IMPL(fs_access) {
 
   /* Create file */
   r = uv_fs_open(loop, &req, "test_file", O_RDWR | O_CREAT,
-      S_IWUSR | S_IRUSR, NULL);
+                 S_IWUSR | S_IRUSR, NULL);
   ASSERT(r >= 0);
   ASSERT(req.result >= 0);
   file = req.result;
