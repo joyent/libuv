@@ -2132,9 +2132,8 @@ int uv_fs_access(uv_loop_t* loop,
   uv_fs_req_init(loop, req, UV_FS_ACCESS, cb);
 
   err = fs__capture_path(loop, req, path, NULL, cb != NULL);
-  if (err) {
+  if (err)
     return uv_translate_sys_error(err);
-  }
 
   req->flags = flags;
 
