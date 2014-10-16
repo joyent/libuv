@@ -75,7 +75,7 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
       assert(0);
 
     if (err && req->cb != NULL)
-      (*req->cb)(req, uv_translate_sys_error(err));
+      req->cb(req, uv_translate_sys_error(err));
 
     if (req->bufs != req->bufsml)
       free(req->bufs);
