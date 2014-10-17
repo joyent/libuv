@@ -101,7 +101,8 @@ static void pipe_server(uv_connection_cb callback) {
 }
 
 
-static void test(void (*client_init)(uv_connect_cb), void (*server_init)(uv_connection_cb)) {
+static void test(void (*client_init)(uv_connect_cb),
+                 void (*server_init)(uv_connection_cb)) {
   uv_buf_t buf;
 
   write_callbacks = 0;
