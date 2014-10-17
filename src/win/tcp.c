@@ -1163,7 +1163,7 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
   req->cb(req, uv_translate_sys_error(err));
 
   if (!err)
-    uv__run_write_callbacks((uv_stream_t*) handle);
+    uv__tcp_do_write((uv_stream_t*) handle);
   else
     uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 

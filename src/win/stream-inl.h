@@ -53,7 +53,7 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
-INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
+INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
   uv_write_t* req;
   int err;
   QUEUE *q;
@@ -64,13 +64,31 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    err = 0;
-    if (stream->type == UV_TCP)
-      err = uv__tcp_write_req(req);
-    else if (stream->type == UV_NAMED_PIPE)
-      err = uv__pipe_write_impl_req(req);
-    else
-      assert(0);
+    err = uv__tcp_write_req(req);
+
+    if (err && req->cb != NULL) {
+      SET_REQ_ERROR(req, WSAGetLastError());
+      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
+    }
+
+    if (req->bufs != req->bufsml)
+      free(req->bufs);
+  }
+}
+
+
+INLINE static void uv__pipe_do_write(uv_stream_t* stream) {
+  uv_write_t* req;
+  int err;
+  QUEUE *q;
+
+  while (!QUEUE_EMPTY(&stream->write_queue)) {
+    q = QUEUE_HEAD(&stream->write_queue);
+    QUEUE_REMOVE(q);
+
+    req = QUEUE_DATA(q, uv_write_t, queue);
+
+    err = uv__pipe_write_impl_req(req);
 
     if (err && req->cb != NULL) {
       SET_REQ_ERROR(req, WSAGetLastError());
