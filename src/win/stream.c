@@ -140,7 +140,8 @@ int uv_write(uv_write_t* req,
     return UV_ENOTCONN;
 
   if (handle->type == UV_TTY &&
-      ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE)
+      ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE &&
+      !(handle->flags & UV_HANDLE_WRITABLE))
     return UV_EINVAL;
 
   err = ERROR_INVALID_PARAMETER;
@@ -152,9 +153,6 @@ int uv_write(uv_write_t* req,
       err = uv__pipe_write(loop, req, (uv_pipe_t*) handle, bufs, nbufs, cb);
       break;
     case UV_TTY:
-      if (!(handle->flags & UV_HANDLE_WRITABLE))
-        return UV_EPIPE;
-
       err = uv_tty_write(loop, req, (uv_tty_t*) handle, bufs, nbufs, cb);
       break;
     default:
