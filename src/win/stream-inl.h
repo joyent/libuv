@@ -74,7 +74,7 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
 
     if (err && req->cb != NULL) {
       SET_REQ_ERROR(req, WSAGetLastError());
-      uv_insert_pending_req(loop, (uv_req_t*)req);
+      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
     }
 
     if (req->bufs != req->bufsml)
