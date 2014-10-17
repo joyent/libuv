@@ -904,7 +904,7 @@ int uv__tcp_write(uv_loop_t* loop,
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
     req->bufs = malloc(size);
     if (req->bufs == NULL)
-      return UV_ENOMEM;
+      return ERROR_OUTOFMEMORY;
   } else
     req->bufs = req->bufsml;
 
