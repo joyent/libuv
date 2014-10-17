@@ -130,12 +130,12 @@ int uv_write(uv_write_t* req,
     return UV_EPIPE;
 
   if (handle->type == UV_NAMED_PIPE &&
-      !((uv_pipe_t*) handle)->connect_req &&
+      !handle->connect_req &&
       !(handle->flags & UV_HANDLE_WRITABLE))
     return UV_EINVAL;
 
   if (handle->type == UV_TCP &&
-      !((uv_tcp_t*) handle)->connect_req &&
+      !handle->connect_req &&
       !(handle->flags & UV_HANDLE_WRITABLE))
     return UV_EINVAL;
 
