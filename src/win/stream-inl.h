@@ -64,8 +64,6 @@ INLINE static void uv__run_write_callbacks(uv_stream_t* stream) {
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    assert(req != NULL);
-
     err = 0;
     if (stream->type == UV_TCP)
       err = uv__tcp_write_req(req);
@@ -94,8 +92,6 @@ INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) 
     QUEUE_REMOVE(q);
 
     req = QUEUE_DATA(q, uv_write_t, queue);
-
-    assert(req != NULL);
 
     if (req->cb != NULL)
       req->cb(req, error);
