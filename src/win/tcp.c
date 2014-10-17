@@ -759,6 +759,7 @@ static int uv_tcp_try_connect(uv_connect_t* req,
     handle->reqs_pending++;
     REGISTER_HANDLE_REQ(loop, handle, req);
     uv_insert_pending_req(loop, (uv_req_t*)req);
+    handle->connect_req = req;
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
     handle->reqs_pending++;
