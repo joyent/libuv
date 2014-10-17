@@ -64,7 +64,7 @@ INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    err = uv__tcp_write_req(req);
+    err = uv__tcp_write_req(req, req->bufs, req->nbufs);
 
     if (err && req->cb != NULL) {
       SET_REQ_ERROR(req, WSAGetLastError());
@@ -88,7 +88,7 @@ INLINE static void uv__pipe_do_write(uv_stream_t* stream) {
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    err = uv__pipe_write_impl_req(req);
+    err = uv__pipe_write_impl_req(req, req->bufs, req->nbufs);
 
     if (err && req->cb != NULL) {
       SET_REQ_ERROR(req, WSAGetLastError());

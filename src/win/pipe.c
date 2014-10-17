@@ -1184,7 +1184,9 @@ static void uv_queue_non_overlapped_write(uv_pipe_t* handle) {
 }
 
 
-int uv__pipe_write_impl_req(uv_write_t* req) {
+int uv__pipe_write_impl_req(uv_write_t* req,
+                            const uv_buf_t* bufs,
+                            unsigned int nbufs) {
   int err;
   int result;
   uv_tcp_t* tcp_send_handle;
@@ -1193,8 +1195,6 @@ int uv__pipe_write_impl_req(uv_write_t* req) {
 
   uv_loop_t* loop = req->handle->loop;
   uv_pipe_t* handle = (uv_pipe_t*) req->handle;
-  const uv_buf_t* bufs = req->bufs;
-  unsigned int nbufs = req->nbufs;
   uv_stream_t* send_handle = req->send_handle;
   uv_write_cb cb = req->cb;
 
@@ -1438,15 +1438,14 @@ static int uv__pipe_write_impl(uv_loop_t* loop,
   req->ipc_header = 0;
   req->event_handle = NULL;
   req->wait_handle = INVALID_HANDLE_VALUE;
-  req->nbufs = nbufs;
   req->send_handle = send_handle;
 
   memset(&req->overlapped, 0, sizeof(req->overlapped));
 
-  if (handle->handle != INVALID_HANDLE_VALUE) {
-    req->bufs = (uv_buf_t*) bufs;
-    return uv__pipe_write_impl_req(req);
-  }
+  if (handle->handle != INVALID_HANDLE_VALUE)
+    return uv__pipe_write_impl_req(req, bufs, nbufs);
+
+  req->nbufs = nbufs;
 
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
     req->bufs = malloc(size);

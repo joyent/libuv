@@ -817,19 +817,17 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv__tcp_write_req(uv_write_t* req) {
+int uv__tcp_write_req(uv_write_t* req,
+                      const uv_buf_t* bufs,
+                      unsigned int nbufs) {
   int result;
   DWORD bytes;
 
   uv_loop_t* loop;
   uv_tcp_t* handle;
-  uv_buf_t* bufs;
-  unsigned int nbufs;
 
   loop = req->handle->loop;
   handle = (uv_tcp_t*) req->handle;
-  bufs = req->bufs;
-  nbufs = req->nbufs;
 
   /* Prepare the overlapped structure. */
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
@@ -891,13 +889,12 @@ int uv__tcp_write(uv_loop_t* loop,
   uv_req_init(loop, (uv_req_t*) req);
   req->type = UV_WRITE;
   req->handle = (uv_stream_t*) handle;
-  req->nbufs = nbufs;
   req->cb = cb;
 
-  if (handle->flags & UV_HANDLE_WRITABLE) {
-    req->bufs = (uv_buf_t*) bufs;
-    return uv__tcp_write_req(req);
-  }
+  if (handle->flags & UV_HANDLE_WRITABLE)
+    return uv__tcp_write_req(req, bufs, nbufs);
+
+  req->nbufs = nbufs;
 
   size = nbufs * sizeof(uv_buf_t);
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
