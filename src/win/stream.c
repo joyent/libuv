@@ -126,7 +126,7 @@ int uv_write(uv_write_t* req,
   uv_loop_t* loop = handle->loop;
   int err;
 
-  if (handle->flags & UV_HANDLE_CLOSED || uv_is_closing((uv_handle_t*) handle))
+  if (uv_is_closing((uv_handle_t*) handle))
     return UV_EPIPE;
 
   if (handle->type == UV_NAMED_PIPE &&
