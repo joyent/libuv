@@ -144,7 +144,6 @@ int uv_write(uv_write_t* req,
       !(handle->flags & UV_HANDLE_WRITABLE))
     return UV_EINVAL;
 
-  err = ERROR_INVALID_PARAMETER;
   switch (handle->type) {
     case UV_TCP:
       err = uv__tcp_write(loop, req, (uv_tcp_t*) handle, bufs, nbufs, cb);
@@ -156,7 +155,7 @@ int uv_write(uv_write_t* req,
       err = uv_tty_write(loop, req, (uv_tty_t*) handle, bufs, nbufs, cb);
       break;
     default:
-      assert(0);
+      err = ERROR_INVALID_PARAMETER;
   }
 
   return uv_translate_sys_error(err);
