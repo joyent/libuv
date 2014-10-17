@@ -825,7 +825,6 @@ int uv__tcp_write_req(uv_write_t* req) {
   uv_tcp_t* handle;
   uv_buf_t* bufs;
   unsigned int nbufs;
-  uv_write_cb cb;
 
   loop = req->handle->loop;
   handle = (uv_tcp_t*) req->handle;
