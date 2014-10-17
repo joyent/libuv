@@ -156,6 +156,7 @@ int uv_write(uv_write_t* req,
       break;
     default:
       err = ERROR_INVALID_PARAMETER;
+      assert(0);
   }
 
   return uv_translate_sys_error(err);
