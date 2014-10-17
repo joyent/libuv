@@ -831,7 +831,6 @@ int uv__tcp_write_req(uv_write_t* req) {
   handle = (uv_tcp_t*) req->handle;
   bufs = req->bufs;
   nbufs = req->nbufs;
-  cb = req->cb;
 
   /* Prepare the overlapped structure. */
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
