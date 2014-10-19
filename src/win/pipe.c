@@ -1779,7 +1779,7 @@ void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
   }
 
   if (!err)
-    uv__tcp_do_write((uv_stream_t*) handle);
+    uv__pipe_do_write((uv_stream_t*) handle);
   else
     uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
