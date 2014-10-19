@@ -53,54 +53,6 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
-INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
-  uv_write_t* req;
-  int err;
-  QUEUE *q;
-
-  while (!QUEUE_EMPTY(&stream->write_queue)) {
-    q = QUEUE_HEAD(&stream->write_queue);
-    QUEUE_REMOVE(q);
-
-    req = QUEUE_DATA(q, uv_write_t, queue);
-
-    err = uv__tcp_write_req(req, req->bufs, req->nbufs);
-
-    if (err && req->cb != NULL) {
-      SET_REQ_ERROR(req, WSAGetLastError());
-      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
-    }
-
-    if (req->bufs != req->bufsml)
-      free(req->bufs);
-  }
-}
-
-
-INLINE static void uv__pipe_do_write(uv_stream_t* stream) {
-  uv_write_t* req;
-  int err;
-  QUEUE *q;
-
-  while (!QUEUE_EMPTY(&stream->write_queue)) {
-    q = QUEUE_HEAD(&stream->write_queue);
-    QUEUE_REMOVE(q);
-
-    req = QUEUE_DATA(q, uv_write_t, queue);
-
-    err = uv__pipe_write_impl_req(req, req->bufs, req->nbufs);
-
-    if (err && req->cb != NULL) {
-      SET_REQ_ERROR(req, WSAGetLastError());
-      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
-    }
-
-    if (req->bufs != req->bufsml)
-      free(req->bufs);
-  }
-}
-
-
 INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) {
   uv_write_t* req;
   QUEUE *q;
