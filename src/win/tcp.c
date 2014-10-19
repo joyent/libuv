@@ -1143,7 +1143,7 @@ INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
     err = uv__tcp_write_req(req, req->bufs, req->nbufs);
 
     if (err && req->cb != NULL) {
-      SET_REQ_ERROR(req, WSAGetLastError());
+      SET_REQ_ERROR(req, err);
       uv_insert_pending_req(stream->loop, (uv_req_t*)req);
     }
 
