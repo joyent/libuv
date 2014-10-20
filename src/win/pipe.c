@@ -1452,6 +1452,7 @@ static int uv__pipe_write_impl(uv_loop_t* loop,
 
   req->nbufs = nbufs;
 
+  size = nbufs * sizeof(uv_buf_t);
   if (nbufs > ARRAY_SIZE(req->bufsml)) {
     req->bufs = malloc(size);
     if (req->bufs == NULL)
