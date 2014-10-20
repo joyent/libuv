@@ -53,6 +53,77 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
 }
 
 
+INLINE static void uv__flush_error_queue(uv_stream_t* handle,
+                                         uv_write_t* req) {
+  QUEUE *q;
+  uv_write_t *queued_request;
+  /* flush the outstanding error write request if its previous
+     request succeeded (or failed, if we have a patch of failed
+     requests in the queue) */
+  while (!QUEUE_EMPTY(&handle->write_queue)) {
+    queued_request = QUEUE_DATA(q, uv_write_t, queue);
+    q = QUEUE_HEAD(&handle->write_queue);
+
+    queued_request = QUEUE_DATA(q, uv_write_t, queue);
+
+    if (queued_request->prev_write_req != req)
+      break;
+
+    req = queued_request;
+
+    QUEUE_REMOVE(q);
+    uv_insert_pending_req(handle->loop, (uv_req_t*) queued_request);
+  }
+}
+
+
+INLINE static void uv__do_write(uv_stream_t* stream) {
+  uv_write_t* req;
+  int err;
+  int success;
+  QUEUE *q;
+
+  success = 0;
+  while (!QUEUE_EMPTY(&stream->write_queue)) {
+    q = QUEUE_HEAD(&stream->write_queue);
+    QUEUE_REMOVE(q);
+
+    req = QUEUE_DATA(q, uv_write_t, queue);
+
+    if (stream->type == UV_TCP)
+      err = uv__tcp_write_req(req, req->bufs, req->nbufs);
+    else if (stream->type == UV_NAMED_PIPE)
+      err = uv__pipe_write_impl_req(req, req->bufs, req->nbufs);
+    else
+      assert(0);
+
+    if (!err) {
+      /* uv__tcp_write_req increments the pending count when there are no
+         errors, decrement it for parity since we already incremented it
+         during the initial call */
+      success = 1;
+      stream->reqs_pending--;
+      stream->write_reqs_pending--;
+      QUEUE_REMOVE(q);
+    } else {
+      SET_REQ_ERROR(req, err);
+      /* if we had no succesful write before, we can can just queue the
+         request immediately, otherwise we need it to keep in the write queue
+         and put it the pending queue when the successful write gets handled */
+      if (!success) {
+        uv_insert_pending_req(stream->loop, (uv_req_t*)req);
+        QUEUE_REMOVE(q);
+      }
+    }
+
+    /* Free the memory, IOCP has either took over or the error conditions
+       lets us just ignore it */
+    if (req->bufs != req->bufsml)
+      free(req->bufs);
+  }
+}
+
+
 INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) {
   uv_write_t* req;
   QUEUE *q;

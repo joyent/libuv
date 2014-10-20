@@ -1461,6 +1461,9 @@ static int uv__pipe_write_impl(uv_loop_t* loop,
 
   memcpy(req->bufs, bufs, size);
 
+  handle->reqs_pending++;
+  handle->write_reqs_pending++;
+
   QUEUE_INIT(&req->queue);
   QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
 
@@ -1711,6 +1714,8 @@ void uv_process_pipe_write_req(uv_loop_t* loop, uv_pipe_t* handle,
     }
   }
 
+  uv__flush_error_queue((uv_stream_t*) handle, req);
+
   handle->write_reqs_pending--;
 
   if (handle->flags & UV_HANDLE_NON_OVERLAPPED_PIPE &&
@@ -1763,30 +1768,6 @@ void uv_process_pipe_accept_req(uv_loop_t* loop, uv_pipe_t* handle,
 }
 
 
-INLINE static void uv__pipe_do_write(uv_stream_t* stream) {
-  uv_write_t* req;
-  int err;
-  QUEUE *q;
-
-  while (!QUEUE_EMPTY(&stream->write_queue)) {
-    q = QUEUE_HEAD(&stream->write_queue);
-    QUEUE_REMOVE(q);
-
-    req = QUEUE_DATA(q, uv_write_t, queue);
-
-    err = uv__pipe_write_impl_req(req, req->bufs, req->nbufs);
-
-    if (err && req->cb) {
-      SET_REQ_ERROR(req, err);
-      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
-    }
-
-    if (req->bufs != req->bufsml)
-      free(req->bufs);
-  }
-}
-
-
 void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
     uv_connect_t* req) {
   int err;
@@ -1808,7 +1789,7 @@ void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
     req->cb(req, uv_translate_sys_error(err));
 
   if (!err)
-    uv__pipe_do_write((uv_stream_t*) handle);
+    uv__do_write((uv_stream_t*) handle);
   else
     uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
