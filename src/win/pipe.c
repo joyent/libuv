@@ -1797,15 +1797,15 @@ void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
 
   handle->connect_req = NULL;
 
-  if (req->cb) {
-    err = 0;
-    if (REQ_SUCCESS(req)) {
-      uv_pipe_connection_init(handle);
-    } else {
-      err = GET_REQ_ERROR(req);
-    }
-    req->cb(req, uv_translate_sys_error(err));
+  err = 0;
+  if (REQ_SUCCESS(req)) {
+    uv_pipe_connection_init(handle);
+  } else {
+    err = GET_REQ_ERROR(req);
   }
+
+  if (req->cb)
+    req->cb(req, uv_translate_sys_error(err));
 
   if (!err)
     uv__pipe_do_write((uv_stream_t*) handle);
