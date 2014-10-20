@@ -63,7 +63,7 @@ INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) 
 
     req = QUEUE_DATA(q, uv_write_t, queue);
 
-    if (req->cb != NULL)
+    if (req->cb)
       req->cb(req, error);
   }
 }
