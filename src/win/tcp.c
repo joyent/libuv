@@ -906,6 +906,9 @@ int uv__tcp_write(uv_loop_t* loop,
 
   memcpy(req->bufs, bufs, size);
 
+  handle->reqs_pending++;
+  handle->write_reqs_pending++;
+
   QUEUE_INIT(&req->queue);
   QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
 
@@ -1149,6 +1152,9 @@ INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
 
     if (req->bufs != req->bufsml)
       free(req->bufs);
+
+    stream->reqs_pending--;
+    stream->write_reqs_pending--;
   }
 }
 

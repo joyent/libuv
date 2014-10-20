@@ -65,6 +65,9 @@ INLINE static void uv__stream_flush_write_queue(uv_stream_t* stream, int error) 
 
     if (req->cb)
       req->cb(req, error);
+
+    stream->reqs_pending--;
+    stream->write_reqs_pending--;
   }
 }
 
