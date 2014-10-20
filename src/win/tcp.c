@@ -1180,7 +1180,8 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
     err = GET_REQ_SOCK_ERROR(req);
   }
 
-  req->cb(req, uv_translate_sys_error(err));
+  if (req->cb)
+    req->cb(req, uv_translate_sys_error(err));
 
   if (!err)
     uv__tcp_do_write((uv_stream_t*) handle);
