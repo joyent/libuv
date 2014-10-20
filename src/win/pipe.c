@@ -1194,7 +1194,7 @@ int uv__pipe_write_impl_req(uv_write_t* req,
   uv_ipc_frame_uv_stream ipc_frame;
   uv_loop_t* loop;
   uv_pipe_t* handle;
-  uv_stream_t* send_handle
+  uv_stream_t* send_handle;
   uv_write_cb cb;
 
   ipc_header_req = NULL;
