@@ -376,6 +376,7 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   uv_buf_t bufsml[4];                                                         \
   int ipc_header;                                                             \
   uv_buf_t write_buffer;                                                      \
+  uv_write_t* prev_write_req;                                                 \
   HANDLE event_handle;                                                        \
   HANDLE wait_handle;
 
@@ -426,7 +427,8 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
     struct { uv_stream_connection_fields };                                   \
     struct { uv_stream_server_fields     };                                   \
   };                                                                          \
-  uv_connect_t* connect_req;
+  uv_connect_t* connect_req;                                                  \
+  uv_write_t* prev_write_req;
 
 #define uv_tcp_server_fields                                                  \
   uv_tcp_accept_t* accept_reqs;                                               \

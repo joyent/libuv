@@ -1045,6 +1045,9 @@ done:
 void uv_process_tcp_write_req(uv_loop_t* loop, uv_tcp_t* handle,
     uv_write_t* req) {
   int err;
+  QUEUE *q;
+  uv_write_t *queued_request;
+  uv_write_t *current_request;
 
   assert(handle->type == UV_TCP);
 
@@ -1071,6 +1074,25 @@ void uv_process_tcp_write_req(uv_loop_t* loop, uv_tcp_t* handle,
       err = UV_ECANCELED;
     }
     req->cb(req, err);
+  }
+
+  /* flush the outstanding error write request if its previous
+     request succeeded (or failed, if we have a patch of failed
+     requests in the queue) */
+  current_request = req;
+  while (!QUEUE_EMPTY(&handle->write_queue)) {
+    queued_request = QUEUE_DATA(q, uv_write_t, queue);
+    q = QUEUE_HEAD(&handle->write_queue);
+
+    queued_request = QUEUE_DATA(q, uv_write_t, queue);
+
+    if (queued_request->prev_write_req != current_request)
+      break;
+
+    current_request = queued_request;
+
+    QUEUE_REMOVE(q);
+    uv_insert_pending_req(handle->loop, (uv_req_t*) queued_request);
   }
 
   handle->write_reqs_pending--;
@@ -1135,8 +1157,10 @@ void uv_process_tcp_accept_req(uv_loop_t* loop, uv_tcp_t* handle,
 INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
   uv_write_t* req;
   int err;
+  int success;
   QUEUE *q;
 
+  success = 0;
   while (!QUEUE_EMPTY(&stream->write_queue)) {
     q = QUEUE_HEAD(&stream->write_queue);
     QUEUE_REMOVE(q);
@@ -1145,16 +1169,29 @@ INLINE static void uv__tcp_do_write(uv_stream_t* stream) {
 
     err = uv__tcp_write_req(req, req->bufs, req->nbufs);
 
-    if (err && req->cb) {
+    if (!err) {
+      /* uv__tcp_write_req increments the pending count when there are no
+         errors, decrement it for parity since we already incremented it
+         during the initial call */
+      success = 1;
+      stream->reqs_pending--;
+      stream->write_reqs_pending--;
+      QUEUE_REMOVE(q);
+    } else {
       SET_REQ_ERROR(req, err);
-      uv_insert_pending_req(stream->loop, (uv_req_t*)req);
+      /* if we had no succesful write before, we can can just queue the
+         request immediately, otherwise we need it to keep in the write queue
+         and put it the pending queue when the successful write gets handled */
+      if (!success) {
+        uv_insert_pending_req(stream->loop, (uv_req_t*)req);
+        QUEUE_REMOVE(q);
+      }
     }
 
+    /* Free the memory, IOCP has either took over or the error conditions
+       lets us just ignore it */
     if (req->bufs != req->bufsml)
       free(req->bufs);
-
-    stream->reqs_pending--;
-    stream->write_reqs_pending--;
   }
 }
 
