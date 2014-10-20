@@ -1190,13 +1190,18 @@ int uv__pipe_write_impl_req(uv_write_t* req,
   int err;
   int result;
   uv_tcp_t* tcp_send_handle;
-  uv_write_t* ipc_header_req = NULL;
+  uv_write_t* ipc_header_req;
   uv_ipc_frame_uv_stream ipc_frame;
+  uv_loop_t* loop;
+  uv_pipe_t* handle;
+  uv_stream_t* send_handle
+  uv_write_cb cb;
 
-  uv_loop_t* loop = req->handle->loop;
-  uv_pipe_t* handle = (uv_pipe_t*) req->handle;
-  uv_stream_t* send_handle = req->send_handle;
-  uv_write_cb cb = req->cb;
+  ipc_header_req = NULL;
+  loop = req->handle->loop;
+  handle = (uv_pipe_t*) req->handle;
+  send_handle = req->send_handle;
+  cb = req->cb;
 
   if (handle->ipc) {
     assert(!(handle->flags & UV_HANDLE_NON_OVERLAPPED_PIPE));
