@@ -81,7 +81,6 @@ static void tcp_client(uv_connect_cb callback) {
 
 
 static void tcp_server(uv_connection_cb callback) {
-  ASSERT(0 == uv_tcp_init(&loop, &client.tcp));
   ASSERT(0 == uv_tcp_init(&loop, &server.tcp));
   ASSERT(0 == uv_tcp_bind(&server.tcp, (const struct sockaddr*) &addr, 0));
   ASSERT(0 == uv_listen((uv_stream_t*) &server.tcp, 128, callback));
