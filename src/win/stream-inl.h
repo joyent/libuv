@@ -87,7 +87,6 @@ INLINE static void uv__flush_error_queue(uv_stream_t* handle,
      request succeeded (or failed, if we have a patch of failed
      requests in the queue) */
   while (!QUEUE_EMPTY(&handle->write_queue)) {
-    queued_request = QUEUE_DATA(q, uv_write_t, queue);
     q = QUEUE_HEAD(&handle->write_queue);
 
     queued_request = QUEUE_DATA(q, uv_write_t, queue);
