@@ -159,7 +159,8 @@ int uv_write(uv_write_t* req,
       assert(0);
   }
 
-  req->prev_write_req = req;
+  req->prev_write_req = stream->prev_write_req;
+  stream->prev_write_req = req;
 
   return uv_translate_sys_error(err);
 }
