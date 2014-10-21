@@ -56,7 +56,7 @@ INLINE static int vu__queue_write_queue(uv_stream_t* handle,
                                         uv_write_t* req,
                                         const uv_buf_t* bufs,
                                         unsigned int nbufs) {
-  int size;
+  ssize_t size;
   req->nbufs = nbufs;
 
   size = nbufs * sizeof(uv_buf_t);
