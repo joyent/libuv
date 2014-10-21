@@ -884,8 +884,6 @@ int uv__tcp_write(uv_loop_t* loop,
                   const uv_buf_t bufs[],
                   unsigned int nbufs,
                   uv_write_cb cb) {
-  int size;
-
   uv_req_init(loop, (uv_req_t*) req);
   req->type = UV_WRITE;
   req->handle = (uv_stream_t*) handle;
@@ -893,26 +891,8 @@ int uv__tcp_write(uv_loop_t* loop,
 
   if (handle->flags & UV_HANDLE_WRITABLE)
     return uv__tcp_write_req(req, bufs, nbufs);
-
-  req->nbufs = nbufs;
-
-  size = nbufs * sizeof(uv_buf_t);
-  if (nbufs > ARRAY_SIZE(req->bufsml)) {
-    req->bufs = malloc(size);
-    if (req->bufs == NULL)
-      return ERROR_OUTOFMEMORY;
-  } else
-    req->bufs = req->bufsml;
-
-  memcpy(req->bufs, bufs, size);
-
-  handle->reqs_pending++;
-  handle->write_reqs_pending++;
-
-  QUEUE_INIT(&req->queue);
-  QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
-
-  return 0;
+  else
+    return vu__queue_write_queue((uv_stream_t*) handle, req, bufs, nbufs);
 }
 
 

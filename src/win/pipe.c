@@ -1423,8 +1423,6 @@ static int uv__pipe_write_impl(uv_loop_t* loop,
                                unsigned int nbufs,
                                uv_stream_t* send_handle,
                                uv_write_cb cb) {
-  int size;
-
   if (nbufs != 1 && (nbufs != 0 || !send_handle)) {
     return ERROR_NOT_SUPPORTED;
   }
@@ -1449,26 +1447,8 @@ static int uv__pipe_write_impl(uv_loop_t* loop,
 
   if (handle->handle != INVALID_HANDLE_VALUE)
     return uv__pipe_write_impl_req(req, bufs, nbufs);
-
-  req->nbufs = nbufs;
-
-  size = nbufs * sizeof(uv_buf_t);
-  if (nbufs > ARRAY_SIZE(req->bufsml)) {
-    req->bufs = malloc(size);
-    if (req->bufs == NULL)
-      return ERROR_OUTOFMEMORY;
-  } else
-    req->bufs = req->bufsml;
-
-  memcpy(req->bufs, bufs, size);
-
-  handle->reqs_pending++;
-  handle->write_reqs_pending++;
-
-  QUEUE_INIT(&req->queue);
-  QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
-
-  return 0;
+  else
+    return vu__queue_write_queue((uv_stream_t*) handle, req, bufs, nbufs);
 }
 
 

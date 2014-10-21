@@ -52,6 +52,32 @@ INLINE static void uv_connection_init(uv_stream_t* handle) {
   handle->shutdown_req = NULL;
 }
 
+INLINE static int vu__queue_write_queue(uv_stream_t* handle,
+                                        uv_write_t* req,
+                                        const uv_buf_t* bufs,
+                                        unsigned int nbufs) {
+  int size;
+  req->nbufs = nbufs;
+
+  size = nbufs * sizeof(uv_buf_t);
+  if (nbufs > ARRAY_SIZE(req->bufsml)) {
+    req->bufs = malloc(size);
+    if (req->bufs == NULL)
+      return ERROR_OUTOFMEMORY;
+  } else
+    req->bufs = req->bufsml;
+
+  memcpy(req->bufs, bufs, size);
+
+  handle->reqs_pending++;
+  handle->write_reqs_pending++;
+
+  QUEUE_INIT(&req->queue);
+  QUEUE_INSERT_TAIL(&handle->write_queue, &req->queue);
+
+  return 0;
+}
+
 
 INLINE static void uv__flush_error_queue(uv_stream_t* handle,
                                          uv_write_t* req) {
