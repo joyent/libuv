@@ -187,14 +187,14 @@ void uv_tcp_connect(uv_connect_t* req,
   err = 0;
 
   if (handle->type != UV_TCP)
-    err = UV_EINVAL;
+    err = ERROR_INVALID_PARAMETER;
 
   if (addr->sa_family == AF_INET)
     addrlen = sizeof(struct sockaddr_in);
   else if (addr->sa_family == AF_INET6)
     addrlen = sizeof(struct sockaddr_in6);
   else
-    err = UV_EINVAL;
+    err = ERROR_INVALID_PARAMETER;
 
   uv__tcp_connect(req, handle, addr, addrlen, cb, err);
 }
