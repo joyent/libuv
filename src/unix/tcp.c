@@ -102,26 +102,29 @@ int uv__tcp_bind(uv_tcp_t* tcp,
 }
 
 
-int uv__tcp_connect(uv_connect_t* req,
-                    uv_tcp_t* handle,
-                    const struct sockaddr* addr,
-                    unsigned int addrlen,
-                    uv_connect_cb cb) {
+void uv__tcp_connect(uv_connect_t* req,
+                     uv_tcp_t* handle,
+                     const struct sockaddr* addr,
+                     unsigned int addrlen,
+                     uv_connect_cb cb) {
   int err;
   int r;
 
   assert(handle->type == UV_TCP);
 
-  if (handle->connect_req != NULL)
-    return -EALREADY;  /* FIXME(bnoordhuis) -EINVAL or maybe -EBUSY. */
+  if (handle->connect_req != NULL) {
+    handle->delayed_error = -EALREADY;  /* FIXME(bnoordhuis) -EINVAL or maybe -EBUSY. */
+    goto out;
+  }
 
   err = maybe_new_socket(handle,
                          addr->sa_family,
                          UV_STREAM_READABLE | UV_STREAM_WRITABLE);
-  if (err)
-    return err;
+  if (err) {
+    handle->delayed_error = err;
+    goto out;
+  }
 
-  handle->delayed_error = 0;
 
   do
     r = connect(uv__stream_fd(handle), addr, addrlen);
@@ -130,15 +133,14 @@ int uv__tcp_connect(uv_connect_t* req,
   if (r == -1) {
     if (errno == EINPROGRESS)
       ; /* not an error */
-    else if (errno == ECONNREFUSED)
-    /* If we get a ECONNREFUSED wait until the next tick to report the
-     * error. Solaris wants to report immediately--other unixes want to
-     * wait.
+    else
+    /* Note that Solaris wants to report ECONNREFUSED immediately,
+     * other unixes want to wait
      */
       handle->delayed_error = -errno;
-    else
-      return -errno;
   }
+
+out:
 
   uv__req_init(handle->loop, req, UV_CONNECT);
   req->cb = cb;
@@ -150,8 +152,6 @@ int uv__tcp_connect(uv_connect_t* req,
 
   if (handle->delayed_error)
     uv__io_feed(handle->loop, &handle->io_watcher);
-
-  return 0;
 }
 
 
