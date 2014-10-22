@@ -184,6 +184,8 @@ void uv_tcp_connect(uv_connect_t* req,
   unsigned int addrlen;
   int err;
 
+  err = 0;
+
   if (handle->type != UV_TCP)
     err = UV_EINVAL;
 
@@ -194,9 +196,7 @@ void uv_tcp_connect(uv_connect_t* req,
   else
     err = UV_EINVAL;
 
-  /* TODO(txdv), queue error */
-
-  uv__tcp_connect(req, handle, addr, addrlen, cb);
+  uv__tcp_connect(req, handle, addr, addrlen, cb, err);
 }
 
 

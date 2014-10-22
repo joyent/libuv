@@ -1439,18 +1439,25 @@ void uv__tcp_connect(uv_connect_t* req,
                     uv_tcp_t* handle,
                     const struct sockaddr* addr,
                     unsigned int addrlen,
-                    uv_connect_cb cb) {
-  int err;
+                    uv_connect_cb cb,
+                    int err) {
+  uv_loop_t *loop;
 
-  err = uv_tcp_try_connect(req, handle, addr, addrlen, cb);
+  if (!err)
+    err = uv_tcp_try_connect(req, handle, addr, addrlen, cb);
 
   if (err) {
-    uv_req_init(req->handle->loop, (uv_req_t*) req);
+    loop = handle->loop;
+
+    uv_req_init(loop, (uv_req_t*) req);
     req->type = UV_CONNECT;
     req->handle = (uv_stream_t*) handle;
     req->cb = cb;
     memset(&req->overlapped, 0, sizeof(req->overlapped));
+    SET_REQ_ERROR(req, err);
 
-    POST_COMPLETION_FOR_REQ(req->handle->loop, req);
+    handle->reqs_pending++;
+    REGISTER_HANDLE_REQ(loop, handle, req);
+    uv_insert_pending_req(loop, (uv_req_t*)req);
   }
 }
