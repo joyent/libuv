@@ -485,7 +485,7 @@ void fs__open(uv_fs_t* req) {
   if (special) {
     share = 0;
     disposition = OPEN_EXISTING;
-    attributes = FILE_FLAG_OVERLAPPED|FILE_ATTRIBUTE_SYSTEM;
+    attributes = FILE_ATTRIBUTE_SYSTEM;
   }
 
   file = CreateFileW(req->pathw,
@@ -597,7 +597,10 @@ void fs__read(uv_fs_t* req) {
     error = GetLastError();
     if (error == ERROR_HANDLE_EOF) {
       SET_REQ_RESULT(req, bytes);
-    } else {
+    } else if(error==ERROR_IO_PENDING) {
+      SET_REQ_RESULT(req, 0);
+    }
+    else {
       SET_REQ_WIN32_ERROR(req, error);
     }
   }
