@@ -453,6 +453,9 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   LPFN_WSARECV func_wsarecv;                                                  \
   LPFN_WSARECVFROM func_wsarecvfrom;
 
+#define UV_DEVICE_PRIVATE_FIELDS                                              \
+  HANDLE handle;                                                              \
+
 #define uv_pipe_server_fields                                                 \
   int pending_instances;                                                      \
   uv_pipe_accept_t* accept_reqs;                                              \
