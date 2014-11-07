@@ -162,6 +162,13 @@ INLINE static void uv_process_endgames(uv_loop_t* loop) {
   }
 }
 
+INLINE static int uv__open_osfhandle(HANDLE handle, int flags) {
+  int fd = _open_osfhandle((intptr_t)handle, flags);
+  if (fd == -1)
+    fd = (int)handle;
+  return fd;
+}
+
 INLINE static HANDLE uv__get_osfhandle(int fd)
 {
   /* _get_osfhandle() raises an assert in debug builds if the FD is invalid. */
@@ -172,6 +179,8 @@ INLINE static HANDLE uv__get_osfhandle(int fd)
   HANDLE handle;
   UV_BEGIN_DISABLE_CRT_ASSERT();
   handle = (HANDLE) _get_osfhandle(fd);
+  if (handle == INVALID_HANDLE_VALUE )
+    handle = (HANDLE)fd;
   UV_END_DISABLE_CRT_ASSERT();
   return handle;
 }
