@@ -124,20 +124,22 @@ static void uv_device_queue_read(uv_loop_t* loop, uv_device_t* handle) {
 
   assert(handle->handle && handle->handle != INVALID_HANDLE_VALUE);
   req = &handle->read_req;
-  memset(&req->overlapped, 0, sizeof(req->overlapped));
 
   flags = 0;
   bytes = 0;
-  r = ReadFile(handle->handle,
-                    tmp,
-                    sizeof(tmp),
-                    &bytes,
-                    &req->overlapped);
-  if(r){
-    handle->alloc_cb((uv_handle_t*)handle,bytes,&buf);
-    memcpy(buf.base,tmp,bytes);
-    handle->read_cb((uv_stream_t*)handle, bytes, &buf);
-  } 
+  do {
+    //memset(&req->overlapped, 0, sizeof(req->overlapped));
+    r = ReadFile(handle->handle,
+      tmp,
+      sizeof(tmp),
+      &bytes,
+      &req->overlapped);
+    if(r) {
+      handle->alloc_cb((uv_handle_t*)handle,bytes,&buf);
+      memcpy(buf.base,tmp,bytes);
+      handle->read_cb((uv_stream_t*)handle, bytes, &buf);
+    }
+  }while(r);
 
   if (r==0 && GetLastError() == ERROR_IO_PENDING) {
     /* The req will be processed with IOCP. */
