@@ -455,6 +455,7 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
 
 #define UV_DEVICE_PRIVATE_FIELDS                                              \
   HANDLE handle;                                                              \
+  uint8_t buf[2048];
 
 #define uv_pipe_server_fields                                                 \
   int pending_instances;                                                      \

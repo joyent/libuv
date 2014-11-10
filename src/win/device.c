@@ -36,6 +36,8 @@ int uv_device_open(uv_loop_t* loop, uv_device_t* handle, const char* path, int f
   memset(handle, 0, sizeof(uv_device_t));
   uv_stream_init(loop, (uv_stream_t*) handle, UV_DEVICE);
   uv_connection_init((uv_stream_t*) handle);
+
+
   handle->handle = CreateFile(path,
     GENERIC_READ|GENERIC_WRITE,
     0,
@@ -117,7 +119,7 @@ static void uv_device_queue_read(uv_loop_t* loop, uv_device_t* handle) {
   BOOL r;
   uv_buf_t buf;
   DWORD bytes, flags;
-  uint8_t tmp[2048];
+  DWORD err;
 
   assert(handle->flags & UV_HANDLE_READING);
   assert(!(handle->flags & UV_HANDLE_READ_PENDING));
@@ -127,27 +129,40 @@ static void uv_device_queue_read(uv_loop_t* loop, uv_device_t* handle) {
 
   flags = 0;
   bytes = 0;
+#if 1
   do {
     //memset(&req->overlapped, 0, sizeof(req->overlapped));
     r = ReadFile(handle->handle,
-      tmp,
-      sizeof(tmp),
-      &bytes,
+      handle->buf,
+      sizeof(handle->buf),
+      NULL,
       &req->overlapped);
-    if(r) {
-      handle->alloc_cb((uv_handle_t*)handle,bytes,&buf);
-      memcpy(buf.base,tmp,bytes);
-      handle->read_cb((uv_stream_t*)handle, bytes, &buf);
+    if(GetOverlappedResult(handle->handle,&req->overlapped,&bytes,FALSE)) {
+      handle->alloc_cb((uv_handle_t*)handle,req->overlapped.InternalHigh,&buf);
+      memcpy(buf.base,handle->buf,req->overlapped.InternalHigh);
+      handle->read_cb((uv_stream_t*)handle, req->overlapped.InternalHigh, &buf);
     }
   }while(r);
-
-  if (r==0 && GetLastError() == ERROR_IO_PENDING) {
+#else
+  r = ReadFile(handle->handle,
+    handle->buf,
+    sizeof(handle->buf),
+    NULL,
+    &req->overlapped);
+  if(r) {
+    handle->alloc_cb((uv_handle_t*)handle,req->overlapped.InternalHigh,&buf);
+    memcpy(buf.base,handle->buf,req->overlapped.InternalHigh);
+    handle->read_cb((uv_stream_t*)handle, req->overlapped.InternalHigh, &buf);
+  }
+#endif
+  err = GetLastError();
+  if (r == 0 && (err == ERROR_IO_PENDING || err == ERROR_IO_INCOMPLETE)) {
     /* The req will be processed with IOCP. */
     handle->flags |= UV_HANDLE_READ_PENDING;
     handle->reqs_pending++;
   } else {
     /* Make this req pending reporting an error. */
-    SET_REQ_ERROR(req, GetLastError());
+    SET_REQ_ERROR(req, err);
     uv_insert_pending_req(loop, (uv_req_t*)req);
     handle->reqs_pending++;
   }
@@ -186,6 +201,7 @@ int uv_device_write(uv_loop_t* loop,
                  uv_write_cb cb) {
   int result;
   DWORD bytes;
+  DWORD err = 0;
   int i;
   
   if (nbufs != 1 && (nbufs != 0 || !handle)) {
@@ -202,22 +218,54 @@ int uv_device_write(uv_loop_t* loop,
   req->type = UV_WRITE;
   req->handle = (uv_stream_t*) handle;
   req->cb = cb;
+  req->queued_bytes = 0;
+
+  if ((handle->flags &UV_HANDLE_BLOCKING_WRITES) == UV_HANDLE_BLOCKING_WRITES) {
+      DWORD bytes;
+      result = WriteFile(handle->handle,
+        bufs[0].base,
+        bufs[0].len,
+        &bytes,
+        NULL);
+
+      if (!result) {
+        err = GetLastError();
+        return err;
+      } else {
+        /* Request completed immediately. */
+        req->queued_bytes = 0;
+      }
+
+      REGISTER_HANDLE_REQ(loop, handle, req);
+      handle->reqs_pending++;
+      handle->write_reqs_pending++;
+      POST_COMPLETION_FOR_REQ(loop, req);
+      return 0;
+  } else {
+    result = WriteFile(handle->handle,
+      bufs[0].base,
+      bufs[0].len,
+      NULL, //&bytes,
+      &req->overlapped);
+
+    if (!result && GetLastError() != ERROR_IO_PENDING) {
+      return GetLastError();
+    }
+
+    if (result) {
+      /* Request completed immediately. */
+      req->queued_bytes = 0;
+      //POST_COMPLETION_FOR_REQ(loop, req);
+    } else {
+      /* Request queued by the kernel. */
+      req->queued_bytes = uv__count_bufs(bufs, nbufs);
+      handle->write_queue_size += req->queued_bytes;
+    }
+  }
 
   handle->reqs_pending++;
   handle->write_reqs_pending++;
   REGISTER_HANDLE_REQ(loop, handle, req);
-  req->queued_bytes = 0;
-
-  for(i=0; i<nbufs; i++) {
-    result = WriteFile(handle->handle,
-      bufs[i].base,
-      bufs[i].len,
-      &bytes,
-      &req->overlapped);
-    if(!result)
-      break; 
-  }
-
   uv_insert_pending_req(loop, (uv_req_t*) req);
 
   return 0;
@@ -252,18 +300,20 @@ void uv_process_device_write_req(uv_loop_t* loop, uv_device_t* handle,
 
   assert(handle->write_queue_size >= req->queued_bytes);
   handle->write_queue_size -= req->queued_bytes;
+
   UNREGISTER_HANDLE_REQ(loop, handle, req);
-  //req->data = 
 
   if (req->cb) {
-    err = GetLastError();
-    req->cb(req, err);
+    err = GET_REQ_ERROR(req);
+    req->cb(req, uv_translate_sys_error(err));
   }
 
   handle->write_reqs_pending--;
+
+
   if (handle->shutdown_req != NULL &&
-      handle->write_reqs_pending == 0) {
-    uv_want_endgame(loop, (uv_handle_t*)handle);
+    handle->write_reqs_pending == 0) {
+      uv_want_endgame(loop, (uv_handle_t*)handle);
   }
 
   DECREASE_PENDING_REQ_COUNT(handle);
