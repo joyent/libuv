@@ -283,7 +283,7 @@ INLINE static int fs__readlink_handle(HANDLE handle, char** target_ptr,
            (w_target[4] >= L'a' && w_target[4] <= L'z')) &&
           w_target[5] == L':' &&
           (w_target_len == 6 || w_target[6] == L'\\')) {
-        /* \??\«drive?\ */
+        /* \??\«drive»:\ */
         w_target += 4;
         w_target_len -= 4;
 
@@ -308,7 +308,7 @@ INLINE static int fs__readlink_handle(HANDLE handle, char** target_ptr,
     w_target_len = reparse_data->MountPointReparseBuffer.SubstituteNameLength /
         sizeof(WCHAR);
 
-    /* Only treat junctions that look like \??\«drive?\ as symlink. */
+    /* Only treat junctions that look like \??\«drive»:\ as symlink. */
     /* Junctions can also be used as mount points, like \??\Volume{«guid»}, */
     /* but that's confusing for programs since they wouldn't be able to */
     /* actually understand such a path when returned by uv_readlink(). */
@@ -391,7 +391,6 @@ void fs__open(uv_fs_t* req) {
   HANDLE file;
   int fd, current_umask;
   int flags = req->file_flags;
-  int special = req->mode && 0XFFFF;
 
   /* Obtain the active umask. umask() never fails and returns the previous */
   /* umask. */
@@ -401,14 +400,14 @@ void fs__open(uv_fs_t* req) {
   /* convert flags and mode to CreateFile parameters */
   switch (flags & (_O_RDONLY | _O_WRONLY | _O_RDWR)) {
   case _O_RDONLY:
-    access = special ?  GENERIC_READ : FILE_GENERIC_READ;
-    attributes |= special ? 0 : FILE_FLAG_BACKUP_SEMANTICS;
+    access = FILE_GENERIC_READ;
+    attributes |= FILE_FLAG_BACKUP_SEMANTICS;
     break;
   case _O_WRONLY:
-    access = special ? GENERIC_WRITE : FILE_GENERIC_WRITE;
+    access = FILE_GENERIC_WRITE;
     break;
   case _O_RDWR:
-    access = special ? GENERIC_READ | GENERIC_WRITE : FILE_GENERIC_READ | FILE_GENERIC_WRITE;
+    access = FILE_GENERIC_READ | FILE_GENERIC_WRITE;
     break;
   default:
     goto einval;
@@ -482,11 +481,6 @@ void fs__open(uv_fs_t* req) {
 
   /* Setting this flag makes it possible to open a directory. */
   attributes |= FILE_FLAG_BACKUP_SEMANTICS;
-  if (special) {
-    share = 0;
-    disposition = OPEN_EXISTING;
-    attributes = FILE_ATTRIBUTE_SYSTEM;
-  }
 
   file = CreateFileW(req->pathw,
                      access,
@@ -514,18 +508,13 @@ void fs__open(uv_fs_t* req) {
      * case GetLastError() will return zero. However we'll try to handle other
      * errors as well, should they ever occur.
      */
-    if (special)
-    {
-      fd = (intptr_t)file;
-    }else {
-      if (errno == EMFILE)
-        SET_REQ_UV_ERROR(req, UV_EMFILE, ERROR_TOO_MANY_OPEN_FILES);
-      else if (GetLastError() != ERROR_SUCCESS)
-        SET_REQ_WIN32_ERROR(req, GetLastError());
-      else
-        SET_REQ_WIN32_ERROR(req, UV_UNKNOWN);
-      return;
-    }
+    if (errno == EMFILE)
+      SET_REQ_UV_ERROR(req, UV_EMFILE, ERROR_TOO_MANY_OPEN_FILES);
+    else if (GetLastError() != ERROR_SUCCESS)
+      SET_REQ_WIN32_ERROR(req, GetLastError());
+    else
+      SET_REQ_WIN32_ERROR(req, UV_UNKNOWN);
+    return;
   }
 
   SET_REQ_RESULT(req, fd);
@@ -568,6 +557,11 @@ void fs__read(uv_fs_t* req) {
 
   if (offset != -1) {
     memset(&overlapped, 0, sizeof overlapped);
+
+    offset_.QuadPart = offset;
+    overlapped.Offset = offset_.LowPart;
+    overlapped.OffsetHigh = offset_.HighPart;
+
     overlapped_ptr = &overlapped;
   } else {
     overlapped_ptr = NULL;
@@ -577,13 +571,6 @@ void fs__read(uv_fs_t* req) {
   bytes = 0;
   do {
     DWORD incremental_bytes;
-
-    if (offset != -1) {
-      offset_.QuadPart = offset + bytes;
-      overlapped.Offset = offset_.LowPart;
-      overlapped.OffsetHigh = offset_.HighPart;
-    }
-
     result = ReadFile(handle,
                       req->bufs[index].base,
                       req->bufs[index].len,
@@ -599,10 +586,7 @@ void fs__read(uv_fs_t* req) {
     error = GetLastError();
     if (error == ERROR_HANDLE_EOF) {
       SET_REQ_RESULT(req, bytes);
-    } else if(error==ERROR_IO_PENDING) {
-      SET_REQ_RESULT(req, 0);
-    }
-    else {
+    } else {
       SET_REQ_WIN32_ERROR(req, error);
     }
   }
@@ -639,6 +623,7 @@ void fs__write(uv_fs_t* req) {
   do {
     DWORD incremental_bytes;
 
+    /* WriteFile() does not advance overlapped as ReadFile() does. */
     if (offset != -1) {
       offset_.QuadPart = offset + bytes;
       overlapped.Offset = offset_.LowPart;
