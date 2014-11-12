@@ -71,48 +71,10 @@ int uv_device_init(uv_loop_t* loop, uv_device_t* handle) {
   return 0;
 }
 
-
 void uv_device_endgame(uv_loop_t* loop, uv_device_t* handle) {
   int err;
   unsigned int i;
   uv__handle_close(handle);
-}
-
-static void CALLBACK post_completion(void* context, BOOLEAN timed_out) {
-  uv_req_t* req;
-  uv_device_t* handle;
-
-  req = (uv_req_t*) context;
-  assert(req != NULL);
-  handle = (uv_device_t*)req->data;
-  assert(handle != NULL);
-  assert(!timed_out);
-
-  if (!PostQueuedCompletionStatus(handle->loop->iocp,
-                                  req->overlapped.InternalHigh,
-                                  0,
-                                  &req->overlapped)) {
-    uv_fatal_error(GetLastError(), "PostQueuedCompletionStatus");
-  }
-}
-
-
-static void CALLBACK post_write_completion(void* context, BOOLEAN timed_out) {
-  uv_write_t* req;
-  uv_device_t* handle;
-
-  req = (uv_write_t*) context;
-  assert(req != NULL);
-  handle = (uv_device_t*)req->handle;
-  assert(handle != NULL);
-  assert(!timed_out);
-
-  if (!PostQueuedCompletionStatus(handle->loop->iocp,
-                                  req->overlapped.InternalHigh,
-                                  0,
-                                  &req->overlapped)) {
-    uv_fatal_error(GetLastError(), "PostQueuedCompletionStatus");
-  }
 }
 
 static void uv_device_queue_read(uv_loop_t* loop, uv_device_t* handle) {
@@ -202,7 +164,6 @@ int uv_device_write(uv_loop_t* loop,
       return ERROR_NOT_SUPPORTED;
   }
 
-
   uv_req_init(loop, (uv_req_t*) req);
   req->type = UV_WRITE;
   req->handle = (uv_stream_t*) handle;
@@ -210,53 +171,30 @@ int uv_device_write(uv_loop_t* loop,
   req->queued_bytes = 0;
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
 
-  if ((handle->flags &UV_HANDLE_BLOCKING_WRITES) == UV_HANDLE_BLOCKING_WRITES) {
-      DWORD bytes;
-      result = WriteFile(handle->handle,
-        bufs[0].base,
-        bufs[0].len,
-        &bytes,
-        NULL);
+  result = WriteFile(handle->handle,
+    bufs[0].base,
+    bufs[0].len,
+    &bytes,
+    &req->overlapped);
 
-      if (!result) {
-        err = GetLastError();
-        return err;
-      } else {
-        /* Request completed immediately. */
-        req->queued_bytes = 0;
-      }
-
-      REGISTER_HANDLE_REQ(loop, handle, req);
-      handle->reqs_pending++;
-      handle->write_reqs_pending++;
-      POST_COMPLETION_FOR_REQ(loop, req);
-      return 0;
+  if (result) {
+    /* Request completed immediately. */
+    req->queued_bytes = 0;
+    handle->reqs_pending++;
+    handle->write_reqs_pending++;
+    REGISTER_HANDLE_REQ(loop, handle, req);
+    uv_insert_pending_req(loop, (uv_req_t*) req);
   } else {
-    result = WriteFile(handle->handle,
-      bufs[0].base,
-      bufs[0].len,
-      &bytes,
-      &req->overlapped);
-
-    if (!result && GetLastError() != ERROR_IO_PENDING) {
+    /* Request queued by the kernel. */
+    err = GetLastError();
+    if (err != ERROR_IO_PENDING) {
       return GetLastError();
     }
-
-    if (result) {
-      /* Request completed immediately. */
-      req->queued_bytes = 0;
-      handle->reqs_pending++;
-      handle->write_reqs_pending++;
-      REGISTER_HANDLE_REQ(loop, handle, req);
-      uv_insert_pending_req(loop, (uv_req_t*) req);
-    } else {
-      /* Request queued by the kernel. */
-      req->queued_bytes = uv__count_bufs(bufs, nbufs);
-      handle->reqs_pending++;
-      handle->write_reqs_pending++;
-      REGISTER_HANDLE_REQ(loop, handle, req);
-      handle->write_queue_size += req->queued_bytes;
-    }
+    req->queued_bytes = uv__count_bufs(bufs, nbufs);
+    handle->reqs_pending++;
+    handle->write_reqs_pending++;
+    REGISTER_HANDLE_REQ(loop, handle, req);
+    handle->write_queue_size += req->queued_bytes;
   }
   return 0;
 }
@@ -293,6 +231,7 @@ void uv_process_device_read_req(uv_loop_t* loop, uv_device_t* handle,
       handle->read_cb((uv_stream_t*)handle,
         req->overlapped.InternalHigh,
         &buf);
+      /* not sure this, are we need repeat read ? */
       /* Read again only if bytes == buf.len */
       if (req->overlapped.InternalHigh < sizeof(handle->buf)) {
         goto done;
@@ -311,63 +250,9 @@ void uv_process_device_read_req(uv_loop_t* loop, uv_device_t* handle,
       goto done;
     }
   }
-#if 0
-  /* Do nonblocking reads until the buffer is empty */
-  while (handle->flags & UV_HANDLE_READING) {
-    handle->alloc_cb((uv_handle_t*) handle, 65536, &buf);
-    if (buf.len == 0) {
-      handle->read_cb((uv_stream_t*) handle, UV_ENOBUFS, &buf);
-      break;
-    }
-    assert(buf.base != NULL);
-
-    flags = 0;
-    if (WSARecv(handle->socket,
-      (WSABUF*)&buf,
-      1,
-      &bytes,
-      &flags,
-      NULL,
-      NULL) != SOCKET_ERROR) {
-        if (bytes > 0) {
-          /* Successful read */
-          handle->read_cb((uv_stream_t*)handle, bytes, &buf);
-          /* Read again only if bytes == buf.len */
-          if (bytes < buf.len) {
-            break;
-          }
-        } else {
-          /* Connection closed */
-          handle->flags &= ~(UV_HANDLE_READING | UV_HANDLE_READABLE);
-          DECREASE_ACTIVE_COUNT(loop, handle);
-
-          handle->read_cb((uv_stream_t*)handle, UV_EOF, &buf);
-          break;
-        }
-    } else {
-      err = WSAGetLastError();
-      if (err == WSAEWOULDBLOCK) {
-        /* Read buffer was completely empty, report a 0-byte read. */
-        handle->read_cb((uv_stream_t*)handle, 0, &buf);
-      } else {
-        /* Ouch! serious error. */
-        handle->flags &= ~UV_HANDLE_READING;
-        DECREASE_ACTIVE_COUNT(loop, handle);
-
-        if (err == WSAECONNABORTED) {
-          /* Turn WSAECONNABORTED into UV_ECONNRESET to be consistent with */
-          /* Unix. */
-          err = WSAECONNRESET;
-        }
-
-        handle->read_cb((uv_stream_t*)handle,
-          uv_translate_sys_error(err),
-          &buf);
-      }
-      break;
-    }
-  }
-#endif
+  /* 
+    may be we need more do read operation 
+  */
 done:
   /* Post another read if still reading and not closing. */
   if ((handle->flags & UV_HANDLE_READING) &&
@@ -384,7 +269,6 @@ void uv_process_device_write_req(uv_loop_t* loop, uv_device_t* handle,
   int err;
 
   assert(handle->type == UV_DEVICE);
-
   assert(handle->write_queue_size >= req->queued_bytes);
   handle->write_queue_size -= req->queued_bytes;
 
@@ -397,7 +281,6 @@ void uv_process_device_write_req(uv_loop_t* loop, uv_device_t* handle,
 
   handle->write_reqs_pending--;
 
-
   if (handle->shutdown_req != NULL &&
     handle->write_reqs_pending == 0) {
       uv_want_endgame(loop, (uv_handle_t*)handle);
@@ -408,7 +291,6 @@ void uv_process_device_write_req(uv_loop_t* loop, uv_device_t* handle,
 
 
 static int uv_device_try_cancel_io(uv_device_t* device) {
-
   if (!CancelIo(device->handle)) {
     return GetLastError();
   }
@@ -419,9 +301,6 @@ static int uv_device_try_cancel_io(uv_device_t* device) {
 
 
 void uv_device_close(uv_loop_t* loop, uv_device_t* device) {
-  int close_socket = 1;
-
-
   if (device->flags & UV_HANDLE_READING) {
     device->flags &= ~UV_HANDLE_READING;
     DECREASE_ACTIVE_COUNT(loop, device);
