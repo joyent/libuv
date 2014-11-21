@@ -26,10 +26,12 @@
 #include "uv.h"
 
 #include <assert.h>
-#include <netinet/in.h>  /* sockaddr_in, sockaddr_in6 */
 #include <stddef.h>      /* size_t, ssize_t */
 #include <stdint.h>
+#if !defined(_WIN32)
+#include <netinet/in.h>  /* sockaddr_in, sockaddr_in6 */
 #include <sys/socket.h>  /* sockaddr */
+#endif
 
 struct client_ctx;
 
@@ -59,11 +61,11 @@ typedef struct {
   } handle;
   uv_timer_t timer_handle;  /* For detecting timeouts. */
   uv_write_t write_req;
+  uv_getaddrinfo_t addrinfo_req;
+  uv_connect_t connect_req;
+  uv_req_t req;
   /* We only need one of these at a time so make them share memory. */
   union {
-    uv_getaddrinfo_t addrinfo_req;
-    uv_connect_t connect_req;
-    uv_req_t req;
     struct sockaddr_in6 addr6;
     struct sockaddr_in addr4;
     struct sockaddr addr;

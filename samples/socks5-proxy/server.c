@@ -20,7 +20,9 @@
  */
 
 #include "defs.h"
+#if !defined(_WIN32)
 #include <netinet/in.h>  /* INET6_ADDRSTRLEN */
+#endif
 #include <stdlib.h>
 #include <string.h>
 

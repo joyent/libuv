@@ -21,10 +21,11 @@
 {
   'targets': [
     {
-      'dependencies': ['../../uv.gyp:libuv'],
-      'target_name': 's5-proxy',
-      'type': 'executable',
-      'sources': [
+	'variables': {'uv_library': 'static'},
+    'dependencies': ['../../uv.gyp:libuv'],
+    'target_name': 's5-proxy',
+    'type': 'executable',
+    'sources': [
         'client.c',
         'defs.h',
         'main.c',

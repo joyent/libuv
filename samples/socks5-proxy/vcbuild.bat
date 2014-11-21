@@ -1,0 +1,1 @@
+python ..\..\gyp_uv.py build.gyp --generator-output=build
