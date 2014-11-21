@@ -370,8 +370,13 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   struct uv_req_s* next_req;
 
 #define UV_WRITE_PRIVATE_FIELDS                                               \
+  void* queue[2];                                                             \
+  uv_buf_t* bufs;                                                             \
+  unsigned int nbufs;                                                         \
+  uv_buf_t bufsml[4];                                                         \
   int ipc_header;                                                             \
   uv_buf_t write_buffer;                                                      \
+  uv_write_t* prev_write_req;                                                 \
   HANDLE event_handle;                                                        \
   HANDLE wait_handle;
 
@@ -414,13 +419,16 @@ RB_HEAD(uv_timer_tree_s, uv_timer_s);
   uv_connection_cb connection_cb;
 
 #define UV_STREAM_PRIVATE_FIELDS                                              \
+  void* write_queue[2];                                                       \
   unsigned int reqs_pending;                                                  \
   int activecnt;                                                              \
   uv_read_t read_req;                                                         \
   union {                                                                     \
     struct { uv_stream_connection_fields };                                   \
     struct { uv_stream_server_fields     };                                   \
-  };
+  };                                                                          \
+  uv_connect_t* connect_req;                                                  \
+  uv_write_t* prev_write_req;
 
 #define uv_tcp_server_fields                                                  \
   uv_tcp_accept_t* accept_reqs;                                               \

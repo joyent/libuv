@@ -126,24 +126,41 @@ int uv_write(uv_write_t* req,
   uv_loop_t* loop = handle->loop;
   int err;
 
-  if (!(handle->flags & UV_HANDLE_WRITABLE)) {
+  if (uv_is_closing((uv_handle_t*) handle))
     return UV_EPIPE;
-  }
 
-  err = ERROR_INVALID_PARAMETER;
+  if (handle->type == UV_NAMED_PIPE &&
+      !handle->connect_req &&
+      !(handle->flags & UV_HANDLE_WRITABLE))
+    return UV_ENOTCONN;
+
+  if (handle->type == UV_TCP &&
+      !handle->connect_req &&
+      !(handle->flags & UV_HANDLE_WRITABLE))
+    return UV_ENOTCONN;
+
+  if (handle->type == UV_TTY &&
+      ((uv_tty_t*) handle)->handle == INVALID_HANDLE_VALUE &&
+      !(handle->flags & UV_HANDLE_WRITABLE))
+    return UV_EINVAL;
+
   switch (handle->type) {
     case UV_TCP:
-      err = uv_tcp_write(loop, req, (uv_tcp_t*) handle, bufs, nbufs, cb);
+      err = uv__tcp_write(loop, req, (uv_tcp_t*) handle, bufs, nbufs, cb);
       break;
     case UV_NAMED_PIPE:
-      err = uv_pipe_write(loop, req, (uv_pipe_t*) handle, bufs, nbufs, cb);
+      err = uv__pipe_write(loop, req, (uv_pipe_t*) handle, bufs, nbufs, cb);
       break;
     case UV_TTY:
       err = uv_tty_write(loop, req, (uv_tty_t*) handle, bufs, nbufs, cb);
       break;
     default:
+      err = ERROR_INVALID_PARAMETER;
       assert(0);
   }
+
+  req->prev_write_req = handle->prev_write_req;
+  handle->prev_write_req = req;
 
   return uv_translate_sys_error(err);
 }

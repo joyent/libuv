@@ -158,6 +158,8 @@ int uv_tcp_init(uv_loop_t* loop, uv_tcp_t* handle) {
   handle->processed_accepts = 0;
   handle->delayed_error = 0;
 
+  QUEUE_INIT(&handle->write_queue);
+
   return 0;
 }
 
@@ -757,9 +759,11 @@ static int uv_tcp_try_connect(uv_connect_t* req,
     handle->reqs_pending++;
     REGISTER_HANDLE_REQ(loop, handle, req);
     uv_insert_pending_req(loop, (uv_req_t*)req);
+    handle->connect_req = req;
   } else if (UV_SUCCEEDED_WITH_IOCP(success)) {
     /* The req will be processed with IOCP. */
     handle->reqs_pending++;
+    handle->connect_req = req;
     REGISTER_HANDLE_REQ(loop, handle, req);
   } else {
     return WSAGetLastError();
@@ -813,19 +817,17 @@ int uv_tcp_getpeername(const uv_tcp_t* handle,
 }
 
 
-int uv_tcp_write(uv_loop_t* loop,
-                 uv_write_t* req,
-                 uv_tcp_t* handle,
-                 const uv_buf_t bufs[],
-                 unsigned int nbufs,
-                 uv_write_cb cb) {
+int uv__tcp_write_req(uv_write_t* req,
+                      const uv_buf_t* bufs,
+                      unsigned int nbufs) {
   int result;
   DWORD bytes;
 
-  uv_req_init(loop, (uv_req_t*) req);
-  req->type = UV_WRITE;
-  req->handle = (uv_stream_t*) handle;
-  req->cb = cb;
+  uv_loop_t* loop;
+  uv_tcp_t* handle;
+
+  loop = req->handle->loop;
+  handle = (uv_tcp_t*) req->handle;
 
   /* Prepare the overlapped structure. */
   memset(&(req->overlapped), 0, sizeof(req->overlapped));
@@ -873,6 +875,24 @@ int uv_tcp_write(uv_loop_t* loop,
   }
 
   return 0;
+}
+
+
+int uv__tcp_write(uv_loop_t* loop,
+                  uv_write_t* req,
+                  uv_tcp_t* handle,
+                  const uv_buf_t bufs[],
+                  unsigned int nbufs,
+                  uv_write_cb cb) {
+  uv_req_init(loop, (uv_req_t*) req);
+  req->type = UV_WRITE;
+  req->handle = (uv_stream_t*) handle;
+  req->cb = cb;
+
+  if (handle->flags & UV_HANDLE_WRITABLE)
+    return uv__tcp_write_req(req, bufs, nbufs);
+  else
+    return vu__queue_write_queue((uv_stream_t*) handle, req, bufs, nbufs);
 }
 
 
@@ -1033,6 +1053,8 @@ void uv_process_tcp_write_req(uv_loop_t* loop, uv_tcp_t* handle,
     req->cb(req, err);
   }
 
+  uv__flush_error_queue((uv_stream_t*) handle, req);
+
   handle->write_reqs_pending--;
   if (handle->shutdown_req != NULL &&
       handle->write_reqs_pending == 0) {
@@ -1100,6 +1122,8 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
 
   UNREGISTER_HANDLE_REQ(loop, handle, req);
 
+  handle->connect_req = NULL;
+
   err = 0;
   if (REQ_SUCCESS(req)) {
     if (setsockopt(handle->socket,
@@ -1116,7 +1140,14 @@ void uv_process_tcp_connect_req(uv_loop_t* loop, uv_tcp_t* handle,
   } else {
     err = GET_REQ_SOCK_ERROR(req);
   }
-  req->cb(req, uv_translate_sys_error(err));
+
+  if (req->cb)
+    req->cb(req, uv_translate_sys_error(err));
+
+  if (!err)
+    uv__do_write((uv_stream_t*) handle);
+  else
+    uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
   DECREASE_PENDING_REQ_COUNT(handle);
 }

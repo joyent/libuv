@@ -105,6 +105,8 @@ int uv_pipe_init(uv_loop_t* loop, uv_pipe_t* handle, int ipc) {
 
   uv_req_init(loop, (uv_req_t*) &handle->ipc_header_write_req);
 
+  QUEUE_INIT(&handle->write_queue);
+
   return 0;
 }
 
@@ -613,6 +615,8 @@ void uv_pipe_connect(uv_connect_t* req, uv_pipe_t* handle,
     err = GetLastError();
     goto error;
   }
+
+  handle->connect_req = req;
 
   pipeHandle = open_named_pipe(handle->name, &duplex_flags);
   if (pipeHandle == INVALID_HANDLE_VALUE) {
@@ -1180,40 +1184,24 @@ static void uv_queue_non_overlapped_write(uv_pipe_t* handle) {
 }
 
 
-static int uv_pipe_write_impl(uv_loop_t* loop,
-                              uv_write_t* req,
-                              uv_pipe_t* handle,
-                              const uv_buf_t bufs[],
-                              unsigned int nbufs,
-                              uv_stream_t* send_handle,
-                              uv_write_cb cb) {
+int uv__pipe_write_impl_req(uv_write_t* req,
+                            const uv_buf_t* bufs,
+                            unsigned int nbufs) {
   int err;
   int result;
   uv_tcp_t* tcp_send_handle;
-  uv_write_t* ipc_header_req = NULL;
+  uv_write_t* ipc_header_req;
   uv_ipc_frame_uv_stream ipc_frame;
+  uv_loop_t* loop;
+  uv_pipe_t* handle;
+  uv_stream_t* send_handle;
+  uv_write_cb cb;
 
-  if (nbufs != 1 && (nbufs != 0 || !send_handle)) {
-    return ERROR_NOT_SUPPORTED;
-  }
-
-  /* Only TCP handles are supported for sharing. */
-  if (send_handle && ((send_handle->type != UV_TCP) ||
-      (!(send_handle->flags & UV_HANDLE_BOUND) &&
-       !(send_handle->flags & UV_HANDLE_CONNECTION)))) {
-    return ERROR_NOT_SUPPORTED;
-  }
-
-  assert(handle->handle != INVALID_HANDLE_VALUE);
-
-  uv_req_init(loop, (uv_req_t*) req);
-  req->type = UV_WRITE;
-  req->handle = (uv_stream_t*) handle;
-  req->cb = cb;
-  req->ipc_header = 0;
-  req->event_handle = NULL;
-  req->wait_handle = INVALID_HANDLE_VALUE;
-  memset(&req->overlapped, 0, sizeof(req->overlapped));
+  ipc_header_req = NULL;
+  loop = req->handle->loop;
+  handle = (uv_pipe_t*) req->handle;
+  send_handle = req->send_handle;
+  cb = req->cb;
 
   if (handle->ipc) {
     assert(!(handle->flags & UV_HANDLE_NON_OVERLAPPED_PIPE));
@@ -1428,14 +1416,49 @@ static int uv_pipe_write_impl(uv_loop_t* loop,
   return 0;
 }
 
+static int uv__pipe_write_impl(uv_loop_t* loop,
+                               uv_write_t* req,
+                               uv_pipe_t* handle,
+                               const uv_buf_t bufs[],
+                               unsigned int nbufs,
+                               uv_stream_t* send_handle,
+                               uv_write_cb cb) {
+  if (nbufs != 1 && (nbufs != 0 || !send_handle)) {
+    return ERROR_NOT_SUPPORTED;
+  }
 
-int uv_pipe_write(uv_loop_t* loop,
+  /* Only TCP handles are supported for sharing. */
+  if (send_handle && ((send_handle->type != UV_TCP) ||
+      (!(send_handle->flags & UV_HANDLE_BOUND) &&
+       !(send_handle->flags & UV_HANDLE_CONNECTION)))) {
+    return ERROR_NOT_SUPPORTED;
+  }
+
+  uv_req_init(loop, (uv_req_t*) req);
+  req->type = UV_WRITE;
+  req->handle = (uv_stream_t*) handle;
+  req->cb = cb;
+  req->ipc_header = 0;
+  req->event_handle = NULL;
+  req->wait_handle = INVALID_HANDLE_VALUE;
+  req->send_handle = send_handle;
+
+  memset(&req->overlapped, 0, sizeof(req->overlapped));
+
+  if (handle->handle != INVALID_HANDLE_VALUE)
+    return uv__pipe_write_impl_req(req, bufs, nbufs);
+  else
+    return vu__queue_write_queue((uv_stream_t*) handle, req, bufs, nbufs);
+}
+
+
+int uv__pipe_write(uv_loop_t* loop,
                   uv_write_t* req,
                   uv_pipe_t* handle,
                   const uv_buf_t bufs[],
                   unsigned int nbufs,
                   uv_write_cb cb) {
-  return uv_pipe_write_impl(loop, req, handle, bufs, nbufs, NULL, cb);
+  return uv__pipe_write_impl(loop, req, handle, bufs, nbufs, NULL, cb);
 }
 
 
@@ -1450,7 +1473,7 @@ int uv_pipe_write2(uv_loop_t* loop,
     return WSAEINVAL;
   }
 
-  return uv_pipe_write_impl(loop, req, handle, bufs, nbufs, send_handle, cb);
+  return uv__pipe_write_impl(loop, req, handle, bufs, nbufs, send_handle, cb);
 }
 
 
@@ -1672,6 +1695,8 @@ void uv_process_pipe_write_req(uv_loop_t* loop, uv_pipe_t* handle,
     }
   }
 
+  uv__flush_error_queue((uv_stream_t*) handle, req);
+
   handle->write_reqs_pending--;
 
   if (handle->flags & UV_HANDLE_NON_OVERLAPPED_PIPE &&
@@ -1732,15 +1757,22 @@ void uv_process_pipe_connect_req(uv_loop_t* loop, uv_pipe_t* handle,
 
   UNREGISTER_HANDLE_REQ(loop, handle, req);
 
-  if (req->cb) {
-    err = 0;
-    if (REQ_SUCCESS(req)) {
-      uv_pipe_connection_init(handle);
-    } else {
-      err = GET_REQ_ERROR(req);
-    }
-    req->cb(req, uv_translate_sys_error(err));
+  handle->connect_req = NULL;
+
+  err = 0;
+  if (REQ_SUCCESS(req)) {
+    uv_pipe_connection_init(handle);
+  } else {
+    err = GET_REQ_ERROR(req);
   }
+
+  if (req->cb)
+    req->cb(req, uv_translate_sys_error(err));
+
+  if (!err)
+    uv__do_write((uv_stream_t*) handle);
+  else
+    uv__stream_flush_write_queue((uv_stream_t*) handle, UV_ECANCELED);
 
   DECREASE_PENDING_REQ_COUNT(handle);
 }
