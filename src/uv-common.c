@@ -464,3 +464,7 @@ int uv_fs_event_getpath(uv_fs_event_t* handle, char* buf, size_t* len) {
 int uv_fs_req_result(uv_fs_t* req) {
   return req->result;
 }
+
+uv_stat_t* uv_fs_req_stat(uv_fs_t* req) {
+  return &(req->statbuf);
+}

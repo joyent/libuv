@@ -1914,7 +1914,8 @@ UV_EXTERN int uv_fs_fchown(uv_loop_t* loop, uv_fs_t* req, uv_file file,
 
 /* this method is only useful for binding libraries (just return req->result) */
 UV_EXTERN int uv_fs_req_result(uv_fs_t* req);
- 
+UV_EXTERN uv_stat_t* uv_fs_req_stat(uv_fs_t* req);
+
 enum uv_fs_event {
   UV_RENAME = 1,
   UV_CHANGE = 2
