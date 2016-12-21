@@ -1162,6 +1162,8 @@ int uv_shutdown(uv_shutdown_t* req, uv_stream_t* stream, uv_shutdown_cb cb) {
       stream->flags & UV_CLOSING) {
     return -ENOTCONN;
   }
+  
+  assert(uv__stream_fd(stream) >= 0);
 
   assert(uv__stream_fd(stream) >= 0);
 
