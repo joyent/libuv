@@ -570,10 +570,12 @@ static ssize_t uv__fs_sendfile(uv_fs_t* req) {
 
 
 static ssize_t uv__fs_utime(uv_fs_t* req) {
-  struct utimbuf buf;
-  buf.actime = req->atime;
-  buf.modtime = req->mtime;
-  return utime(req->path, &buf); /* TODO use utimes() where available */
+  struct timeval val[2];
+  val[0].tv_sec = req->atime;
+  val[0].tv_usec = (unsigned long)(req->atime * 1000000) % 1000000 * 1000;
+  val[1].tv_sec = req->mtime;
+  val[1].tv_usec = (unsigned long)(req->mtime * 1000000) % 1000000 * 1000;
+  return utimes(req->path, val);
 }
 
 
