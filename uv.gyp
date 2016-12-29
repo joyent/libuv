@@ -193,6 +193,9 @@
                 'libraries': [ '-Wl,-soname,libuv.so.1.0' ],
               },
             }],
+            ['OS=="android"', {
+              'cflags!': [ '-pedantic' ],
+            }],
           ],
         }],
         [ 'OS in "linux mac android"', {
