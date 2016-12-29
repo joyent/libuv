@@ -177,23 +177,26 @@ int uv_udp_bind(uv_udp_t* handle,
 }
 
 
-int uv_tcp_connect(uv_connect_t* req,
-                   uv_tcp_t* handle,
-                   const struct sockaddr* addr,
-                   uv_connect_cb cb) {
+void uv_tcp_connect(uv_connect_t* req,
+                    uv_tcp_t* handle,
+                    const struct sockaddr* addr,
+                    uv_connect_cb cb) {
   unsigned int addrlen;
+  int err;
+
+  err = 0;
 
   if (handle->type != UV_TCP)
-    return UV_EINVAL;
+    err = ERROR_INVALID_PARAMETER;
 
   if (addr->sa_family == AF_INET)
     addrlen = sizeof(struct sockaddr_in);
   else if (addr->sa_family == AF_INET6)
     addrlen = sizeof(struct sockaddr_in6);
   else
-    return UV_EINVAL;
+    err = ERROR_INVALID_PARAMETER;
 
-  return uv__tcp_connect(req, handle, addr, addrlen, cb);
+  uv__tcp_connect(req, handle, addr, addrlen, cb, err);
 }
 
 

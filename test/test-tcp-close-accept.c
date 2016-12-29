@@ -98,10 +98,10 @@ static void read_cb(uv_stream_t* stream, ssize_t nread, const uv_buf_t* buf) {
 
   /* Create new fd that should be one of the closed incomings */
   ASSERT(0 == uv_tcp_init(loop, &tcp_check));
-  ASSERT(0 == uv_tcp_connect(&tcp_check_req,
-                             &tcp_check,
-                             (const struct sockaddr*) &addr,
-                             connect_cb));
+  uv_tcp_connect(&tcp_check_req,
+                 &tcp_check,
+                 (const struct sockaddr*) &addr,
+                 connect_cb);
   ASSERT(0 == uv_read_start((uv_stream_t*) &tcp_check, alloc_cb, read_cb));
 
   /* Close server, so no one will connect to it */
@@ -168,10 +168,10 @@ TEST_IMPL(tcp_close_accept) {
     client = tcp_outgoing + i;
 
     ASSERT(0 == uv_tcp_init(loop, client));
-    ASSERT(0 == uv_tcp_connect(&connect_reqs[i],
-                               client,
-                               (const struct sockaddr*) &addr,
-                               connect_cb));
+    uv_tcp_connect(&connect_reqs[i],
+                   client,
+                   (const struct sockaddr*) &addr,
+                   connect_cb);
   }
 
   uv_run(loop, UV_RUN_DEFAULT);

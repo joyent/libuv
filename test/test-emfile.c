@@ -73,10 +73,10 @@ TEST_IMPL(emfile) {
    * handling logic in src/unix/stream.c should ensure that connect_cb() runs
    * whereas connection_cb() should *not* run.
    */
-  ASSERT(0 == uv_tcp_connect(&connect_req,
-                             &client_handle,
-                             (const struct sockaddr*) &addr,
-                             connect_cb));
+  uv_tcp_connect(&connect_req,
+                 &client_handle,
+                 (const struct sockaddr*) &addr,
+                             connect_cb);
   ASSERT(0 == uv_run(loop, UV_RUN_DEFAULT));
   ASSERT(1 == connect_cb_called);
 

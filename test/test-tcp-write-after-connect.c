@@ -48,11 +48,11 @@ TEST_IMPL(tcp_write_after_connect) {
   ASSERT(0 == uv_loop_init(&loop));
   ASSERT(0 == uv_tcp_init(&loop, &tcp_client));
 
-  ASSERT(0 == uv_tcp_connect(&connection_request,
-                             &tcp_client,
-                             (const struct sockaddr *)
-                             &sa,
-                             connect_cb));
+  uv_tcp_connect(&connection_request,
+                 &tcp_client,
+                 (const struct sockaddr *)
+                 &sa,
+                 connect_cb);
 
   ASSERT(0 == uv_write(&write_request,
                        (uv_stream_t *)&tcp_client,

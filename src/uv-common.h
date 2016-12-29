@@ -64,11 +64,12 @@ int uv__tcp_bind(uv_tcp_t* tcp,
                  unsigned int addrlen,
                  unsigned int flags);
 
-int uv__tcp_connect(uv_connect_t* req,
-                   uv_tcp_t* handle,
-                   const struct sockaddr* addr,
-                   unsigned int addrlen,
-                   uv_connect_cb cb);
+void uv__tcp_connect(uv_connect_t* req,
+                     uv_tcp_t* handle,
+                     const struct sockaddr* addr,
+                     unsigned int addrlen,
+                     uv_connect_cb cb,
+                     int err);
 
 int uv__udp_bind(uv_udp_t* handle,
                  const struct sockaddr* addr,

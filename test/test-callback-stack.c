@@ -149,6 +149,9 @@ static void write_cb(uv_write_t* req, int status) {
 static void connect_cb(uv_connect_t* req, int status) {
   uv_buf_t buf;
 
+  if (status)
+    FATAL("uv_tcp_connect failed");
+
   puts("Connected. Write some data to echo server...");
 
   ASSERT(status == 0);
@@ -182,12 +185,10 @@ TEST_IMPL(callback_stack) {
 
   nested++;
 
-  if (uv_tcp_connect(&connect_req,
-                     &client,
-                     (const struct sockaddr*) &addr,
-                     connect_cb)) {
-    FATAL("uv_tcp_connect failed");
-  }
+  uv_tcp_connect(&connect_req,
+                 &client,
+                 (const struct sockaddr*) &addr,
+                 connect_cb);
   nested--;
 
   uv_run(uv_default_loop(), UV_RUN_DEFAULT);

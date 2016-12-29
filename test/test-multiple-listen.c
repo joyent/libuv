@@ -84,10 +84,10 @@ static void client_connect(void) {
   r = uv_tcp_init(uv_default_loop(), &client);
   ASSERT(r == 0);
 
-  r = uv_tcp_connect(connect_req,
-                     &client,
-                     (const struct sockaddr*) &addr,
-                     connect_cb);
+  uv_tcp_connect(connect_req,
+                 &client,
+                 (const struct sockaddr*) &addr,
+                 connect_cb);
   ASSERT(r == 0);
 }
 

@@ -68,10 +68,10 @@ TEST_IMPL(shutdown_twice) {
 
   r = uv_tcp_init(loop, &h);
 
-  r = uv_tcp_connect(&connect_req,
-                     &h,
-                     (const struct sockaddr*) &addr,
-                     connect_cb);
+  uv_tcp_connect(&connect_req,
+                 &h,
+                 (const struct sockaddr*) &addr,
+                 connect_cb);
   ASSERT(r == 0);
 
   r = uv_run(uv_default_loop(), UV_RUN_DEFAULT);

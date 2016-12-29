@@ -1435,16 +1435,29 @@ int uv__tcp_bind(uv_tcp_t* handle,
 /* This function is an egress point, i.e. it returns libuv errors rather than
  * system errors.
  */
-int uv__tcp_connect(uv_connect_t* req,
+void uv__tcp_connect(uv_connect_t* req,
                     uv_tcp_t* handle,
                     const struct sockaddr* addr,
                     unsigned int addrlen,
-                    uv_connect_cb cb) {
-  int err;
+                    uv_connect_cb cb,
+                    int err) {
+  uv_loop_t *loop;
 
-  err = uv_tcp_try_connect(req, handle, addr, addrlen, cb);
-  if (err)
-    return uv_translate_sys_error(err);
+  if (!err)
+    err = uv_tcp_try_connect(req, handle, addr, addrlen, cb);
 
-  return 0;
+  if (err) {
+    loop = handle->loop;
+
+    uv_req_init(loop, (uv_req_t*) req);
+    req->type = UV_CONNECT;
+    req->handle = (uv_stream_t*) handle;
+    req->cb = cb;
+    memset(&req->overlapped, 0, sizeof(req->overlapped));
+    SET_REQ_ERROR(req, err);
+
+    handle->reqs_pending++;
+    REGISTER_HANDLE_REQ(loop, handle, req);
+    uv_insert_pending_req(loop, (uv_req_t*)req);
+  }
 }

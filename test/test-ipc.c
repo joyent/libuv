@@ -126,10 +126,10 @@ static void make_many_connections(void) {
 
     ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
 
-    r = uv_tcp_connect(&conn->conn_req,
-                       (uv_tcp_t*) &conn->conn,
-                       (const struct sockaddr*) &addr,
-                       connect_cb);
+    uv_tcp_connect(&conn->conn_req,
+                   (uv_tcp_t*) &conn->conn,
+                   (const struct sockaddr*) &addr,
+                   connect_cb);
     ASSERT(r == 0);
 
     conn->conn.data = conn;
@@ -712,10 +712,10 @@ int ipc_helper_tcp_connection(void) {
 
   ASSERT(0 == uv_ip4_addr("127.0.0.1", TEST_PORT, &addr));
 
-  r = uv_tcp_connect(&conn.conn_req,
-                     (uv_tcp_t*) &conn.conn,
-                     (const struct sockaddr*) &addr,
-                     connect_child_process_cb);
+  uv_tcp_connect(&conn.conn_req,
+                 (uv_tcp_t*) &conn.conn,
+                 (const struct sockaddr*) &addr,
+                 connect_child_process_cb);
   ASSERT(r == 0);
 
   r = uv_run(uv_default_loop(), UV_RUN_DEFAULT);
