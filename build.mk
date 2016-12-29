@@ -129,6 +129,7 @@ TESTS= \
 	test/test-tcp-read-stop.o \
 	test/test-tcp-shutdown-after-write.o \
 	test/test-tcp-unexpected-read.o \
+	test/test-tcp-write-and-connect.o \
 	test/test-tcp-writealot.o \
 	test/test-tcp-write-to-half-open-connection.o \
 	test/test-thread.o \

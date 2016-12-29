@@ -60,7 +60,7 @@ struct uv__stream_select_s {
 };
 #endif /* defined(__APPLE__) */
 
-static void uv__stream_connect(uv_stream_t*);
+static int uv__stream_connect(uv_stream_t*);
 static void uv__write(uv_stream_t* stream);
 static void uv__read(uv_stream_t* stream);
 static void uv__stream_io(uv_loop_t* loop, uv__io_t* w, unsigned int events);
@@ -1150,8 +1150,13 @@ static void uv__stream_io(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
   assert(!(stream->flags & UV_CLOSING));
 
   if (stream->connect_req) {
-    uv__stream_connect(stream);
-    return;
+    /*
+     * There was either connect error, or user's cb that has
+     * closed the socket. Anyway, no reason to continue here without
+     * fd.
+     */
+    if (uv__stream_connect(stream) != 0 || uv__stream_fd(stream) < 0)
+      return;
   }
 
   if (events & (UV__POLLIN | UV__POLLERR | UV__POLLHUP)) {
@@ -1176,7 +1181,7 @@ static void uv__stream_io(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
  * In order to determine if we've errored out or succeeded must call
  * getsockopt.
  */
-static void uv__stream_connect(uv_stream_t* stream) {
+static int uv__stream_connect(uv_stream_t* stream) {
   int error;
   uv_connect_t* req = stream->connect_req;
   socklen_t errorsize = sizeof(int);
@@ -1202,7 +1207,7 @@ static void uv__stream_connect(uv_stream_t* stream) {
   }
 
   if (error == EINPROGRESS)
-    return;
+    return error;
 
   stream->connect_req = NULL;
   uv__req_unregister(stream->loop, req);
@@ -1212,6 +1217,8 @@ static void uv__stream_connect(uv_stream_t* stream) {
     uv__set_sys_error(stream->loop, error);
     req->cb(req, error ? -1 : 0);
   }
+
+  return error;
 }
 
 
