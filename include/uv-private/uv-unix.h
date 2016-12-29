@@ -261,6 +261,7 @@ struct uv__io_s {
 
 #define UV_FS_PRIVATE_FIELDS \
   struct stat statbuf; \
+  uv_file file;\
   eio_req* eio;
 
 #define UV_WORK_PRIVATE_FIELDS \
