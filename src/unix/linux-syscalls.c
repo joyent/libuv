@@ -310,6 +310,8 @@ int uv__epoll_wait(int epfd,
                    int timeout) {
 #if defined(__NR_epoll_wait)
   return syscall(__NR_epoll_wait, epfd, events, nevents, timeout);
+#elif defined(__NR_epoll_pwait)
+  return uv__epoll_pwait(epfd, events, nevents, timeout, NULL);
 #else
   return errno = ENOSYS, -1;
 #endif
