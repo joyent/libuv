@@ -104,6 +104,7 @@ int uv_timer_start(uv_timer_t* handle, uv_timer_cb timer_cb, uint64_t timeout,
     uv_timer_stop(handle);
 
   handle->timer_cb = timer_cb;
+  uv_update_time(loop);
   handle->due = get_clamped_due_time(loop->time, timeout);
   handle->repeat = repeat;
   uv__handle_start(handle);
