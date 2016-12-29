@@ -226,6 +226,9 @@ int process_copy_output(process_info_t *p, int fd) {
   if (tap_output)
     write(fd, "#", 1);
 
+  if (tap_output)
+    write(fd, "#", 1);
+
   while (ReadFile(p->stdio_out, (void*)&buf, sizeof(buf), &read, NULL) &&
          read > 0) {
     if (tap_output) {
