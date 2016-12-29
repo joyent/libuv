@@ -54,6 +54,10 @@
 # define SIO_BASE_HANDLE 0x48000022
 #endif
 
+#ifndef IPV6_HOPLIMIT
+  #define IPV6_HOPLIMIT 21
+#endif
+
 /*
  * TDI defines that are only in the DDK.
  * We only need receive flags so far.
