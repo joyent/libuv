@@ -1118,7 +1118,7 @@ static void uv__read(uv_stream_t* stream) {
         /* Error. User should call uv_close(). */
         stream->read_cb(stream, -errno, &buf);
         assert(!uv__io_active(&stream->io_watcher, UV__POLLIN) &&
-               "stream->read_cb(status=-1) did not call uv_close()");
+               "stream->read_cb(status=-1) did not call uv_close() or uv_read_stop()");
       }
       return;
     } else if (nread == 0) {
