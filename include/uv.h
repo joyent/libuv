@@ -19,6 +19,26 @@
  * IN THE SOFTWARE.
  */
 
+#ifdef _WIN32
+#pragma warning(disable:4201)
+#pragma warning(disable:4204)
+#pragma warning(disable:4127)
+#pragma warning(disable:4100)
+#pragma warning(disable:4244)
+#pragma warning(disable:4996)
+#pragma warning(disable:4267)
+#pragma warning(disable:4245)
+#pragma warning(disable:4389)
+#pragma warning(disable:4057)
+#pragma warning(disable:4306)
+#pragma warning(disable:4701)
+#pragma warning(disable:4054)
+#pragma warning(disable:4819)
+#pragma warning(disable:4189)
+#pragma warning(disable:4702)
+#pragma warning(disable:4703)
+#endif
+
 /* See https://github.com/joyent/libuv#documentation for documentation. */
 
 #ifndef UV_H
