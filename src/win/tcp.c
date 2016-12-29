@@ -254,6 +254,7 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
                            unsigned int flags) {
   DWORD err;
   int r;
+  BOOL reuse;
 
   if (handle->socket == INVALID_SOCKET) {
     SOCKET sock;
@@ -279,6 +280,16 @@ static int uv_tcp_try_bind(uv_tcp_t* handle,
       closesocket(sock);
       return err;
     }
+  }
+
+  /* Enable SO_REUSEADDR for the socket, because we do it on unix */
+  reuse = TRUE;
+  if (setsockopt(handle->socket,
+                 SOL_SOCKET,
+                 SO_REUSEADDR,
+                 (const char*)&reuse,
+                 sizeof reuse) != 0) {
+    return GetLastError();
   }
 
 #ifdef IPV6_V6ONLY
