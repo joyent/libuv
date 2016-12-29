@@ -341,6 +341,7 @@
         'test/test-osx-select.c',
         'test/test-pass-always.c',
         'test/test-ping-pong.c',
+        'test/test-pipe-abstract-socket.c',
         'test/test-pipe-bind-error.c',
         'test/test-pipe-connect-error.c',
         'test/test-pipe-getsockname.c',
