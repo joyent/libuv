@@ -4537,6 +4537,11 @@ typedef NTSTATUS (NTAPI *sNtQuerySystemInformation)
   } OVERLAPPED_ENTRY, *LPOVERLAPPED_ENTRY;
 #endif
 
+/* missing in mingw and old mingw-w64 winerror.h */
+#ifndef ERROR_SYMLINK_NOT_SUPPORTED
+# define ERROR_SYMLINK_NOT_SUPPORTED (1464L)
+#endif
+
 /* from wincon.h */
 #ifndef ENABLE_INSERT_MODE
 # define ENABLE_INSERT_MODE 0x20
