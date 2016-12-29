@@ -1314,6 +1314,10 @@ int uv_write2(uv_write_t* req,
      */
     if (uv__handle_fd((uv_handle_t*) send_handle) < 0)
       return -EBADF;
+
+    /* Still connecting, do nothing. */
+    if (stream->connect_req)
+      return -ENOTCONN;
   }
 
   /* It's legal for write_queue_size > 0 even when the write_queue is empty;
@@ -1351,10 +1355,7 @@ int uv_write2(uv_write_t* req,
    * do the write immediately. Otherwise start the write_watcher and wait
    * for the fd to become writable.
    */
-  if (stream->connect_req) {
-    /* Still connecting, do nothing. */
-  }
-  else if (empty_queue) {
+  if (empty_queue) {
     uv__write(stream);
   }
   else {
