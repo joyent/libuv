@@ -80,7 +80,8 @@ int uv_exepath(char* buffer, size_t* size) {
   path = malloc(2 * PATH_MAX);
   fullpath = realpath(buffer, path);
   if (fullpath == NULL) {
-    SAVE_ERRNO(free(path));
+    if (path != NULL)
+      SAVE_ERRNO(free(path));
     return -errno;
   }
 
