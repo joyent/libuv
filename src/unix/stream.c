@@ -508,16 +508,16 @@ static int uv__emfile_trick(uv_loop_t* loop, int accept_fd) {
   for (;;) {
     fd = uv__accept(accept_fd);
 
-    if (fd != -1) {
+    if (fd >= 0) {
       close(fd);
       continue;
     }
 
-    if (errno == EINTR)
+    if (fd == UV_EINTR)
       continue;
 
     SAVE_ERRNO(loop->emfile_fd = uv__open_cloexec("/", O_RDONLY));
-    return errno;
+    return fd;
   }
 }
 
