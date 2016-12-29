@@ -618,7 +618,6 @@ int uv_cpu_info(uv_cpu_info_t** cpu_infos_ptr, int* cpu_count_ptr) {
   uv_cpu_info_t* cpu_info;
 
   cpu_infos = NULL;
-  cpu_count = 0;
   sppi = NULL;
 
   uv__once_init();
